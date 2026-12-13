@@ -24,7 +24,7 @@ variables:
         value: "0"
   - ${{ else }}:
       - name: buildNumber
-        value: $[counter('app-build-number', 1)]
+        value: $[counter('lastparcel-build-number', 1)]
   - name: jdkVersion
     value: "21"
   - name: firebaseAndroidAppId
@@ -105,7 +105,7 @@ stages:
           displayName: Approve production build
           pool:
             vmImage: ubuntu-latest
-          environment: app-production
+          environment: lastparcel-production
           strategy:
             runOnce:
               deploy:
@@ -177,7 +177,7 @@ stages:
               name: keystore
               displayName: Download release keystore
               inputs:
-                secureFile: app-release.jks
+                secureFile: lastparcel-release.jks
 
             - task: DownloadSecureFile@1
               name: envFile
@@ -264,7 +264,7 @@ stages:
               displayName: Upload to the internal testing track
               inputs:
                 serviceConnection: Google Play service connection
-                applicationId: com.example.template.prod
+                applicationId: com.lastparcel.app.prod
                 action: SingleBundle
                 bundleFile: $(Pipeline.Workspace)/android/*.aab
                 track: internal

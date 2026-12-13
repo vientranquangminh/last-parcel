@@ -67,6 +67,11 @@ lib/
 - Use `build_runner` for generating Retrofit clients, Injectable DI files, and Riverpod lints.
 - Example: `dart run build_runner build --delete-conflicting-outputs`
 
+## CI/CD
+- `.github/workflows/distribute-staging.yml`: on a push to `staging`, analyze, test, build the signed `staging` APK and send it to Firebase App Distribution. `main` runs nothing. Setup in `docs/ci-cd.md`.
+- `azure-pipelines.yml` with `ci/templates/flutter-setup.yml`: kept from the template, not connected.
+- Firebase: one project `last-parcel-flutter` for every flavor. `flutterfire-config.sh` writes `lib/firebase_options_<flavor>.dart` (each `main*.dart` initializes Firebase with its flavor's file), `google-services.json`, `GoogleService-Info.plist` and `firebase.json`.
+
 ## Tests
 - `test/flutter_test_config.dart` runs every test on a 390×844 phone screen; `test/helpers/screen_util.dart` gives `MaterialApp(builder:)` the app's ScreenUtil setup.
 - `test/common/` covers the window classes, orientation policy, keyboard shortcuts and the Material and Cupertino builds of the shared widgets.
@@ -77,6 +82,6 @@ lib/
 |---|---|
 | A user-visible string | Every `lib/l10n/*.arb`, then `fvm flutter gen-l10n` |
 | `assets/color/values/colors.xml`, an asset or an `@injectable` class | `fvm dart run build_runner build --delete-conflicting-outputs` |
-| The app id or name | The flavors in `android/app/build.gradle`, `ios/Runner.xcodeproj/project.pbxproj`, `flutterfire-config.sh` and `.ps1`, and `azure-pipelines.yml` |
-| A build-time key | `.env.sample`, `lib/env.dart`, the `env.production` secure file and the "Check production env keys" step |
+| The app id or name | The flavors in `android/app/build.gradle`, `ios/Runner.xcodeproj/project.pbxproj`, `flutterfire-config.sh` and `.ps1`, `azure-pipelines.yml`, `.github/workflows/distribute-staging.yml` and `docs/ci-cd.md` |
+| A build-time key | `.env.sample`, `lib/env.dart`, the "Create .env.staging" step in `.github/workflows/distribute-staging.yml`, the table in `docs/ci-cd.md`, the `env.production` secure file and the "Check production env keys" step |
 | A shared widget or `AppParams` value | The tables in `CLAUDE.md` and this file |

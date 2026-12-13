@@ -30,6 +30,7 @@ dependencies:
   json_annotation: ^4.12.0
   material_ui: ^1.11.0
   cupertino_ui: ^1.1.6
+  firebase_core: ^5.2.0
 
 dev_dependencies:
   flutter_test:

@@ -53,15 +53,8 @@ Projects created from the old template (Flutter 3.47, `flutter_platform_widgets`
 
     - `$ ./flutterfire-config.sh dev|staging|prod`
 
-## CI (Azure Pipelines)
+## CI/CD (GitHub Actions)
 
-`azure-pipelines.yml` (with `ci/templates/flutter-setup.yml`) installs the Flutter version from `.fvmrc`, then:
+Pushes to `staging` build the signed `staging` APK (`com.lastparcel.app.staging`) and send it to the testers through Firebase App Distribution; pushes to `main` run nothing. Setup, secrets and variables: [docs/ci-cd.md](docs/ci-cd.md).
 
-- On pull requests to `main`: runs `flutter analyze` and `flutter test` and publishes the test results.
-- On pushes to `main`: waits for approval on the `app-production` environment, checks that the required keys in `env.production` are set, builds the signed production app bundle, uploads it to the Google Play internal track and, when `firebaseAndroidAppId` is set, uploads the Dart symbols to Crashlytics.
-
-It needs these in Azure DevOps: the secure files `signing.properties`, `app-release.jks` and `env.production` (plus `firebase-crashlytics-sa.json` for Crashlytics), the `app-production` environment and the `Google Play service connection` service connection. When you turn the template into an app:
-
-- Replace `app` with the app's name in the build counter (`app-build-number`), the environment (`app-production`) and the keystore secure file (`app-release.jks`), e.g. `mojimo-build-number`, `mojimo-production`, `mojimo-release.jks`.
-- List the app's required keys in the "Check production env keys" step.
-- Set `applicationId` in the Google Play step to your production app id, which keeps the `.prod` suffix (`com.<org>.<app>.prod`).
+`azure-pipelines.yml` is kept from the template (production app bundle to the Google Play internal track) and is not connected to Azure DevOps.

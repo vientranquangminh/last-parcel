@@ -1,6 +1,6 @@
 #!/bin/bash
 # Generates Firebase configuration files for each flavor (dev, staging, prod).
-# Set --project and the bundle ids below to your Firebase projects and app ids.
+# Every flavor uses the one Firebase project last-parcel-flutter.
 # Requires the FlutterFire CLI: dart pub global activate flutterfire_cli
 #
 # Each run writes lib/firebase_options_<flavor>.dart, which the app loads for
@@ -16,34 +16,34 @@ case $1 in
   dev)
     flutterfire config \
       --platforms=android,ios \
-      --project=template-dev \
+      --project=last-parcel-flutter \
       --out=lib/firebase_options_dev.dart \
-      --ios-bundle-id=com.example.template.dev \
+      --ios-bundle-id=com.lastparcel.app.dev \
       --ios-out=ios/flavors/dev/GoogleService-Info.plist \
       --ios-build-config=Release-dev \
-      --android-package-name=com.example.template.dev \
+      --android-package-name=com.lastparcel.app.dev \
       --android-out=android/app/src/dev/google-services.json
     ;;
   staging)
     flutterfire config \
       --platforms=android,ios \
-      --project=template-staging \
+      --project=last-parcel-flutter \
       --out=lib/firebase_options_staging.dart \
-      --ios-bundle-id=com.example.template.staging \
+      --ios-bundle-id=com.lastparcel.app.staging \
       --ios-out=ios/flavors/staging/GoogleService-Info.plist \
       --ios-build-config=Release-staging \
-      --android-package-name=com.example.template.staging \
+      --android-package-name=com.lastparcel.app.staging \
       --android-out=android/app/src/staging/google-services.json
     ;;
   prod)
     flutterfire config \
       --platforms=android,ios \
-      --project=template-prod \
+      --project=last-parcel-flutter \
       --out=lib/firebase_options_production.dart \
-      --ios-bundle-id=com.example.template.prod \
+      --ios-bundle-id=com.lastparcel.app.prod \
       --ios-out=ios/flavors/production/GoogleService-Info.plist \
       --ios-build-config=Release-production \
-      --android-package-name=com.example.template.prod \
+      --android-package-name=com.lastparcel.app.prod \
       --android-out=android/app/src/production/google-services.json
     ;;
   *)

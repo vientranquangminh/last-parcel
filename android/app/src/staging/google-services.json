@@ -1,0 +1,48 @@
+{
+  "project_info": {
+    "project_number": "257870871135",
+    "project_id": "last-parcel-flutter",
+    "storage_bucket": "last-parcel-flutter.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:257870871135:android:c179f5ecadcf4a930079ea",
+        "android_client_info": {
+          "package_name": "com.lastparcel.app.dev"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCs2lrzB7hLw5QL2q1npN-j9p1cHAyQqS0"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:257870871135:android:5ae5165fa4910d3d0079ea",
+        "android_client_info": {
+          "package_name": "com.lastparcel.app.staging"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCs2lrzB7hLw5QL2q1npN-j9p1cHAyQqS0"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

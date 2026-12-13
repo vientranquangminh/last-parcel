@@ -31,20 +31,25 @@
   `applicationId` in `azure-pipelines.yml` (`<base>.prod`).
 - Only the Android `namespace`, the default `applicationId` and the Kotlin package of
   `MainActivity` take the base without a suffix.
-- The Firebase projects follow the same suffixes: `<app>-dev`, `<app>-staging` and
-  `<app>-prod` (here `template-dev`, `template-staging`, `template-prod`), never a bare
-  `<app>`. Set them in both `flutterfire-config.sh` and `flutterfire-config.ps1` and keep
-  the two scripts identical.
+- The app id base here is `com.lastparcel.app`.
+- This app has one environment: every flavor uses the one Firebase project
+  `last-parcel-flutter`. Set it in both `flutterfire-config.sh` and
+  `flutterfire-config.ps1` and keep the two scripts identical.
 
-## CI (azure-pipelines.yml)
+## CI/CD
 
+- Pushes to `staging` run `.github/workflows/distribute-staging.yml`, which builds the
+  `staging` flavor and sends it to Firebase App Distribution; pushes to `main` run nothing.
+  Setup and the secrets it needs are in `docs/ci-cd.md`. When the app adds a key to
+  `.env.sample`, add it to the workflow's "Create .env.staging" step and to that doc.
+- `azure-pipelines.yml` is kept from the template and is not connected; the rules below
+  apply to it.
 - Keep the pipeline in step with the other apps' pipelines (Mojimo, Kitsunebi): the same
   stages, jobs, secure file names and service connection. Add a stage only for what the
   app has and they don't (e.g. a web deploy).
-- The Azure DevOps names that carry the app name use the placeholder `app` here. When you
-  turn the template into an app, replace it with the app's name in lower case:
-  the build counter `app-build-number`, the environment `app-production` and the keystore
-  secure file `app-release.jks`. Keep `signing.properties`, `env.production`,
+- The Azure DevOps names carry the app name `lastparcel`: the build counter
+  `lastparcel-build-number`, the environment `lastparcel-production` and the keystore
+  secure file `lastparcel-release.jks`. Keep `signing.properties`, `env.production`,
   `firebase-crashlytics-sa.json` and `Google Play service connection` as they are.
 - When the app adds a required key to `.env.sample`, add it to the "Check production env
   keys" step. A RevenueCat Google key must be checked as a live `goog_` key.
