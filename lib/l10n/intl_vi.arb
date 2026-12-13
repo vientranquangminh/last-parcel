@@ -19,7 +19,7 @@
     "deliveryRemove": "Bỏ",
     "deliveryEarlier": "Lên trước",
     "deliveryChooseOrders": "Chọn đơn để lập tuyến giao hàng.",
-    "deliveryOverCapacity": "Xe đạp quá tải. Hãy bỏ bớt đơn.",
+    "deliveryOverCapacity": "Quá tải. Bỏ bớt đơn hoặc đổi xe.",
     "deliveryUnreachable": "Tuyến bị chặn. Đổi thứ tự hoặc bỏ một điểm giao.",
     "deliveryOvertime": "Tuyến này về kho sau khi hết ca.",
     "deliveryDispatch": "Xuất phát",
@@ -49,5 +49,17 @@
     "nextDay": "Ngày tiếp theo",
     "roadwork": "Thi công · Đường bị đóng",
     "roughRoad": "Đường xấu · Tránh chở hàng dễ vỡ",
-    "congestion": "Ùn tắc · Thời gian đi tăng"
+    "congestion": "Ùn tắc · Thời gian đi tăng",
+    "bikeName": "Xe đạp",
+    "scooterName": "Xe máy",
+    "vanName": "Xe tải nhỏ",
+    "garageTitle": "Nhà xe",
+    "inUse": "Đang dùng",
+    "useVehicle": "Chọn",
+    "buyVehicle": "Mua · {cost} xu",
+    "upgradeSpeed": "Tốc độ +5%",
+    "upgradeCapacity": "Sức chứa +1",
+    "upgradeEfficiency": "Chi phí/km −10%",
+    "maxLevel": "Tối đa",
+    "vehicleSpecs": "Tải {load} · {speed} km/h · {cost} xu/km"
 }

@@ -34,7 +34,7 @@ void main() {
       expect(find.textContaining('Late ·'), findsOneWidget);
       await tapKey('toggle-flower');
       expect(
-        find.text('The bicycle is over capacity. Remove an order.'),
+        find.text('Over capacity. Remove an order or change vehicle.'),
         findsOneWidget,
       );
       await tapKey('toggle-flower');

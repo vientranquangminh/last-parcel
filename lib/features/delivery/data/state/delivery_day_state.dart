@@ -1,6 +1,7 @@
 import 'package:equatable/equatable.dart';
 
 import '../model/daily_offers.dart';
+import '../model/garage.dart';
 import '../model/delivery_plan.dart';
 import '../model/prototype_day.dart';
 
@@ -12,6 +13,7 @@ class DeliveryDayState extends Equatable {
     this.phase = DeliveryPhase.planning,
     this.dispatchedPlan,
     this.day = 1,
+    this.garage = const Garage.initial(),
     this.daily,
     this.openingCoins = prototypeStartingCoins,
     this.coins = prototypeStartingCoins,
@@ -22,6 +24,7 @@ class DeliveryDayState extends Equatable {
   final DeliveryPlan? dispatchedPlan;
   final int coins;
   final int day;
+  final Garage garage;
   final DailyOffers? daily;
   final int openingCoins;
   List<DeliveryOrder> get offers => daily?.orders ?? prototypeOffers;
@@ -31,10 +34,13 @@ class DeliveryDayState extends Equatable {
     DeliveryPhase? phase,
     DeliveryPlan? dispatchedPlan,
     int? coins,
+    Garage? garage,
+    int? openingCoins,
   }) => DeliveryDayState(
     day: day,
     daily: daily,
-    openingCoins: openingCoins,
+    garage: garage ?? this.garage,
+    openingCoins: openingCoins ?? this.openingCoins,
     selected: selected ?? this.selected,
     phase: phase ?? this.phase,
     dispatchedPlan: dispatchedPlan ?? this.dispatchedPlan,
@@ -50,5 +56,6 @@ class DeliveryDayState extends Equatable {
     day,
     daily,
     openingCoins,
+    garage,
   ];
 }

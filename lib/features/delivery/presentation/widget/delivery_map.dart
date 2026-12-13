@@ -6,12 +6,15 @@ import '../../../../common/widgets/app_tap_target.dart';
 import '../../../../gen/assets.gen.dart';
 import '../../data/model/delivery_plan.dart';
 import '../../data/model/road_graph.dart';
+import '../../data/model/garage.dart';
+import 'garage_panel.dart';
 
 class DeliveryMap extends StatelessWidget {
   const DeliveryMap({
     super.key,
     required this.graph,
     required this.orders,
+    required this.vehicle,
     required this.plan,
     required this.available,
     required this.onToggle,
@@ -21,6 +24,7 @@ class DeliveryMap extends StatelessWidget {
   final RoadGraph graph;
   final List<DeliveryOrder> orders;
   final DeliveryPlan plan;
+  final FleetVehicle vehicle;
   final List<DeliveryOrder> available;
   final ValueChanged<DeliveryOrder>? onToggle;
   final double? journeyProgress;
@@ -110,12 +114,7 @@ class DeliveryMap extends StatelessWidget {
                 if (courier != null)
                   _at(
                     courier,
-                    IgnorePointer(
-                      child: Assets.delivery.courierSprite.image(
-                        fit: BoxFit.contain,
-                        semanticLabel: strings.deliveryBicycle,
-                      ),
-                    ),
+                    IgnorePointer(child: vehicleSprite(context, vehicle)),
                   ),
               ],
             );
