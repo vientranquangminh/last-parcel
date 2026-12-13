@@ -73,5 +73,22 @@
     "saveRetry": "تعذر الحفظ · إعادة المحاولة",
     "saveRecovered": "تمت استعادة الحفظ السابق",
     "saveNewer": "حدّث التطبيق لفتح هذا الحفظ.",
-    "saveLoadError": "تعذر تحميل الخريطة أو الحفظ."
+    "saveLoadError": "تعذر تحميل الخريطة أو الحفظ.",
+    "backupAccount": "حساب النسخ الاحتياطي",
+    "backupEmail": "البريد الإلكتروني",
+    "backupPassword": "كلمة المرور",
+    "backupSignIn": "تسجيل الدخول",
+    "backupCreate": "إنشاء حساب",
+    "backupReset": "إعادة تعيين كلمة المرور",
+    "backupResetSent": "تحقق من بريدك للحصول على رابط إعادة التعيين.",
+    "backupVerify": "أكّد بريدك الإلكتروني لتفعيل النسخ الاحتياطي.",
+    "backupResend": "إعادة إرسال رسالة التأكيد",
+    "backupRefresh": "أكّدت بريدي الإلكتروني",
+    "backupLinkSent": "أُرسلت رسالة التأكيد.",
+    "backupSignOut": "تسجيل الخروج",
+    "backupInvalidEmail": "أدخل بريداً إلكترونياً صالحاً.",
+    "backupInvalidLogin": "تحقق من البريد وكلمة المرور.",
+    "backupWeakPassword": "اختر كلمة مرور أقوى.",
+    "backupEmailInUse": "يوجد حساب لهذا البريد.",
+    "backupError": "تعذّر تنفيذ الطلب. حاول مجدداً."
 }

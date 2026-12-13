@@ -234,5 +234,22 @@
     "saveRetry": "Save failed · Retry",
     "saveRecovered": "Recovered the previous save",
     "saveNewer": "Update the app to open this save.",
-    "saveLoadError": "Unable to load the map or saved game."
+    "saveLoadError": "Unable to load the map or saved game.",
+    "backupAccount": "Backup account",
+    "backupEmail": "Email",
+    "backupPassword": "Password",
+    "backupSignIn": "Sign in",
+    "backupCreate": "Create account",
+    "backupReset": "Reset password",
+    "backupResetSent": "Check your email for a reset link.",
+    "backupVerify": "Verify your email to enable backup.",
+    "backupResend": "Resend verification email",
+    "backupRefresh": "I verified my email",
+    "backupLinkSent": "Verification email sent.",
+    "backupSignOut": "Sign out",
+    "backupInvalidEmail": "Enter a valid email address.",
+    "backupInvalidLogin": "Check your email and password.",
+    "backupWeakPassword": "Choose a stronger password.",
+    "backupEmailInUse": "This email already has an account.",
+    "backupError": "Could not complete the request. Try again."
 }

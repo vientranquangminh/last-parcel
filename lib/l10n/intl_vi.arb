@@ -73,5 +73,22 @@
     "saveRetry": "Lỗi lưu · Thử lại",
     "saveRecovered": "Đã khôi phục bản lưu dự phòng",
     "saveNewer": "Cập nhật ứng dụng để đọc bản lưu này.",
-    "saveLoadError": "Không tải được bản đồ hoặc bản lưu."
+    "saveLoadError": "Không tải được bản đồ hoặc bản lưu.",
+    "backupAccount": "Tài khoản sao lưu",
+    "backupEmail": "Email",
+    "backupPassword": "Mật khẩu",
+    "backupSignIn": "Đăng nhập",
+    "backupCreate": "Tạo tài khoản",
+    "backupReset": "Đặt lại mật khẩu",
+    "backupResetSent": "Kiểm tra email để lấy liên kết đặt lại mật khẩu.",
+    "backupVerify": "Xác minh email để bật sao lưu.",
+    "backupResend": "Gửi lại email xác minh",
+    "backupRefresh": "Tôi đã xác minh email",
+    "backupLinkSent": "Đã gửi email xác minh.",
+    "backupSignOut": "Đăng xuất",
+    "backupInvalidEmail": "Nhập địa chỉ email hợp lệ.",
+    "backupInvalidLogin": "Kiểm tra email và mật khẩu.",
+    "backupWeakPassword": "Chọn mật khẩu mạnh hơn.",
+    "backupEmailInUse": "Email này đã có tài khoản.",
+    "backupError": "Không thể hoàn tất yêu cầu. Hãy thử lại."
 }
