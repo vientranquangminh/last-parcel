@@ -256,6 +256,11 @@ class DeliveryDayNotifier extends Notifier<DeliveryDayState> {
     return true;
   }
 
+  void skipTutorial() {
+    if (state.phase != DeliveryPhase.planning || state.tutorialSkipped) return;
+    _commit(state.update(tutorialSkipped: true));
+  }
+
   void replay() {
     if (state.phase != DeliveryPhase.summary) return;
     _commit(
@@ -266,6 +271,7 @@ class DeliveryDayNotifier extends Notifier<DeliveryDayState> {
         daily: state.daily,
         doubledProfit: state.doubledProfit,
         vipClaimed: state.vipClaimed,
+        tutorialSkipped: state.tutorialSkipped,
         openingCoins: state.openingCoins,
         coins: state.openingCoins,
       ),
@@ -276,12 +282,16 @@ class DeliveryDayNotifier extends Notifier<DeliveryDayState> {
     if (state.phase != DeliveryPhase.summary) return;
     final base = ref.read(residentialRoadGraphProvider).requireValue;
     final day = state.day + 1;
+    if (day == 4 && !state.tutorialSkipped) {
+      GameDiagnostics.event('tutorial_completed', {'day': state.day});
+    }
     final onTime = state.onTime + state.dispatchedPlan!.onTimeCount;
     _commit(
       DeliveryDayState(
         day: day,
         onTime: onTime,
         garage: state.garage,
+        tutorialSkipped: state.tutorialSkipped,
         daily: generateDay(
           base,
           day,

@@ -18,6 +18,7 @@ import '../../data/repository/local_checkpoint.dart';
 import '../../data/notifier/delivery_day_notifier.dart';
 import '../../data/state/delivery_day_state.dart';
 import '../widget/delivery_map.dart';
+import '../widget/delivery_tutorial.dart';
 import '../widget/backup_account_sheet.dart';
 import '../widget/cloud_backup_panel.dart';
 import '../widget/cosmetic_shop.dart';
@@ -295,6 +296,12 @@ class _DeliveryPageState extends ConsumerState<DeliveryPage>
                         nextArea.goal,
                       ),
                       style: theme.textTheme.bodySmall,
+                    ),
+                  if (isPlanning)
+                    DeliveryTutorial(
+                      day: day.day,
+                      skipped: day.tutorialSkipped,
+                      onSkip: notifier.skipTutorial,
                     ),
                   if (isPlanning) const GaragePanel(),
                   if (isPlanning && GameDiagnostics.available)

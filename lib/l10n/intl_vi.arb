@@ -124,5 +124,12 @@
     "rewardVip": "Xem quảng cáo · Thêm đơn VIP",
     "rewardPrivacy": "Quyền riêng tư quảng cáo",
     "vipDestination": "Điểm giao VIP",
-    "shareDiagnostics": "Chia sẻ dữ liệu chơi và báo cáo lỗi"
+    "shareDiagnostics": "Chia sẻ dữ liệu chơi và báo cáo lỗi",
+    "tutorialSelect": "Chạm điểm giao trên bản đồ hoặc thêm từ danh sách. Chọn hai kiện nhỏ, xem tuyến rồi xuất phát.",
+    "tutorialDeadline": "Đưa đơn giao gấp lên trước rồi so giờ đến với hạn giao.",
+    "tutorialCapacity": "Cộng kích thước các kiện đã chọn. Bỏ bớt một điểm giao nếu vượt sức chở của xe.",
+    "tutorialSkip": "Bỏ qua hướng dẫn",
+    "tutorialHelp": "Cách chơi",
+    "markerLate": "Điểm {number}, {destination}, giao trễ",
+    "markerStop": "Điểm {number}, {destination}"
 }

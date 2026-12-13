@@ -124,5 +124,12 @@
     "rewardVip": "شاهد إعلاناً · عقد مميز",
     "rewardPrivacy": "خيارات خصوصية الإعلانات",
     "vipDestination": "نقطة تسليم مميزة",
-    "shareDiagnostics": "مشاركة بيانات اللعب وتقارير الأعطال"
+    "shareDiagnostics": "مشاركة بيانات اللعب وتقارير الأعطال",
+    "tutorialSelect": "اضغط محطة على الخريطة أو أضفها من القائمة. اختر طردين صغيرين وراجع المسار ثم انطلق.",
+    "tutorialDeadline": "قدّم محطة الطلب العاجل وقارن وقت الوصول بالموعد النهائي.",
+    "tutorialCapacity": "تتجمع أحجام الطرود. أزل محطة إذا تجاوزت الحمولة سعة المركبة.",
+    "tutorialSkip": "تخطّي النصائح",
+    "tutorialHelp": "طريقة اللعب",
+    "markerLate": "المحطة {number}، {destination}، متأخرة",
+    "markerStop": "المحطة {number}، {destination}"
 }

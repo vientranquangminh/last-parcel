@@ -309,5 +309,32 @@
     "rewardVip": "Watch an ad · VIP contract",
     "rewardPrivacy": "Ad privacy options",
     "vipDestination": "VIP pickup point",
-    "shareDiagnostics": "Share gameplay and crash diagnostics"
+    "shareDiagnostics": "Share gameplay and crash diagnostics",
+    "tutorialSelect": "Tap a stop on the map or add it from the list. Pick two small parcels, check the route, then dispatch.",
+    "tutorialDeadline": "Move the express stop earlier and compare its arrival time with the deadline.",
+    "tutorialCapacity": "Parcel sizes add up. Remove a stop if the load exceeds your vehicle’s capacity.",
+    "tutorialSkip": "Skip tips",
+    "tutorialHelp": "How to play",
+    "markerLate": "Stop {number}, {destination}, late",
+    "markerStop": "Stop {number}, {destination}",
+    "@markerLate": {
+        "placeholders": {
+            "number": {
+                "type": "int"
+            },
+            "destination": {
+                "type": "String"
+            }
+        }
+    },
+    "@markerStop": {
+        "placeholders": {
+            "number": {
+                "type": "int"
+            },
+            "destination": {
+                "type": "String"
+            }
+        }
+    }
 }
