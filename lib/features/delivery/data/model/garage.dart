@@ -11,7 +11,7 @@ enum FleetVehicle {
   ),
   van(
     DeliveryVehicle(tag: 'van', speedKph: 30, capacity: 10, costPerKm: 2),
-    700,
+    1200,
   );
 
   const FleetVehicle(this.spec, this.price);
