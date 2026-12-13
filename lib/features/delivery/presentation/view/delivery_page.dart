@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:material_ui/material_ui.dart';
@@ -8,6 +10,8 @@ import '../../../../common/widgets/app_platform_elevated_button.dart';
 import '../../../../common/widgets/app_platform_text_button.dart';
 import '../../../../common/widgets/app_scaffold.dart';
 import '../../data/model/delivery_plan.dart';
+import '../../data/model/delivery_reward.dart';
+import '../../data/repository/rewarded_video.dart';
 import '../../data/model/daily_offers.dart';
 import '../../data/model/road_graph.dart';
 import '../../data/repository/local_checkpoint.dart';
@@ -21,6 +25,8 @@ import '../../data/notifier/cosmetics.dart';
 import '../../data/notifier/backup_account.dart';
 import '../../data/repository/cosmetic_store.dart';
 import '../../../../common/widgets/app_platform_modal_sheet.dart';
+import '../../../../common/widgets/app_platform_switch.dart';
+import '../../../../common/utils/game_diagnostics.dart';
 import '../widget/garage_panel.dart';
 import '../widget/delivery_order_list.dart';
 
@@ -36,11 +42,18 @@ class _DeliveryPageState extends ConsumerState<DeliveryPage>
   late final AnimationController _journey;
   late final AppLifecycleListener _lifecycle;
   bool _paused = false;
+  RewardedVideo? _video;
   int _speed = 1;
 
   @override
   void initState() {
     super.initState();
+    if (RewardedVideo.enabled) {
+      _video = RewardedVideo();
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) unawaited(_video!.start());
+      });
+    }
     _journey = AnimationController(vsync: this)
       ..addStatusListener((status) {
         if (status == AnimationStatus.completed) {
@@ -76,6 +89,7 @@ class _DeliveryPageState extends ConsumerState<DeliveryPage>
   void dispose() {
     _lifecycle.dispose();
     _journey.dispose();
+    _video?.dispose();
     super.dispose();
   }
 
@@ -283,6 +297,47 @@ class _DeliveryPageState extends ConsumerState<DeliveryPage>
                       style: theme.textTheme.bodySmall,
                     ),
                   if (isPlanning) const GaragePanel(),
+                  if (isPlanning && GameDiagnostics.available)
+                    ValueListenableBuilder<bool>(
+                      valueListenable: GameDiagnostics.optedIn,
+                      builder: (context, enabled, child) => Row(
+                        children: [
+                          Expanded(child: Text(strings.shareDiagnostics)),
+                          AppPlatformSwitch(
+                            value: enabled,
+                            onChanged: GameDiagnostics.setOptIn,
+                          ),
+                        ],
+                      ),
+                    ),
+                  if (_video case final video?)
+                    ListenableBuilder(
+                      listenable: video,
+                      builder: (context, child) => Column(
+                        children: [
+                          for (final reward in DeliveryReward.values)
+                            if (video.canShow(reward) &&
+                                notifier.canEarn(reward, graph))
+                              AppPlatformTextButton(
+                                text: reward == DeliveryReward.doubleProfit
+                                    ? strings.rewardDoubleProfit
+                                    : strings.rewardVip,
+                                onPressed: () => video.show(reward, () {
+                                  if (mounted) {
+                                    notifier.claimReward(reward, day, graph);
+                                  }
+                                }),
+                              ),
+                          if (video.privacyRequired)
+                            AppPlatformTextButton(
+                              text: strings.rewardPrivacy,
+                              onPressed: video.isShowing
+                                  ? null
+                                  : video.privacyOptions,
+                            ),
+                        ],
+                      ),
+                    ),
                   if (isPlanning && CosmeticStore.key.isNotEmpty)
                     AppPlatformTextButton(
                       text: strings.shopTitle,

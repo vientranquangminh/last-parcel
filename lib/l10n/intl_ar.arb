@@ -119,5 +119,10 @@
     "shopRestore": "استعادة المشتريات",
     "shopRestoreConfirm": "استعادة مشتريات حساب المتجر هذا؟ قد ينقل حساب متجر مشترك الوصول من حساب لعبة آخر.",
     "shopRestored": "تمت استعادة المشتريات.",
-    "shopNothingRestored": "لا توجد مشتريات لاستعادتها."
+    "shopNothingRestored": "لا توجد مشتريات لاستعادتها.",
+    "rewardDoubleProfit": "شاهد إعلاناً · ضاعف الربح",
+    "rewardVip": "شاهد إعلاناً · عقد مميز",
+    "rewardPrivacy": "خيارات خصوصية الإعلانات",
+    "vipDestination": "نقطة تسليم مميزة",
+    "shareDiagnostics": "مشاركة بيانات اللعب وتقارير الأعطال"
 }

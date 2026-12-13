@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'delivery_plan.dart';
+import 'delivery_reward.dart';
 import 'prototype_day.dart';
 import 'road_graph.dart';
 
@@ -49,6 +50,7 @@ DailyOffers generateDay(
       .where(
         (node) =>
             node.kind == RoadNodeKind.delivery &&
+            node.id != vipDestination &&
             District.values.byName(node.districtId).index <= district.index,
       )
       .toList();

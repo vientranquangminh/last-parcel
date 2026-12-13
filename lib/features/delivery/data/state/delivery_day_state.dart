@@ -17,6 +17,8 @@ class DeliveryDayState extends Equatable {
     this.onTime = 0,
     this.garage = const Garage.initial(),
     this.daily,
+    this.doubledProfit = false,
+    this.vipClaimed = false,
     this.openingCoins = prototypeStartingCoins,
     this.coins = prototypeStartingCoins,
   }) : selected = List.unmodifiable(selected);
@@ -31,6 +33,8 @@ class DeliveryDayState extends Equatable {
   District get district => District.current(day, onTime);
   final Garage garage;
   final DailyOffers? daily;
+  final bool doubledProfit;
+  final bool vipClaimed;
   final int openingCoins;
   List<DeliveryOrder> get offers => daily?.orders ?? prototypeOffers;
 
@@ -42,11 +46,16 @@ class DeliveryDayState extends Equatable {
     Garage? garage,
     int? openingCoins,
     bool saveFailed = false,
+    DailyOffers? daily,
+    bool? doubledProfit,
+    bool? vipClaimed,
   }) => DeliveryDayState(
     day: day,
     saveFailed: saveFailed,
     onTime: onTime,
-    daily: daily,
+    daily: daily ?? this.daily,
+    doubledProfit: doubledProfit ?? this.doubledProfit,
+    vipClaimed: vipClaimed ?? this.vipClaimed,
     garage: garage ?? this.garage,
     openingCoins: openingCoins ?? this.openingCoins,
     selected: selected ?? this.selected,
@@ -67,5 +76,7 @@ class DeliveryDayState extends Equatable {
     daily,
     openingCoins,
     garage,
+    doubledProfit,
+    vipClaimed,
   ];
 }

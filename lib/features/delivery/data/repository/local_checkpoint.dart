@@ -46,7 +46,7 @@ class LocalCheckpoint {
   static String encode(DeliveryDayState state) {
     final garage = state.garage;
     return jsonEncode({
-      'schemaVersion': 1,
+      'schemaVersion': 2,
       'contentVersion': 1,
       'mapVersion': 1,
       'day': state.day,
@@ -54,6 +54,8 @@ class LocalCheckpoint {
       'phase': state.phase.name,
       'openingCoins': state.openingCoins,
       'coins': state.coins,
+      'doubledProfit': state.doubledProfit,
+      'vipClaimed': state.vipClaimed,
       'active': garage.active.name,
       'owned': garage.owned.map((v) => v.name).toList(),
       'levels': [
@@ -96,7 +98,10 @@ class LocalCheckpoint {
 
   static DeliveryDayState decode(String raw, RoadGraph base) {
     final data = jsonDecode(raw) as Map<String, dynamic>;
-    for (final key in ['schemaVersion', 'contentVersion', 'mapVersion']) {
+    final schema = data['schemaVersion'] as int;
+    if (schema > 2) throw UnsupportedCheckpoint();
+    if (schema < 1) throw const FormatException();
+    for (final key in ['contentVersion', 'mapVersion']) {
       final version = data[key] as int;
       if (version > 1) throw UnsupportedCheckpoint();
       if (version != 1) throw const FormatException();
@@ -165,7 +170,7 @@ class LocalCheckpoint {
         ),
     ];
     if (offers.isEmpty ||
-        offers.length > 8 ||
+        offers.length > 9 ||
         offers.map((o) => o.id).toSet().length != offers.length ||
         offers.any(
           (o) =>
@@ -204,6 +209,8 @@ class LocalCheckpoint {
       openingCoins: opening,
       coins: coins,
       selected: selected,
+      doubledProfit: data['doubledProfit'] as bool? ?? false,
+      vipClaimed: data['vipClaimed'] as bool? ?? false,
       phase: phase,
       dispatchedPlan: plan,
       daily: DailyOffers(graph, offers),

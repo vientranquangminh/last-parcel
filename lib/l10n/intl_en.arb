@@ -304,5 +304,10 @@
     "shopRestore": "Restore purchases",
     "shopRestoreConfirm": "Restore purchases from this store account? A shared store account may move access from another game account.",
     "shopRestored": "Purchases restored.",
-    "shopNothingRestored": "No purchases to restore."
+    "shopNothingRestored": "No purchases to restore.",
+    "rewardDoubleProfit": "Watch an ad · Double profit",
+    "rewardVip": "Watch an ad · VIP contract",
+    "rewardPrivacy": "Ad privacy options",
+    "vipDestination": "VIP pickup point",
+    "shareDiagnostics": "Share gameplay and crash diagnostics"
 }
