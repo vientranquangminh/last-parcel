@@ -114,3 +114,5 @@ Set `REWARDED_ADS=true` to test Android rewarded videos. The default AdMob app I
 Set `GAME_DIAGNOSTICS=true` to show the diagnostics opt-in. Players choose whether to share gameplay events and crash reports. Event payloads include gameplay measurements and outcome categories.
 
 Rewarded deliveries use checkpoint schema 2 and can read schema 1. Deploy the updated Firestore Rules before rolling out a build that writes schema 2.
+
+For Android listing assets and the closed-test matrix, see [Android closed test](docs/release/android.md).
