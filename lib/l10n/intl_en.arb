@@ -230,5 +230,9 @@
                 "type": "int"
             }
         }
-    }
+    },
+    "saveRetry": "Save failed · Retry",
+    "saveRecovered": "Recovered the previous save",
+    "saveNewer": "Update the app to open this save.",
+    "saveLoadError": "Unable to load the map or saved game."
 }

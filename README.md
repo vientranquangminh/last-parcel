@@ -8,7 +8,7 @@ Clone the repository
 
 ## Delivery prototype
 
-The app opens directly to a residential delivery campaign. Select orders on the map or in the list, move an order earlier to compare delivery times, and dispatch to see the result. Next day carries the balance forward and generates fresh offers. Road events start on day four. Replay restores the opening balance of the current day. The prototype runs without sign-in and stores the active day in memory.
+The app opens directly to a residential delivery campaign. Select orders on the map or in the list, move an order earlier to compare delivery times, and dispatch to see the result. Next day carries the balance forward and generates fresh offers. Road events start on day four. Replay restores the opening balance of the current day. Guest progress is checkpointed locally. Reopening during delivery replays the route animation. Summary saves already include the payout. A damaged checkpoint can fall back to the preceding save.
 
 ## Prerequisite
 

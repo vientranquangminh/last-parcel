@@ -69,5 +69,9 @@
     "commercialArea": "الحي التجاري",
     "industrialArea": "الحي الصناعي",
     "endlessMode": "بلا نهاية",
-    "nextDistrict": "الحي التالي · يوم {day} · {count}/{goal} في الموعد"
+    "nextDistrict": "الحي التالي · يوم {day} · {count}/{goal} في الموعد",
+    "saveRetry": "تعذر الحفظ · إعادة المحاولة",
+    "saveRecovered": "تمت استعادة الحفظ السابق",
+    "saveNewer": "حدّث التطبيق لفتح هذا الحفظ.",
+    "saveLoadError": "تعذر تحميل الخريطة أو الحفظ."
 }

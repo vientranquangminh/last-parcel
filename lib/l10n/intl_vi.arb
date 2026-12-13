@@ -69,5 +69,9 @@
     "commercialArea": "Khu thương mại",
     "industrialArea": "Khu công nghiệp",
     "endlessMode": "Vô tận",
-    "nextDistrict": "Khu tiếp theo · Ngày {day} · {count}/{goal} đơn đúng hạn"
+    "nextDistrict": "Khu tiếp theo · Ngày {day} · {count}/{goal} đơn đúng hạn",
+    "saveRetry": "Lỗi lưu · Thử lại",
+    "saveRecovered": "Đã khôi phục bản lưu dự phòng",
+    "saveNewer": "Cập nhật ứng dụng để đọc bản lưu này.",
+    "saveLoadError": "Không tải được bản đồ hoặc bản lưu."
 }
