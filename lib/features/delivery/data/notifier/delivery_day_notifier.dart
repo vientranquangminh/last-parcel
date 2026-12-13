@@ -1,22 +1,24 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
-
-import 'package:path_provider/path_provider.dart';
-
-import '../repository/local_checkpoint.dart';
-
 import 'dart:math' as math;
 
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:path_provider/path_provider.dart';
 
 import '../../../../gen/assets.gen.dart';
 import '../model/daily_offers.dart';
-import '../model/garage.dart';
 import '../model/delivery_plan.dart';
+import '../model/garage.dart';
 import '../model/prototype_day.dart';
 import '../model/road_graph.dart';
+import '../repository/cloud_snapshot.dart';
+import '../repository/local_checkpoint.dart';
 import '../state/delivery_day_state.dart';
+import 'backup_account.dart';
+import 'cloud_backup.dart';
 
 final residentialRoadGraphProvider = FutureProvider<RoadGraph>((ref) async {
   final raw = await rootBundle.loadString(Assets.delivery.residentialGraph);
@@ -46,12 +48,46 @@ typedef GameSession = ({
   RoadGraph graph,
   LocalCheckpoint? store,
   DeliveryDayState initial,
+  CloudBackup? cloud,
+});
+
+final backupFirestoreProvider = Provider<FirebaseFirestore>((ref) {
+  final firestore = FirebaseFirestore.instance;
+  firestore.settings = firestore.settings.copyWith(persistenceEnabled: false);
+  return firestore;
 });
 
 final gameSessionProvider = FutureProvider<GameSession>((ref) async {
-  final graph = await ref.watch(residentialRoadGraphProvider.future);
-  final store = LocalCheckpoint(await getApplicationSupportDirectory());
-  return (graph: graph, store: store, initial: store.load(graph));
+  final graphFuture = ref.watch(residentialRoadGraphProvider.future);
+  final uidFuture = ref.watch(
+    backupUserProvider.selectAsync(
+      (user) => user?.emailVerified == true ? user!.uid : null,
+    ),
+  );
+  final graph = await graphFuture;
+  final uid = await uidFuture;
+  final root = await getApplicationSupportDirectory();
+  final guest = LocalCheckpoint(root);
+  if (uid == null) {
+    return (
+      graph: graph,
+      store: guest,
+      initial: guest.load(graph),
+      cloud: null,
+    );
+  }
+  final namespace = base64UrlEncode(utf8.encode(uid));
+  final store = LocalCheckpoint(Directory('${root.path}/profiles/$namespace'));
+  final initial = store.load(graph);
+  final cloud = CloudBackup(
+    store: store,
+    guest: guest,
+    graph: graph,
+    remote: FirestoreSnapshots(ref.read(backupFirestoreProvider), uid),
+  );
+  ref.onDispose(cloud.dispose);
+  unawaited(Future<void>.microtask(cloud.start));
+  return (graph: graph, store: store, initial: initial, cloud: cloud);
 });
 
 final deliveryDayProvider =
@@ -67,8 +103,10 @@ class DeliveryDayNotifier extends Notifier<DeliveryDayState> {
 
   void _commit(DeliveryDayState next) {
     try {
-      ref.read(gameSessionProvider).asData?.value.store?.save(next);
+      final session = ref.read(gameSessionProvider).asData?.value;
+      session?.store?.save(next);
       state = next;
+      session?.cloud?.checkpointChanged();
     } on FileSystemException {
       state = next.update(saveFailed: true);
     }

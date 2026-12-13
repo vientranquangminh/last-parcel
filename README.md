@@ -75,3 +75,24 @@ Pushes to `staging` build the signed `staging` APK (`com.lastparcel.app.staging`
 Run `fvm dart run tool/simulate_economy.dart 1000` after dependency setup. Each strategy plays 1,000 seeded 30-day campaigns, buying vehicles as soon as affordable and skipping optional upgrades. A bicycle is available as a fallback. The report includes median daily profit, on-time percentage, failed days and median purchase days among buyers.
 
 At 250 coins for the scooter and 1,200 for the van, the simulated median purchases were day 4 and days 12–13. The previous 700-coin van was affordable around days 9–10. These figures are playtest targets.
+
+## Account backup
+
+Guest checkpoints are written on this device. Signing in with a verified email opens a separate local profile for that Firebase account. The first setup reads Firestore from the server and lets the player choose which save to use. Signed-in players can keep playing offline once that profile has a local checkpoint.
+
+Changes are saved locally before dispatch and after settlement. Automatic cloud writes are at least 15 minutes apart and group pending changes. **Back up now** sends a manual backup and restarts the automatic interval. If another device has a newer revision, the player chooses a snapshot in **Backup account**. The app archives the version that is set aside on the device.
+
+For local development, start Auth and Firestore emulators using the Firebase project configured for the dev flavor:
+
+```sh
+firebase emulators:start --project last-parcel-flutter --only auth,firestore
+fvm flutter run --flavor dev --target lib/main_dev.dart --dart-define=FIREBASE_EMULATOR_HOST=10.0.2.2
+```
+
+Use `127.0.0.1` for an iOS simulator or the development machine's LAN address for a physical test device. To test the rules using a demo project, run:
+
+```sh
+firebase emulators:exec --project demo-last-parcel --only auth,firestore 'node tool/check_firestore_rules.mjs demo-last-parcel'
+```
+
+A live rollout requires the Firebase Email/Password provider, a Firestore database, and deployment of `firestore.rules` to the configured project.

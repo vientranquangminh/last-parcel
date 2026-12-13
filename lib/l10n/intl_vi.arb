@@ -90,5 +90,17 @@
     "backupInvalidLogin": "Kiểm tra email và mật khẩu.",
     "backupWeakPassword": "Chọn mật khẩu mạnh hơn.",
     "backupEmailInUse": "Email này đã có tài khoản.",
-    "backupError": "Không thể hoàn tất yêu cầu. Hãy thử lại."
+    "backupError": "Không thể hoàn tất yêu cầu. Hãy thử lại.",
+    "cloudWorking": "Đang kiểm tra bản lưu cloud…",
+    "cloudUnavailable": "Chưa thể đồng bộ. Bản lưu cục bộ vẫn ở trên thiết bị này.",
+    "cloudLocalSummary": "Trên thiết bị này · {summary}",
+    "cloudRemoteSummary": "Bản lưu cloud · {summary}",
+    "cloudStart": "Bắt đầu bản lưu mới",
+    "cloudKeepLocal": "Dùng bản lưu trên thiết bị này",
+    "cloudRestore": "Khôi phục bản lưu cloud",
+    "cloudPending": "Có thay đổi chưa sao lưu",
+    "cloudSaveNow": "Sao lưu ngay",
+    "cloudLastSaved": "Sao lưu lần cuối · {date} {time}",
+    "cloudReplaceConfirm": "Thay bản lưu cloud bằng bản lưu trên thiết bị này?",
+    "cloudConflict": "Chọn bản lưu trong Tài khoản sao lưu."
 }

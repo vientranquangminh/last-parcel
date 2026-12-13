@@ -15,6 +15,7 @@ void main() {
             (ref) async => (
               graph: await ref.watch(residentialRoadGraphProvider.future),
               store: null,
+              cloud: null,
               initial: DeliveryDayState(),
             ),
           ),

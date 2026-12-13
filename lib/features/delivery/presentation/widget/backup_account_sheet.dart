@@ -8,6 +8,8 @@ import '../../../../common/widgets/app_platform_elevated_button.dart';
 import '../../../../common/widgets/app_platform_text_button.dart';
 import '../../../../common/widgets/app_platform_text_field.dart';
 import '../../data/notifier/backup_account.dart';
+import '../../data/notifier/delivery_day_notifier.dart';
+import 'cloud_backup_panel.dart';
 
 class BackupAccountSheet extends ConsumerStatefulWidget {
   const BackupAccountSheet({super.key});
@@ -64,6 +66,9 @@ class _BackupAccountSheetState extends ConsumerState<BackupAccountSheet> {
     final auth = ref.watch(backupAuthProvider);
     final account = ref.watch(backupUserProvider);
     final user = account.asData?.value;
+    final cloud = user?.emailVerified == true
+        ? ref.watch(gameSessionProvider).asData?.value.cloud
+        : null;
     return SingleChildScrollView(
       padding: EdgeInsets.fromLTRB(
         20.w,
@@ -164,6 +169,7 @@ class _BackupAccountSheetState extends ConsumerState<BackupAccountSheet> {
                       }),
               ),
             ],
+            if (cloud != null) CloudBackupPanel(cloud),
             AppPlatformTextButton(
               text: strings.backupSignOut,
               onPressed: _busy
