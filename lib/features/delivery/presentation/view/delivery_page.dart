@@ -14,6 +14,8 @@ import '../../data/repository/local_checkpoint.dart';
 import '../../data/notifier/delivery_day_notifier.dart';
 import '../../data/state/delivery_day_state.dart';
 import '../widget/delivery_map.dart';
+import '../widget/backup_account_sheet.dart';
+import '../../../../common/widgets/app_platform_modal_sheet.dart';
 import '../widget/garage_panel.dart';
 import '../widget/delivery_order_list.dart';
 
@@ -121,6 +123,14 @@ class _DeliveryPageState extends ConsumerState<DeliveryPage>
         child: graph.when(
           data: (session) => Column(
             children: [
+              if (day.phase != DeliveryPhase.delivering)
+                AppPlatformTextButton(
+                  text: strings.backupAccount,
+                  onPressed: () => showAppModalSheet<void>(
+                    context,
+                    builder: (_) => const BackupAccountSheet(),
+                  ),
+                ),
               if (day.saveFailed)
                 AppPlatformTextButton(
                   onPressed: ref.read(deliveryDayProvider.notifier).retrySave,
