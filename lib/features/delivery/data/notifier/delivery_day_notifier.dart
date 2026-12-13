@@ -9,8 +9,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../../../../gen/assets.gen.dart';
+import '../../../../common/utils/game_diagnostics.dart';
 import '../model/daily_offers.dart';
 import '../model/delivery_plan.dart';
+import '../model/delivery_reward.dart';
 import '../model/garage.dart';
 import '../model/prototype_day.dart';
 import '../model/road_graph.dart';
@@ -155,6 +157,12 @@ class DeliveryDayNotifier extends Notifier<DeliveryDayState> {
         coins: state.coins,
       ),
     );
+    GameDiagnostics.event('route_confirmed', {
+      'day': state.day,
+      'stops': plan.stops.length,
+      'capacity': state.garage.vehicle.capacity,
+      'planned_minutes': plan.returnMinutes,
+    });
     return true;
   }
 
@@ -169,6 +177,13 @@ class DeliveryDayNotifier extends Notifier<DeliveryDayState> {
         coins: math.max(0, state.coins + plan.profit),
       ),
     );
+    GameDiagnostics.event('day_completed', {
+      'day': state.day,
+      'profit': plan.profit,
+      'on_time': plan.onTimeCount,
+      'late': plan.lateCount,
+      'distance_m': plan.distanceMeters,
+    });
   }
 
   void selectVehicle(FleetVehicle target) {
@@ -193,6 +208,54 @@ class DeliveryDayNotifier extends Notifier<DeliveryDayState> {
     );
   }
 
+  bool canEarn(DeliveryReward reward, RoadGraph graph) {
+    if (state.saveFailed) return false;
+    return switch (reward) {
+      DeliveryReward.doubleProfit =>
+        state.phase == DeliveryPhase.summary &&
+            !state.doubledProfit &&
+            (state.dispatchedPlan?.profit ?? 0) > 0,
+      DeliveryReward.vipContract =>
+        state.phase == DeliveryPhase.planning &&
+            !state.vipClaimed &&
+            vipOffer(state.day, graph) != null,
+    };
+  }
+
+  bool claimReward(
+    DeliveryReward reward,
+    DeliveryDayState checkpoint,
+    RoadGraph graph,
+  ) {
+    if (!identical(state, checkpoint) || !canEarn(reward, graph)) return false;
+    switch (reward) {
+      case DeliveryReward.doubleProfit:
+        final profit = state.dispatchedPlan!.profit;
+        _commit(
+          state.update(
+            doubledProfit: true,
+            openingCoins: state.openingCoins + profit,
+            coins: state.coins + profit,
+          ),
+        );
+      case DeliveryReward.vipContract:
+        _commit(
+          state.update(
+            vipClaimed: true,
+            daily: DailyOffers(graph, [
+              ...state.offers,
+              vipOffer(state.day, graph)!,
+            ]),
+          ),
+        );
+    }
+    GameDiagnostics.event('ad_rewarded', {
+      'placement': reward.name,
+      'day': state.day,
+    });
+    return true;
+  }
+
   void replay() {
     if (state.phase != DeliveryPhase.summary) return;
     _commit(
@@ -201,6 +264,8 @@ class DeliveryDayNotifier extends Notifier<DeliveryDayState> {
         onTime: state.onTime,
         garage: state.garage,
         daily: state.daily,
+        doubledProfit: state.doubledProfit,
+        vipClaimed: state.vipClaimed,
         openingCoins: state.openingCoins,
         coins: state.openingCoins,
       ),

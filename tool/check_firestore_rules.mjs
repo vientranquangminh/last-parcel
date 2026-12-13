@@ -41,13 +41,13 @@ async function verify(account, address) {
 
 const verified = await verify(unverified, email);
 const otherVerified = await verify(outsider, outsider.email);
-async function write(token, revision, payload = '{}') {
+async function write(token, revision, payload = '{}', schema = 1) {
   return post(`${documents}:commit`, {
     writes: [{
       update: {
         name: `${database}/documents/saves/${uid}`,
         fields: {
-          schemaVersion: { integerValue: '1' },
+          schemaVersion: { integerValue: String(schema) },
           contentVersion: { integerValue: '1' },
           revision: { integerValue: String(revision) },
           commitId: { stringValue: 'abcdefghijklmnopqrstuvwx' },
@@ -73,4 +73,6 @@ assert.equal((await get('saves', verified.idToken)).status, 403, 'collection lis
 assert.equal((await write(verified.idToken, 3)).status, 403, 'skipped revision');
 assert.equal((await write(verified.idToken, 2, 'a'.repeat(65537))).status, 403, 'oversize payload');
 assert.equal((await write(verified.idToken, 2)).status, 200, 'owner update');
-console.log('All 9 Firestore rules checks passed.');
+assert.equal((await write(verified.idToken, 3, '{}', 2)).status, 200, 'schema two update');
+assert.equal((await write(verified.idToken, 4, '{}', 3)).status, 403, 'future schema denied');
+console.log('All 11 Firestore rules checks passed.');

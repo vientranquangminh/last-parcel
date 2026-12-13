@@ -6,6 +6,7 @@ import 'dart:math';
 import 'package:flutter/foundation.dart';
 
 import '../model/road_graph.dart';
+import '../../../../common/utils/game_diagnostics.dart';
 import '../repository/cloud_snapshot.dart';
 import '../repository/local_checkpoint.dart';
 import '../state/delivery_day_state.dart';
@@ -202,6 +203,7 @@ class CloudBackup extends ChangeNotifier {
         payload,
       );
       if (_disposed) return;
+      GameDiagnostics.event('cloud_sync_result', {'status': 'saved'});
       _setLedger({
         ..._ledger,
         'revision': revision,
@@ -212,6 +214,7 @@ class CloudBackup extends ChangeNotifier {
     } on CloudConflict catch (conflict) {
       if (_disposed) return;
       _showChoice(conflict.remote);
+      GameDiagnostics.event('cloud_conflict', const {});
     }
   });
 

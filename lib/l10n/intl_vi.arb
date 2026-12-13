@@ -119,5 +119,10 @@
     "shopRestore": "Khôi phục giao dịch mua",
     "shopRestoreConfirm": "Khôi phục giao dịch từ tài khoản cửa hàng này? Nếu dùng chung tài khoản cửa hàng, quyền sở hữu có thể chuyển từ tài khoản game khác.",
     "shopRestored": "Đã khôi phục giao dịch mua.",
-    "shopNothingRestored": "Không có giao dịch mua để khôi phục."
+    "shopNothingRestored": "Không có giao dịch mua để khôi phục.",
+    "rewardDoubleProfit": "Xem quảng cáo · Nhân đôi lợi nhuận",
+    "rewardVip": "Xem quảng cáo · Thêm đơn VIP",
+    "rewardPrivacy": "Quyền riêng tư quảng cáo",
+    "vipDestination": "Điểm giao VIP",
+    "shareDiagnostics": "Chia sẻ dữ liệu chơi và báo cáo lỗi"
 }

@@ -90,3 +90,7 @@ gh variable set FIREBASE_DISTRIBUTION_GROUPS --body testers
 
 When you add a key to `.env.sample`, add it to the "Create .env.staging" step and to this
 table.
+
+### Optional store and rewarded-ad variables
+
+Staging can read `REVENUECAT_GOOGLE_KEY`, `REWARDED_ADS`, `ADMOB_ANDROID_APP_ID`, `ADMOB_DOUBLE_PROFIT_UNIT`, `ADMOB_VIP_UNIT` and `GAME_DIAGNOSTICS` from GitHub Actions variables. Use AdMob test units during development, and supply the live app and placement IDs only when releasing live ads. Enable rewarded ads and diagnostics using `true` where intended.

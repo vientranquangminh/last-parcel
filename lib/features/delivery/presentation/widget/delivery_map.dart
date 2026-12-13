@@ -198,6 +198,7 @@ String deliveryDestination(BuildContext context, DeliveryOrder order) {
     'bakery' => strings.deliveryBakery,
     'flower' => strings.deliveryFlowerShop,
     'park' => strings.deliveryPark,
+    'center' => strings.vipDestination,
     'west' => strings.riverCafe,
     'square' => strings.townSquare,
     'north' => strings.warehouseStop,

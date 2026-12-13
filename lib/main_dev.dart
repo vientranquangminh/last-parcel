@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'common/resources/app_config.dart';
 import 'common/utils/riverpod_logger.dart';
+import 'common/utils/game_diagnostics.dart';
 import 'firebase_options_dev.dart';
 import 'flavor_config.dart';
 import 'my_app.dart';
@@ -18,6 +19,7 @@ void main() async {
     await FirebaseAuth.instance.useAuthEmulator(emulatorHost, 9099);
     FirebaseFirestore.instance.useFirestoreEmulator(emulatorHost, 8180);
   }
+  await GameDiagnostics.configure();
   FlavorConfig(appFlavor: Flavor.development);
   await AppConfiguration.ensureAppConfiguration();
   runApp(ProviderScope(observers: [RiverpodLogger()], child: const MyApp()));

@@ -106,3 +106,11 @@ For an App Check rollout, register the release apps with Play Integrity and Devi
 Use the RevenueCat public SDK keys in `.env.sample`. On Android use the store-specific Google key for a release and a RevenueCat Test Store key for local testing. On iOS use the Apple key when building that flavor. Set `REVENUECAT_GOOGLE_KEY` as a GitHub Actions variable for staging App Distribution.
 
 The current offering must contain the non-consumables `lp_vehicle_skin_pack` and `lp_supporter_pack`, attached to `lp_vehicle_skins` and `lp_supporter` respectively. Configure RevenueCat restore behavior to transfer purchases to the new App User ID after checking shared store account behavior. The skin appears on the scooter in transit. The supporter depot appears on the map. Both purchases are cosmetic.
+
+## Optional rewarded videos and diagnostics
+
+Set `REWARDED_ADS=true` to test Android rewarded videos. The default AdMob app ID and placement are Google's test IDs. Supply the live Android App ID and the two independent ad unit IDs before enabling live ads. The game requests UMP consent, offers ad privacy options where required, and credits the reward only after the earned-reward callback. If an ad is unavailable, the delivery loop remains playable.
+
+Set `GAME_DIAGNOSTICS=true` to show the diagnostics opt-in. Players choose whether to share gameplay events and crash reports. Event payloads include gameplay measurements and outcome categories.
+
+Rewarded deliveries use checkpoint schema 2 and can read schema 1. Deploy the updated Firestore Rules before rolling out a build that writes schema 2.

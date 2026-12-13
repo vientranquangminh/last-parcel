@@ -14,10 +14,10 @@ class CloudSnapshot {
   factory CloudSnapshot.fromData(Map<String, dynamic> data) {
     final schema = data['schemaVersion'];
     final content = data['contentVersion'];
-    if ((schema is int && schema > 1) || (content is int && content > 1)) {
+    if ((schema is int && schema > 2) || (content is int && content > 1)) {
       throw UnsupportedCheckpoint();
     }
-    if (data['schemaVersion'] != 1 || data['contentVersion'] != 1) {
+    if ((schema != 1 && schema != 2) || data['contentVersion'] != 1) {
       throw const FormatException('Unsupported cloud snapshot version.');
     }
     return CloudSnapshot(
@@ -60,8 +60,9 @@ class FirestoreSnapshots implements CloudSnapshots {
   @override
   Future<int> write(int baseRevision, String commitId, String payload) async {
     final json = jsonDecode(payload) as Map<String, dynamic>;
+    final schema = json['schemaVersion'];
     if (utf8.encode(payload).length > 64 * 1024 ||
-        json['schemaVersion'] != 1 ||
+        (schema != 1 && schema != 2) ||
         json['contentVersion'] != 1) {
       throw const FormatException('Invalid cloud snapshot.');
     }
@@ -74,7 +75,7 @@ class FirestoreSnapshots implements CloudSnapshots {
       final revision = remote?.revision ?? 0;
       if (revision != baseRevision) throw CloudConflict(remote);
       transaction.set(_reference, {
-        'schemaVersion': 1,
+        'schemaVersion': schema,
         'contentVersion': 1,
         'revision': revision + 1,
         'commitId': commitId,
