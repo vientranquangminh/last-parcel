@@ -116,7 +116,12 @@ jobs:
       - name: Create .env.staging
         env:
           REST_API_ENDPOINT: ${{ vars.REST_API_ENDPOINT }}
-        run: echo "REST_API_ENDPOINT=$REST_API_ENDPOINT" > .env.staging
+          REVENUECAT_GOOGLE_KEY: ${{ vars.REVENUECAT_GOOGLE_KEY }}
+        run: |
+          {
+            printf 'REST_API_ENDPOINT=%s\n' "$REST_API_ENDPOINT"
+            printf 'REVENUECAT_GOOGLE_KEY=%s\n' "$REVENUECAT_GOOGLE_KEY"
+          } > .env.staging
 
       - name: Flutter Pub Get
         run: flutter pub get

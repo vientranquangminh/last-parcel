@@ -108,5 +108,16 @@
     "deletePassword": "كلمة المرور لحذف الحساب",
     "deletePasswordRequired": "أدخل كلمة المرور لحذف هذا الحساب.",
     "deleteAccountPending": "حذف الحساب معلق. حاول حذف الحساب مرة أخرى.",
-    "deleteAccountDone": "حُذف الحساب وتقدمه المحفوظ."
+    "deleteAccountDone": "حُذف الحساب وتقدمه المحفوظ.",
+    "shopTitle": "المظاهر",
+    "shopGuest": "سجّل الدخول لربط مشترياتك عبر الأجهزة.",
+    "shopScooter": "مظهر الدراجة الأزرق",
+    "shopDepot": "مستودع الداعم",
+    "shopOwned": "مملوك",
+    "shopPending": "بانتظار تأكيد الدفع من المتجر.",
+    "shopUnavailable": "غير متاح",
+    "shopRestore": "استعادة المشتريات",
+    "shopRestoreConfirm": "استعادة مشتريات حساب المتجر هذا؟ قد ينقل حساب متجر مشترك الوصول من حساب لعبة آخر.",
+    "shopRestored": "تمت استعادة المشتريات.",
+    "shopNothingRestored": "لا توجد مشتريات لاستعادتها."
 }

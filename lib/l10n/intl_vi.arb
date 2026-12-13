@@ -108,5 +108,16 @@
     "deletePassword": "Mật khẩu để xóa tài khoản",
     "deletePasswordRequired": "Nhập mật khẩu để xóa tài khoản.",
     "deleteAccountPending": "Đang chờ xóa tài khoản. Hãy thử lại thao tác xóa.",
-    "deleteAccountDone": "Đã xóa tài khoản và tiến trình đã lưu."
+    "deleteAccountDone": "Đã xóa tài khoản và tiến trình đã lưu.",
+    "shopTitle": "Trang trí",
+    "shopGuest": "Đăng nhập để liên kết giao dịch mua giữa các thiết bị.",
+    "shopScooter": "Sơn xe máy xanh da trời",
+    "shopDepot": "Kho hàng ủng hộ",
+    "shopOwned": "Đã sở hữu",
+    "shopPending": "Đang chờ cửa hàng xác nhận thanh toán.",
+    "shopUnavailable": "Chưa có sẵn",
+    "shopRestore": "Khôi phục giao dịch mua",
+    "shopRestoreConfirm": "Khôi phục giao dịch từ tài khoản cửa hàng này? Nếu dùng chung tài khoản cửa hàng, quyền sở hữu có thể chuyển từ tài khoản game khác.",
+    "shopRestored": "Đã khôi phục giao dịch mua.",
+    "shopNothingRestored": "Không có giao dịch mua để khôi phục."
 }

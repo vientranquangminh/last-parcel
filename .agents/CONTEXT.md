@@ -91,3 +91,5 @@ The guest route at `/` opens `lib/features/delivery/presentation/view/delivery_p
 | A shared widget or `AppParams` value | The tables in `CLAUDE.md` and this file |
 
 Account profile deletion uses a password reauthentication and a local marker to suspend cloud uploads during retries. App Check startup is opt-in in production and staging.
+
+The delivery cosmetic shop uses RevenueCat to read localized prices, serialize purchases with Firebase account changes, and provide the two map cosmetics.

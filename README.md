@@ -100,3 +100,9 @@ A live rollout requires the Firebase Email/Password provider, a Firestore databa
 Players can delete a backup account from **Backup account** using their password. The app removes its Firestore save before deleting the Firebase Auth identity. If deletion is interrupted, the device suspends backups for that account and lets the player retry.
 
 For an App Check rollout, register the release apps with Play Integrity and DeviceCheck in the Firebase console and build with `--dart-define=FIREBASE_APP_CHECK=true`. Review metrics from signed device builds before turning on enforcement in Firebase.
+
+## Cosmetic purchases
+
+Use the RevenueCat public SDK keys in `.env.sample`. On Android use the store-specific Google key for a release and a RevenueCat Test Store key for local testing. On iOS use the Apple key when building that flavor. Set `REVENUECAT_GOOGLE_KEY` as a GitHub Actions variable for staging App Distribution.
+
+The current offering must contain the non-consumables `lp_vehicle_skin_pack` and `lp_supporter_pack`, attached to `lp_vehicle_skins` and `lp_supporter` respectively. Configure RevenueCat restore behavior to transfer purchases to the new App User ID after checking shared store account behavior. The skin appears on the scooter in transit. The supporter depot appears on the map. Both purchases are cosmetic.
