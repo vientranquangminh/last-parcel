@@ -97,3 +97,5 @@ The delivery cosmetic shop uses RevenueCat to read localized prices, serialize p
 Rewarded video support uses the Android AdMob SDK and UMP. Day reward flags are persisted in delivery checkpoint schema 2. Game diagnostics are player opt-in.
 
 The delivery tutorial provides planning hints on the first three days and keeps a profile-level skip preference. How to play reopens the full guide.
+
+Android closed-test assets and release notes live in `docs/release/`. The launcher uses the Last Parcel icon and keeps the dev and staging suffixes in the display name.

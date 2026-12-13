@@ -22,6 +22,8 @@ class MyApp extends ConsumerWidget {
     return OverlaySupport.global(
       child: _isCupertinoPlatform
           ? CupertinoApp.router(
+              onGenerateTitle: (context) =>
+                  AppLocalizations.of(context).deliveryTitle,
               localizationsDelegates: _localizationsDelegates,
               supportedLocales: AppLocalizations.supportedLocales,
               debugShowCheckedModeBanner: false,
@@ -30,6 +32,8 @@ class MyApp extends ConsumerWidget {
               routerConfig: router,
             )
           : MaterialApp.router(
+              onGenerateTitle: (context) =>
+                  AppLocalizations.of(context).deliveryTitle,
               localizationsDelegates: _localizationsDelegates,
               supportedLocales: AppLocalizations.supportedLocales,
               debugShowCheckedModeBanner: false,
