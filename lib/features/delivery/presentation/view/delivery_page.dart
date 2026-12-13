@@ -10,6 +10,7 @@ import '../../../../common/widgets/app_scaffold.dart';
 import '../../data/model/delivery_plan.dart';
 import '../../data/model/daily_offers.dart';
 import '../../data/model/road_graph.dart';
+import '../../data/repository/local_checkpoint.dart';
 import '../../data/notifier/delivery_day_notifier.dart';
 import '../../data/state/delivery_day_state.dart';
 import '../widget/delivery_map.dart';
@@ -39,6 +40,13 @@ class _DeliveryPageState extends ConsumerState<DeliveryPage>
           ref.read(deliveryDayProvider.notifier).settle();
         }
       });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted &&
+          ref.read(deliveryDayProvider).phase == DeliveryPhase.delivering &&
+          !_journey.isAnimating) {
+        _runJourney();
+      }
+    });
     _lifecycle = AppLifecycleListener(
       onHide: _journey.stop,
       onResume: () {
@@ -92,19 +100,52 @@ class _DeliveryPageState extends ConsumerState<DeliveryPage>
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final day = ref.watch(deliveryDayProvider);
-    final graph = ref.watch(residentialRoadGraphProvider);
+    final graph = ref.watch(gameSessionProvider);
+    ref.listen(deliveryDayProvider, (previous, next) {
+      if (previous?.phase != DeliveryPhase.delivering &&
+          next.phase == DeliveryPhase.delivering &&
+          !_journey.isAnimating) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted &&
+              !_journey.isAnimating &&
+              !_paused &&
+              ref.read(deliveryDayProvider).phase == DeliveryPhase.delivering) {
+            _runJourney();
+          }
+        });
+      }
+    });
     return AppPlatformScaffold(
       constrainBody: true,
       body: SafeArea(
         child: graph.when(
-          data: (graph) => _buildDay(context, day, day.daily?.graph ?? graph),
+          data: (session) => Column(
+            children: [
+              if (day.saveFailed)
+                AppPlatformTextButton(
+                  onPressed: ref.read(deliveryDayProvider.notifier).retrySave,
+                  text: strings.saveRetry,
+                ),
+              if (session.store?.recovered ?? false)
+                Text(strings.saveRecovered),
+              Expanded(
+                child: _buildDay(
+                  context,
+                  day,
+                  day.daily?.graph ?? session.graph,
+                ),
+              ),
+            ],
+          ),
           error: (error, stack) => Padding(
             padding: EdgeInsets.all(20.r),
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Text(
-                  strings.deliveryLoadError,
+                  error is UnsupportedCheckpoint
+                      ? strings.saveNewer
+                      : strings.saveLoadError,
                   style: theme.textTheme.titleMedium,
                 ),
                 SizedBox(height: 12.h),

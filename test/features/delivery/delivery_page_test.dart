@@ -9,14 +9,22 @@ void main() {
   testWidgets(
     'offline entry plans, reorders, settles and replays a delivery day',
     (tester) async {
-      final container = ProviderContainer();
+      final container = ProviderContainer(
+        overrides: [
+          gameSessionProvider.overrideWith(
+            (ref) async => (
+              graph: await ref.watch(residentialRoadGraphProvider.future),
+              store: null,
+              initial: DeliveryDayState(),
+            ),
+          ),
+        ],
+      );
       addTearDown(container.dispose);
       await tester.pumpWidget(
         UncontrolledProviderScope(container: container, child: const MyApp()),
       );
-      await tester.runAsync(
-        () => container.read(residentialRoadGraphProvider.future),
-      );
+      await tester.runAsync(() => container.read(gameSessionProvider.future));
       await tester.pumpAndSettle();
       expect(find.text('Last Parcel'), findsOneWidget);
       expect(find.text('Pick orders to plan your route.'), findsOneWidget);

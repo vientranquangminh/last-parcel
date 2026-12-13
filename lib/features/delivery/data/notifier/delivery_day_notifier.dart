@@ -1,4 +1,10 @@
 import 'dart:convert';
+import 'dart:io';
+
+import 'package:path_provider/path_provider.dart';
+
+import '../repository/local_checkpoint.dart';
+
 import 'dart:math' as math;
 
 import 'package:flutter/services.dart';
@@ -36,6 +42,18 @@ final residentialRoadGraphProvider = FutureProvider<RoadGraph>((ref) async {
   return graph;
 });
 
+typedef GameSession = ({
+  RoadGraph graph,
+  LocalCheckpoint? store,
+  DeliveryDayState initial,
+});
+
+final gameSessionProvider = FutureProvider<GameSession>((ref) async {
+  final graph = await ref.watch(residentialRoadGraphProvider.future);
+  final store = LocalCheckpoint(await getApplicationSupportDirectory());
+  return (graph: graph, store: store, initial: store.load(graph));
+});
+
 final deliveryDayProvider =
     NotifierProvider<DeliveryDayNotifier, DeliveryDayState>(
       DeliveryDayNotifier.new,
@@ -43,7 +61,20 @@ final deliveryDayProvider =
 
 class DeliveryDayNotifier extends Notifier<DeliveryDayState> {
   @override
-  DeliveryDayState build() => DeliveryDayState();
+  DeliveryDayState build() =>
+      ref.watch(gameSessionProvider).asData?.value.initial ??
+      DeliveryDayState();
+
+  void _commit(DeliveryDayState next) {
+    try {
+      ref.read(gameSessionProvider).asData?.value.store?.save(next);
+      state = next;
+    } on FileSystemException {
+      state = next.update(saveFailed: true);
+    }
+  }
+
+  void retrySave() => _commit(state.update());
 
   void toggle(DeliveryOrder order) {
     if (state.phase != DeliveryPhase.planning ||
@@ -52,7 +83,7 @@ class DeliveryDayNotifier extends Notifier<DeliveryDayState> {
     }
     final selected = [...state.selected];
     if (!selected.remove(order)) selected.add(order);
-    state = state.update(selected: selected);
+    _commit(state.update(selected: selected));
   }
 
   void moveEarlier(DeliveryOrder order) {
@@ -62,7 +93,7 @@ class DeliveryDayNotifier extends Notifier<DeliveryDayState> {
     final selected = [...state.selected]
       ..removeAt(index)
       ..insert(index - 1, order);
-    state = state.update(selected: selected);
+    _commit(state.update(selected: selected));
   }
 
   DeliveryPlan preview(RoadGraph graph) => planDelivery(
@@ -76,11 +107,13 @@ class DeliveryDayNotifier extends Notifier<DeliveryDayState> {
     if (state.phase != DeliveryPhase.planning) return false;
     final plan = preview(graph);
     if (!plan.canDispatch) return false;
-    state = state.update(
-      selected: state.selected,
-      phase: DeliveryPhase.delivering,
-      dispatchedPlan: plan,
-      coins: state.coins,
+    _commit(
+      state.update(
+        selected: state.selected,
+        phase: DeliveryPhase.delivering,
+        dispatchedPlan: plan,
+        coins: state.coins,
+      ),
     );
     return true;
   }
@@ -88,11 +121,13 @@ class DeliveryDayNotifier extends Notifier<DeliveryDayState> {
   void settle() {
     final plan = state.dispatchedPlan;
     if (state.phase != DeliveryPhase.delivering || plan == null) return;
-    state = state.update(
-      selected: state.selected,
-      phase: DeliveryPhase.summary,
-      dispatchedPlan: plan,
-      coins: math.max(0, state.coins + plan.profit),
+    _commit(
+      state.update(
+        selected: state.selected,
+        phase: DeliveryPhase.summary,
+        dispatchedPlan: plan,
+        coins: math.max(0, state.coins + plan.profit),
+      ),
     );
   }
 
@@ -109,22 +144,26 @@ class DeliveryDayNotifier extends Notifier<DeliveryDayState> {
 
   void _purchase(Garage garage, int cost) {
     if (state.phase != DeliveryPhase.planning || cost > state.coins) return;
-    state = state.update(
-      garage: garage,
-      coins: state.coins - cost,
-      openingCoins: state.openingCoins - cost,
+    _commit(
+      state.update(
+        garage: garage,
+        coins: state.coins - cost,
+        openingCoins: state.openingCoins - cost,
+      ),
     );
   }
 
   void replay() {
     if (state.phase != DeliveryPhase.summary) return;
-    state = DeliveryDayState(
-      day: state.day,
-      onTime: state.onTime,
-      garage: state.garage,
-      daily: state.daily,
-      openingCoins: state.openingCoins,
-      coins: state.openingCoins,
+    _commit(
+      DeliveryDayState(
+        day: state.day,
+        onTime: state.onTime,
+        garage: state.garage,
+        daily: state.daily,
+        openingCoins: state.openingCoins,
+        coins: state.openingCoins,
+      ),
     );
   }
 
@@ -133,18 +172,20 @@ class DeliveryDayNotifier extends Notifier<DeliveryDayState> {
     final base = ref.read(residentialRoadGraphProvider).requireValue;
     final day = state.day + 1;
     final onTime = state.onTime + state.dispatchedPlan!.onTimeCount;
-    state = DeliveryDayState(
-      day: day,
-      onTime: onTime,
-      garage: state.garage,
-      daily: generateDay(
-        base,
-        day,
+    _commit(
+      DeliveryDayState(
+        day: day,
         onTime: onTime,
-        capacity: state.garage.maxCapacity,
+        garage: state.garage,
+        daily: generateDay(
+          base,
+          day,
+          onTime: onTime,
+          capacity: state.garage.maxCapacity,
+        ),
+        openingCoins: state.coins,
+        coins: state.coins,
       ),
-      openingCoins: state.coins,
-      coins: state.coins,
     );
   }
 }

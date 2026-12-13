@@ -1,0 +1,198 @@
+import 'dart:convert';
+import 'dart:io';
+import 'dart:math';
+
+import '../model/daily_offers.dart';
+import '../model/delivery_plan.dart';
+import '../model/garage.dart';
+import '../model/road_graph.dart';
+import '../model/prototype_day.dart';
+import '../state/delivery_day_state.dart';
+
+class UnsupportedCheckpoint implements Exception {}
+
+class LocalCheckpoint {
+  LocalCheckpoint(this.directory);
+  final Directory directory;
+  File get _primary => File('${directory.path}/guest.json');
+  File get _backup => File('${directory.path}/guest.backup');
+  bool recovered = false;
+
+  DeliveryDayState load(RoadGraph base) {
+    if (!_primary.existsSync() && !_backup.existsSync()) {
+      return DeliveryDayState();
+    }
+    try {
+      return _decode(_primary.readAsStringSync(), base);
+    } on UnsupportedCheckpoint {
+      rethrow;
+    } catch (_) {
+      final state = _decode(_backup.readAsStringSync(), base);
+      recovered = true;
+      return state;
+    }
+  }
+
+  void save(DeliveryDayState state) {
+    final garage = state.garage;
+    final json = jsonEncode({
+      'schemaVersion': 1,
+      'contentVersion': 1,
+      'mapVersion': 1,
+      'day': state.day,
+      'onTime': state.onTime,
+      'phase': state.phase.name,
+      'openingCoins': state.openingCoins,
+      'coins': state.coins,
+      'active': garage.active.name,
+      'owned': garage.owned.map((v) => v.name).toList(),
+      'levels': [
+        for (final entry in garage.levels.entries)
+          [entry.key.$1.name, entry.key.$2.name, entry.value],
+      ],
+      'offers': [
+        for (final order in state.offers)
+          [
+            order.id,
+            order.destinationNodeId,
+            order.type.name,
+            order.size,
+            order.reward,
+            order.deadlineMinutes,
+            order.serviceMinutes,
+          ],
+      ],
+      'selected': state.selected.map((o) => o.id).toList(),
+      'roads': {
+        for (final edge in state.daily?.graph.edges ?? const <RoadEdge>[])
+          if (edge.isClosed || edge.isRough || edge.trafficMultiplier != 1)
+            edge.id: [edge.isClosed, edge.isRough, edge.trafficMultiplier],
+      },
+    });
+    final temp = File('${_primary.path}.tmp')
+      ..writeAsStringSync(json, flush: true);
+    if (!recovered && _primary.existsSync()) {
+      File('${_backup.path}.tmp')
+        ..writeAsStringSync(_primary.readAsStringSync(), flush: true)
+        ..renameSync(_backup.path);
+    }
+    temp.renameSync(_primary.path);
+    recovered = false;
+  }
+
+  DeliveryDayState _decode(String raw, RoadGraph base) {
+    final data = jsonDecode(raw) as Map<String, dynamic>;
+    for (final key in ['schemaVersion', 'contentVersion', 'mapVersion']) {
+      final version = data[key] as int;
+      if (version > 1) throw UnsupportedCheckpoint();
+      if (version != 1) throw const FormatException();
+    }
+    final day = data['day'] as int;
+    final onTime = data['onTime'] as int;
+    final opening = data['openingCoins'] as int;
+    final coins = data['coins'] as int;
+    if (day < 1 || onTime < 0 || opening < 0 || coins < 0) {
+      throw const FormatException();
+    }
+    final phase = DeliveryPhase.values.byName(data['phase']);
+    var garage = const Garage.initial();
+    final owned = (data['owned'] as List).cast<String>();
+    if (!owned.contains('bicycle') || !owned.contains(data['active'])) {
+      throw const FormatException();
+    }
+    for (final name in owned) {
+      garage = garage.select(FleetVehicle.values.byName(name));
+    }
+    for (final row in data['levels'] as List) {
+      final level = row[2] as int;
+      if (!owned.contains(row[0]) || level < 1 || level > 3) {
+        throw const FormatException();
+      }
+      garage = garage.select(FleetVehicle.values.byName(row[0]));
+      final upgrade = Upgrade.values.byName(row[1]);
+      if (garage.level(upgrade) != 0 || garage.price(upgrade) == null) {
+        throw const FormatException();
+      }
+      for (var i = 0; i < level; i++) {
+        garage = garage.upgrade(upgrade);
+      }
+    }
+    garage = garage.select(FleetVehicle.values.byName(data['active']));
+    final changes = data['roads'] as Map<String, dynamic>;
+    final graph = RoadGraph(
+      base.nodes.values,
+      base.edges.map((edge) {
+        final condition = changes.remove(edge.id);
+        if (condition == null) return edge;
+        return RoadEdge(
+          id: edge.id,
+          from: edge.from,
+          to: edge.to,
+          baseSpeedKph: edge.baseSpeedKph,
+          distanceMeters: edge.distanceMeters,
+          allowedVehicleTags: edge.allowedVehicleTags,
+          isClosed: condition[0],
+          isRough: condition[1],
+          trafficMultiplier: (condition[2] as num).toDouble(),
+        );
+      }),
+    );
+    if (changes.isNotEmpty) throw const FormatException();
+    final offers = [
+      for (final row in data['offers'] as List)
+        DeliveryOrder(
+          id: row[0],
+          destinationNodeId: row[1],
+          type: OrderType.values.byName(row[2]),
+          size: row[3],
+          reward: row[4],
+          deadlineMinutes: row[5],
+          serviceMinutes: row[6],
+        ),
+    ];
+    if (offers.isEmpty ||
+        offers.length > 8 ||
+        offers.map((o) => o.id).toSet().length != offers.length ||
+        offers.any(
+          (o) =>
+              graph.nodes[o.destinationNodeId]?.kind != RoadNodeKind.delivery ||
+              o.size < 1 ||
+              o.reward < 0 ||
+              o.deadlineMinutes < 0 ||
+              o.serviceMinutes < 0,
+        )) {
+      throw const FormatException();
+    }
+    final selected = [
+      for (final id in data['selected'] as List)
+        offers.singleWhere((order) => order.id == id),
+    ];
+    if (selected.toSet().length != selected.length) {
+      throw const FormatException();
+    }
+    final plan = phase == DeliveryPhase.planning
+        ? null
+        : planDelivery(
+            graph: graph,
+            vehicle: garage.vehicle,
+            orders: selected,
+            shiftMinutes: prototypeShiftMinutes,
+          );
+    if (plan != null && !plan.canDispatch) throw const FormatException();
+    final expected = phase == DeliveryPhase.summary
+        ? max(0, opening + plan!.profit)
+        : opening;
+    if (expected != coins) throw const FormatException();
+    return DeliveryDayState(
+      day: day,
+      onTime: onTime,
+      garage: garage,
+      openingCoins: opening,
+      coins: coins,
+      selected: selected,
+      phase: phase,
+      dispatchedPlan: plan,
+      daily: DailyOffers(graph, offers),
+    );
+  }
+}
