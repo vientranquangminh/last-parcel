@@ -1,0 +1,5 @@
+# Residential prototype assets
+
+The residential background and courier sprite were generated for Last Parcel. The road graph is hand-authored in `residential_graph.json`. Its normalized coordinates define the road and stop positions on the square map.
+
+During the prototype, Flutter draws roads, stop markers and routes over the artwork. To adjust routing, edit the graph rather than the image.

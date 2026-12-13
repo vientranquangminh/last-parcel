@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../features/authentication/presentation/view/login_page.dart';
+import '../features/delivery/presentation/view/delivery_page.dart';
 import 'route_const.dart';
 
 final GlobalKey<NavigatorState> rootNavigatorKey = GlobalKey<NavigatorState>(
@@ -12,8 +13,13 @@ final GlobalKey<NavigatorState> rootNavigatorKey = GlobalKey<NavigatorState>(
 final goRouterProvider = Provider((ref) {
   return GoRouter(
     navigatorKey: rootNavigatorKey,
-    initialLocation: AppRoutePath.onboarding,
+    initialLocation: AppRoutePath.delivery,
     routes: [
+      GoRoute(
+        name: AppRouteName.delivery,
+        path: AppRoutePath.delivery,
+        builder: (context, state) => const DeliveryPage(),
+      ),
       GoRoute(
         name: AppRouteName.onboarding,
         path: AppRoutePath.onboarding,

@@ -1,15 +1,20 @@
-# Flutter Template
+# Last Parcel
 
 ## Usage
 
 Clone the repository
 
-`git clone git@github.com:TeeEndVN/template_flutter.git`
+`git clone https://github.com/vientranquangminh/last-parcel.git`
+
+## Delivery prototype
+
+The app opens directly to a fixed residential delivery day (GDD LP-01 through LP-04). Select orders on the map or in the list, move an order earlier to compare delivery times, and dispatch to see the result. Replay starts the same day with the original balance. The prototype runs without sign-in and stores the active day in memory.
 
 ## Prerequisite
 
 - Flutter 3.50.0 (pinned in `.fvmrc`)
-- Flutter version manager (recommend): [fvm](https://fvm.app/)
+- Flutter version manager (recommended): [FVM](https://fvm.app/)
+- For Android development, install JDK 21 and the Android SDK platform required by `compileSdk` in `android/app/build.gradle`. Run `fvm flutter doctor` to check the local toolchain.
 
 ## Migrating from the old template
 
@@ -38,7 +43,13 @@ Projects created from the old template (Flutter 3.47, `flutter_platform_widgets`
 
 ### Run
 
-- Run the app with the desire app flavor:
+The delivery prototype can run with no REST endpoint. After running the setup generators, use:
+
+```sh
+fvm flutter run --flavor dev --target lib/main_dev.dart
+```
+
+To pass local configuration for a specific flavor:
 
     - Dev: `$ fvm flutter run --flavor dev --target lib/main_dev.dart --dart-define-from-file=.env.dev`
 
