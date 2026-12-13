@@ -16,6 +16,10 @@ import '../../data/state/delivery_day_state.dart';
 import '../widget/delivery_map.dart';
 import '../widget/backup_account_sheet.dart';
 import '../widget/cloud_backup_panel.dart';
+import '../widget/cosmetic_shop.dart';
+import '../../data/notifier/cosmetics.dart';
+import '../../data/notifier/backup_account.dart';
+import '../../data/repository/cosmetic_store.dart';
 import '../../../../common/widgets/app_platform_modal_sheet.dart';
 import '../widget/garage_panel.dart';
 import '../widget/delivery_order_list.dart';
@@ -56,6 +60,9 @@ class _DeliveryPageState extends ConsumerState<DeliveryPage>
         ref.read(gameSessionProvider).asData?.value.cloud?.foreground(false);
       },
       onResume: () {
+        if (CosmeticStore.key.isNotEmpty) {
+          ref.invalidate(cosmeticCatalogProvider);
+        }
         ref.read(gameSessionProvider).asData?.value.cloud?.foreground(true);
         if (!_paused &&
             ref.read(deliveryDayProvider).phase == DeliveryPhase.delivering) {
@@ -219,6 +226,13 @@ class _DeliveryPageState extends ConsumerState<DeliveryPage>
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final notifier = ref.read(deliveryDayProvider.notifier);
+    final cosmeticCatalog = ref.watch(cosmeticCatalogProvider).asData?.value;
+    final currentUid = CosmeticStore.key.isNotEmpty
+        ? ref.watch(backupUserProvider).asData?.value?.uid
+        : null;
+    final cosmetics = cosmeticCatalog?.uid == currentUid
+        ? cosmeticCatalog?.owned ?? const <Cosmetic>{}
+        : const <Cosmetic>{};
     final plan = day.dispatchedPlan ?? notifier.preview(graph);
     final districtName = switch (day.district) {
       District.residential => strings.deliveryDistrict,
@@ -269,10 +283,22 @@ class _DeliveryPageState extends ConsumerState<DeliveryPage>
                       style: theme.textTheme.bodySmall,
                     ),
                   if (isPlanning) const GaragePanel(),
+                  if (isPlanning && CosmeticStore.key.isNotEmpty)
+                    AppPlatformTextButton(
+                      text: strings.shopTitle,
+                      onPressed: () {
+                        ref.invalidate(cosmeticCatalogProvider);
+                        showAppModalSheet<void>(
+                          context,
+                          builder: (_) => const CosmeticShop(),
+                        );
+                      },
+                    ),
                   AnimatedBuilder(
                     animation: _journey,
                     builder: (context, child) => DeliveryMap(
                       vehicle: day.garage.active,
+                      cosmetics: cosmetics,
                       available: day.offers,
                       graph: graph,
                       orders: day.selected,

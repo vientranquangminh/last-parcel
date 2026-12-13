@@ -7,6 +7,7 @@ import '../../../../gen/assets.gen.dart';
 import '../../data/model/delivery_plan.dart';
 import '../../data/model/road_graph.dart';
 import '../../data/model/garage.dart';
+import '../../data/repository/cosmetic_store.dart';
 import 'garage_panel.dart';
 
 class DeliveryMap extends StatelessWidget {
@@ -19,8 +20,10 @@ class DeliveryMap extends StatelessWidget {
     required this.available,
     required this.onToggle,
     this.journeyProgress,
+    this.cosmetics = const {},
   });
 
+  final Set<Cosmetic> cosmetics;
   final RoadGraph graph;
   final List<DeliveryOrder> orders;
   final DeliveryPlan plan;
@@ -63,12 +66,17 @@ class DeliveryMap extends StatelessWidget {
                 ),
                 _at(
                   _point(graph.depot, size),
-                  _MapMarker(
-                    label: strings.deliveryDepot,
-                    icon: Icons.warehouse_outlined,
-                    background: colors.onSurface,
-                    foreground: colors.surface,
-                  ),
+                  cosmetics.contains(Cosmetic.depot)
+                      ? Assets.delivery.supporterDepot.image(
+                          fit: BoxFit.contain,
+                          semanticLabel: strings.deliveryDepot,
+                        )
+                      : _MapMarker(
+                          label: strings.deliveryDepot,
+                          icon: Icons.warehouse_outlined,
+                          background: colors.onSurface,
+                          foreground: colors.surface,
+                        ),
                 ),
                 for (final edge in graph.edges)
                   if (edge.from.compareTo(edge.to) < 0 &&
@@ -114,7 +122,16 @@ class DeliveryMap extends StatelessWidget {
                 if (courier != null)
                   _at(
                     courier,
-                    IgnorePointer(child: vehicleSprite(context, vehicle)),
+                    IgnorePointer(
+                      child:
+                          vehicle == FleetVehicle.scooter &&
+                              cosmetics.contains(Cosmetic.scooter)
+                          ? Assets.delivery.scooterSkin.image(
+                              fit: BoxFit.contain,
+                              semanticLabel: strings.scooterName,
+                            )
+                          : vehicleSprite(context, vehicle),
+                    ),
                   ),
               ],
             );
