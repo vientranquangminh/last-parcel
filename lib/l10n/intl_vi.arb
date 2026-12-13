@@ -61,5 +61,13 @@
     "upgradeCapacity": "Sức chứa +1",
     "upgradeEfficiency": "Chi phí/km −10%",
     "maxLevel": "Tối đa",
-    "vehicleSpecs": "Tải {load} · {speed} km/h · {cost} xu/km"
+    "vehicleSpecs": "Tải {load} · {speed} km/h · {cost} xu/km",
+    "riverCafe": "Cà phê ven sông",
+    "townSquare": "Quảng trường",
+    "warehouseStop": "Nhà kho",
+    "factoryStop": "Nhà máy",
+    "commercialArea": "Khu thương mại",
+    "industrialArea": "Khu công nghiệp",
+    "endlessMode": "Vô tận",
+    "nextDistrict": "Khu tiếp theo · Ngày {day} · {count}/{goal} đơn đúng hạn"
 }

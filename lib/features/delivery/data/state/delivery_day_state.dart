@@ -13,6 +13,7 @@ class DeliveryDayState extends Equatable {
     this.phase = DeliveryPhase.planning,
     this.dispatchedPlan,
     this.day = 1,
+    this.onTime = 0,
     this.garage = const Garage.initial(),
     this.daily,
     this.openingCoins = prototypeStartingCoins,
@@ -24,6 +25,8 @@ class DeliveryDayState extends Equatable {
   final DeliveryPlan? dispatchedPlan;
   final int coins;
   final int day;
+  final int onTime;
+  District get district => District.current(day, onTime);
   final Garage garage;
   final DailyOffers? daily;
   final int openingCoins;
@@ -38,6 +41,7 @@ class DeliveryDayState extends Equatable {
     int? openingCoins,
   }) => DeliveryDayState(
     day: day,
+    onTime: onTime,
     daily: daily,
     garage: garage ?? this.garage,
     openingCoins: openingCoins ?? this.openingCoins,
@@ -54,6 +58,7 @@ class DeliveryDayState extends Equatable {
     dispatchedPlan,
     coins,
     day,
+    onTime,
     daily,
     openingCoins,
     garage,

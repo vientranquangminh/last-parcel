@@ -17,8 +17,8 @@ void main() {
     final types = <OrderType>{};
     var closed = false, rough = false, slow = false;
     for (var day = 2; day <= 1001; day++) {
-      final a = generateDay(graph, day, capacity: 5);
-      final b = generateDay(graph, day, capacity: 5);
+      final a = generateDay(graph, day, onTime: day * 2, capacity: 5);
+      final b = generateDay(graph, day, onTime: day * 2, capacity: 5);
       expect(a.orders, b.orders);
       expect(a.graph.edges, b.graph.edges);
       expect(
@@ -46,6 +46,15 @@ void main() {
     }
     expect(types, containsAll(OrderType.values));
     expect(closed && rough && slow, isTrue);
+  });
+  test('districts require both milestones and endless days stay bounded', () {
+    expect(District.current(5, 8), District.residential);
+    expect(District.current(6, 7), District.residential);
+    expect(District.current(6, 8), District.commercial);
+    expect(District.current(16, 29), District.commercial);
+    expect(District.current(16, 30), District.industrial);
+    expect(generateDay(graph, 31, onTime: 30).orders.length, 8);
+    expect(generateDay(graph, 100, onTime: 0).orders.length, 4);
   });
   test('retry limit falls back to feasible standard orders', () {
     final fallback = generateDay(graph, 7, attempts: 0);

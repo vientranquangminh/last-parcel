@@ -120,6 +120,7 @@ class DeliveryDayNotifier extends Notifier<DeliveryDayState> {
     if (state.phase != DeliveryPhase.summary) return;
     state = DeliveryDayState(
       day: state.day,
+      onTime: state.onTime,
       garage: state.garage,
       daily: state.daily,
       openingCoins: state.openingCoins,
@@ -131,10 +132,17 @@ class DeliveryDayNotifier extends Notifier<DeliveryDayState> {
     if (state.phase != DeliveryPhase.summary) return;
     final base = ref.read(residentialRoadGraphProvider).requireValue;
     final day = state.day + 1;
+    final onTime = state.onTime + state.dispatchedPlan!.onTimeCount;
     state = DeliveryDayState(
       day: day,
+      onTime: onTime,
       garage: state.garage,
-      daily: generateDay(base, day, capacity: state.garage.maxCapacity),
+      daily: generateDay(
+        base,
+        day,
+        onTime: onTime,
+        capacity: state.garage.maxCapacity,
+      ),
       openingCoins: state.coins,
       coins: state.coins,
     );

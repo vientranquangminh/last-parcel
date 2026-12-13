@@ -61,5 +61,13 @@
     "upgradeCapacity": "السعة +1",
     "upgradeEfficiency": "التكلفة لكل كم −10%",
     "maxLevel": "الحد الأقصى",
-    "vehicleSpecs": "حمولة {load} · {speed} كم/س · {cost} عملة/كم"
+    "vehicleSpecs": "حمولة {load} · {speed} كم/س · {cost} عملة/كم",
+    "riverCafe": "مقهى النهر",
+    "townSquare": "ساحة المدينة",
+    "warehouseStop": "مخزن",
+    "factoryStop": "مصنع",
+    "commercialArea": "الحي التجاري",
+    "industrialArea": "الحي الصناعي",
+    "endlessMode": "بلا نهاية",
+    "nextDistrict": "الحي التالي · يوم {day} · {count}/{goal} في الموعد"
 }

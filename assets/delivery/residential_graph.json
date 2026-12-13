@@ -1,14 +1,14 @@
 {
   "nodes": [
     {"id": "depot", "x": 0.16, "y": 0.76, "districtId": "residential", "kind": "depot"},
-    {"id": "west", "x": 0.16, "y": 0.48, "districtId": "residential", "kind": "junction"},
+    {"id": "west", "x": 0.16, "y": 0.48, "districtId": "commercial", "kind": "delivery"},
     {"id": "south", "x": 0.38, "y": 0.76, "districtId": "residential", "kind": "junction"},
-    {"id": "square", "x": 0.38, "y": 0.48, "districtId": "residential", "kind": "junction"},
+    {"id": "square", "x": 0.38, "y": 0.48, "districtId": "commercial", "kind": "delivery"},
     {"id": "park", "x": 0.38, "y": 0.23, "districtId": "residential", "kind": "delivery"},
     {"id": "bakery", "x": 0.66, "y": 0.23, "districtId": "residential", "kind": "delivery"},
-    {"id": "north", "x": 0.84, "y": 0.23, "districtId": "residential", "kind": "junction"},
+    {"id": "north", "x": 0.84, "y": 0.23, "districtId": "industrial", "kind": "delivery"},
     {"id": "center", "x": 0.66, "y": 0.48, "districtId": "residential", "kind": "junction"},
-    {"id": "east", "x": 0.84, "y": 0.48, "districtId": "residential", "kind": "junction"},
+    {"id": "east", "x": 0.84, "y": 0.48, "districtId": "industrial", "kind": "delivery"},
     {"id": "market", "x": 0.8, "y": 0.76, "districtId": "residential", "kind": "delivery"},
     {"id": "flower", "x": 0.59, "y": 0.88, "districtId": "residential", "kind": "delivery"},
     {"id": "lane", "x": 0.59, "y": 0.76, "districtId": "residential", "kind": "junction"}
