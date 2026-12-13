@@ -1,0 +1,300 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../../common/extensions/build_context_ext.dart';
+import '../../../../common/widgets/app_circular_progress_indicator.dart';
+import '../../../../common/widgets/app_platform_elevated_button.dart';
+import '../../../../common/widgets/app_platform_text_button.dart';
+import '../../../../common/widgets/app_scaffold.dart';
+import '../../data/model/delivery_plan.dart';
+import '../../data/model/road_graph.dart';
+import '../../data/notifier/delivery_day_notifier.dart';
+import '../../data/state/delivery_day_state.dart';
+import '../widget/delivery_map.dart';
+import '../widget/delivery_order_list.dart';
+
+class DeliveryPage extends ConsumerStatefulWidget {
+  const DeliveryPage({super.key});
+
+  @override
+  ConsumerState<DeliveryPage> createState() => _DeliveryPageState();
+}
+
+class _DeliveryPageState extends ConsumerState<DeliveryPage>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _journey;
+  late final AppLifecycleListener _lifecycle;
+  bool _paused = false;
+  int _speed = 1;
+
+  @override
+  void initState() {
+    super.initState();
+    _journey = AnimationController(vsync: this)
+      ..addStatusListener((status) {
+        if (status == AnimationStatus.completed) {
+          ref.read(deliveryDayProvider.notifier).settle();
+        }
+      });
+    _lifecycle = AppLifecycleListener(
+      onHide: _journey.stop,
+      onResume: () {
+        if (!_paused &&
+            ref.read(deliveryDayProvider).phase == DeliveryPhase.delivering) {
+          _runJourney();
+        }
+      },
+    );
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    _journey.dispose();
+    super.dispose();
+  }
+
+  void _runJourney() {
+    final remainingMillis = (15000 * (1 - _journey.value) / _speed).round();
+    _journey.animateTo(1, duration: Duration(milliseconds: remainingMillis));
+  }
+
+  void _dispatch(RoadGraph graph) {
+    if (!ref.read(deliveryDayProvider.notifier).dispatch(graph)) return;
+    _journey.reset();
+    setState(() {
+      _paused = false;
+      _speed = 1;
+    });
+    _runJourney();
+  }
+
+  void _toggleSpeed() {
+    setState(() => _speed = _speed == 1 ? 3 : 1);
+    if (!_paused) _runJourney();
+  }
+
+  void _togglePause() {
+    setState(() => _paused = !_paused);
+    if (_paused) {
+      _journey.stop();
+    } else {
+      _runJourney();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final strings = context.localization;
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final day = ref.watch(deliveryDayProvider);
+    final graph = ref.watch(residentialRoadGraphProvider);
+    return AppPlatformScaffold(
+      constrainBody: true,
+      body: SafeArea(
+        child: graph.when(
+          data: (graph) => _buildDay(context, day, graph),
+          error: (error, stack) => Padding(
+            padding: EdgeInsets.all(20.r),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text(
+                  strings.deliveryLoadError,
+                  style: theme.textTheme.titleMedium,
+                ),
+                SizedBox(height: 12.h),
+                AppPlatformElevatedButton(
+                  text: strings.deliveryRetry,
+                  onPressed: () => ref.invalidate(residentialRoadGraphProvider),
+                ),
+              ],
+            ),
+          ),
+          loading: () => Center(
+            child: AppCircularProgressIndicator(color: colors.primary),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildDay(
+    BuildContext context,
+    DeliveryDayState day,
+    RoadGraph graph,
+  ) {
+    final strings = context.localization;
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final notifier = ref.read(deliveryDayProvider.notifier);
+    final plan = day.dispatchedPlan ?? notifier.preview(graph);
+    final isPlanning = day.phase == DeliveryPhase.planning;
+    final isDelivering = day.phase == DeliveryPhase.delivering;
+    return Padding(
+      padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 8.h),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  strings.deliveryTitle,
+                  style: theme.textTheme.headlineMedium,
+                ),
+              ),
+              Icon(Icons.toll_outlined, color: colors.primary, size: 20.r),
+              SizedBox(width: 6.w),
+              Text(
+                strings.deliveryCoins(day.coins),
+                style: theme.textTheme.labelLarge,
+              ),
+            ],
+          ),
+          Text(strings.deliveryDistrict, style: theme.textTheme.bodyMedium),
+          SizedBox(height: 10.h),
+          Expanded(
+            child: SingleChildScrollView(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  AnimatedBuilder(
+                    animation: _journey,
+                    builder: (context, child) => DeliveryMap(
+                      graph: graph,
+                      orders: day.selected,
+                      plan: plan,
+                      onToggle: isPlanning ? notifier.toggle : null,
+                      journeyProgress: isDelivering ? _journey.value : null,
+                    ),
+                  ),
+                  SizedBox(height: 12.h),
+                  switch (day.phase) {
+                    DeliveryPhase.planning => DeliveryOrderList(
+                      selected: day.selected,
+                      plan: plan,
+                      onToggle: notifier.toggle,
+                      onMoveEarlier: notifier.moveEarlier,
+                    ),
+                    DeliveryPhase.delivering => AnimatedBuilder(
+                      animation: _journey,
+                      builder: (context, child) {
+                        final minutes = (plan.returnMinutes * _journey.value)
+                            .floor();
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              strings.deliveryInProgress,
+                              style: theme.textTheme.titleLarge,
+                            ),
+                            SizedBox(height: 8.h),
+                            LinearProgressIndicator(
+                              value: _journey.value,
+                              semanticsLabel: strings.deliveryInProgress,
+                            ),
+                            SizedBox(height: 6.h),
+                            Text(
+                              strings.deliveryElapsed(
+                                minutes,
+                                plan.returnMinutes.ceil(),
+                              ),
+                              style: theme.textTheme.bodyMedium,
+                            ),
+                          ],
+                        );
+                      },
+                    ),
+                    DeliveryPhase.summary => Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          strings.deliveryComplete,
+                          style: theme.textTheme.titleLarge,
+                        ),
+                        SizedBox(height: 6.h),
+                        Text(
+                          strings.deliveryOutcome(
+                            plan.onTimeCount,
+                            plan.lateCount,
+                          ),
+                        ),
+                        Text(
+                          strings.deliveryDistance(
+                            (plan.distanceMeters / 1000).toStringAsFixed(1),
+                          ),
+                        ),
+                        Text(
+                          strings.deliverySummaryMoney(
+                            plan.revenue,
+                            plan.cost,
+                            plan.profit,
+                          ),
+                        ),
+                      ],
+                    ),
+                  },
+                ],
+              ),
+            ),
+          ),
+          SizedBox(height: 8.h),
+          if (isPlanning) ...[
+            Text(
+              _planStatus(context, plan),
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: plan.issue != null && plan.issue != PlanIssue.empty
+                    ? colors.error
+                    : colors.onSurface,
+              ),
+            ),
+            SizedBox(height: 8.h),
+            AppPlatformElevatedButton(
+              onPressed: plan.canDispatch ? () => _dispatch(graph) : null,
+              text: strings.deliveryDispatch,
+            ),
+          ] else if (isDelivering)
+            Wrap(
+              alignment: WrapAlignment.center,
+              spacing: 6.w,
+              children: [
+                AppPlatformTextButton(
+                  onPressed: _togglePause,
+                  text: _paused
+                      ? strings.deliveryResume
+                      : strings.deliveryPause,
+                ),
+                AppPlatformTextButton(
+                  onPressed: _toggleSpeed,
+                  text: strings.deliverySpeed(_speed),
+                ),
+                AppPlatformTextButton(
+                  onPressed: () => _journey.value = 1,
+                  text: strings.deliverySkip,
+                ),
+              ],
+            )
+          else
+            AppPlatformElevatedButton(
+              onPressed: notifier.replay,
+              text: strings.deliveryReplay,
+            ),
+        ],
+      ),
+    );
+  }
+
+  String _planStatus(BuildContext context, DeliveryPlan plan) {
+    final strings = context.localization;
+    return switch (plan.issue) {
+      PlanIssue.empty => strings.deliveryChooseOrders,
+      PlanIssue.overCapacity => strings.deliveryOverCapacity,
+      PlanIssue.unreachable => strings.deliveryUnreachable,
+      PlanIssue.overtime => strings.deliveryOvertime,
+      null => strings.deliveryPreview(plan.returnMinutes.ceil(), plan.profit),
+    };
+  }
+}

@@ -57,6 +57,10 @@ lib/
 └── main*.dart          # Entry points for different environments
 ```
 
+## Delivery prototype
+
+The guest route at `/` opens `lib/features/delivery/presentation/view/delivery_page.dart`. The feature uses Riverpod for the day state and keeps pathfinding, timing and settlement calculations in pure Dart models. Its bundled graph and artwork are in `assets/delivery/`. The template login placeholder is at `/onboarding`.
+
 ## Key Patterns
 - **Riverpod State Management**: Each feature has `Notifier` classes extending `Notifier<T>` to manage `State` classes which extend `Equatable`.
 - **Result Wrapper**: Repositories catch exceptions and return `Result<T>` with either `Result.success(data)` or `Result.failed(error)`.

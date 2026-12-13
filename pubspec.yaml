@@ -9,6 +9,7 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  collection: ^1.19.1
   cupertino_icons: ^2.0.0
   flutter_localizations:
     sdk: flutter
@@ -50,6 +51,7 @@ flutter:
   assets:
     - assets/
     - assets/imgs/
+    - assets/delivery/
     - assets/svgs/
 
 flutter_gen:

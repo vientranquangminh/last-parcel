@@ -2,5 +2,167 @@
     "@@locale": "en",
     "login": "Login",
     "showPassword": "Show password",
-    "hidePassword": "Hide password"
+    "hidePassword": "Hide password",
+    "deliveryTitle": "Last Parcel",
+    "deliveryDistrict": "Residential district",
+    "deliveryOrders": "Delivery orders",
+    "deliveryDepot": "Depot",
+    "deliveryBicycle": "Courier on a bicycle",
+    "deliveryMarket": "Corner Market",
+    "deliveryBakery": "Riverside Bakery",
+    "deliveryFlowerShop": "Garden Florist",
+    "deliveryStandard": "Standard",
+    "deliveryExpress": "Express",
+    "deliveryFragile": "Fragile",
+    "deliveryOversized": "Oversized",
+    "deliveryAdd": "Add",
+    "deliveryRemove": "Remove",
+    "deliveryEarlier": "Earlier",
+    "deliveryChooseOrders": "Pick orders to plan your route.",
+    "deliveryOverCapacity": "The bicycle is over capacity. Remove an order.",
+    "deliveryUnreachable": "This route is blocked. Change the order or remove a stop.",
+    "deliveryOvertime": "This route returns after the shift ends.",
+    "deliveryDispatch": "Dispatch",
+    "deliveryInProgress": "Out for delivery",
+    "deliveryPause": "Pause",
+    "deliveryResume": "Resume",
+    "deliverySkip": "Skip animation",
+    "deliveryComplete": "Back at the depot",
+    "deliveryReplay": "Replay this day",
+    "deliveryLoadError": "The district map could not be loaded.",
+    "deliveryRetry": "Try again",
+    "deliveryCoins": "{coins} coins",
+    "@deliveryCoins": {
+        "placeholders": {
+            "coins": {
+                "type": "int"
+            }
+        }
+    },
+    "deliveryCapacity": "{load}/{capacity} cargo",
+    "@deliveryCapacity": {
+        "placeholders": {
+            "load": {
+                "type": "int"
+            },
+            "capacity": {
+                "type": "int"
+            }
+        }
+    },
+    "deliveryMoveEarlier": "Move {destination} earlier",
+    "@deliveryMoveEarlier": {
+        "placeholders": {
+            "destination": {
+                "type": "String"
+            }
+        }
+    },
+    "deliveryStopName": "{stop}. {destination}",
+    "@deliveryStopName": {
+        "placeholders": {
+            "stop": {
+                "type": "int"
+            },
+            "destination": {
+                "type": "String"
+            }
+        }
+    },
+    "deliveryOrderDetails": "{kind} · Size {size} · Due {deadline} min · {reward} coins",
+    "@deliveryOrderDetails": {
+        "placeholders": {
+            "kind": {
+                "type": "String"
+            },
+            "size": {
+                "type": "int"
+            },
+            "deadline": {
+                "type": "int"
+            },
+            "reward": {
+                "type": "int"
+            }
+        }
+    },
+    "deliveryArrives": "Delivered at minute {minute}",
+    "@deliveryArrives": {
+        "placeholders": {
+            "minute": {
+                "type": "int"
+            }
+        }
+    },
+    "deliveryArrivesLate": "Late · delivered at minute {minute}",
+    "@deliveryArrivesLate": {
+        "placeholders": {
+            "minute": {
+                "type": "int"
+            }
+        }
+    },
+    "deliveryPreview": "Return in {minutes} min · {profit} coins profit",
+    "@deliveryPreview": {
+        "placeholders": {
+            "minutes": {
+                "type": "int"
+            },
+            "profit": {
+                "type": "int"
+            }
+        }
+    },
+    "deliveryElapsed": "{minutes} / {total} min",
+    "@deliveryElapsed": {
+        "placeholders": {
+            "minutes": {
+                "type": "int"
+            },
+            "total": {
+                "type": "int"
+            }
+        }
+    },
+    "deliverySpeed": "{speed}× speed",
+    "@deliverySpeed": {
+        "placeholders": {
+            "speed": {
+                "type": "int"
+            }
+        }
+    },
+    "deliveryOutcome": "{onTime} on time · {late} late",
+    "@deliveryOutcome": {
+        "placeholders": {
+            "onTime": {
+                "type": "int"
+            },
+            "late": {
+                "type": "int"
+            }
+        }
+    },
+    "deliveryDistance": "Distance {kilometers} km",
+    "@deliveryDistance": {
+        "placeholders": {
+            "kilometers": {
+                "type": "String"
+            }
+        }
+    },
+    "deliverySummaryMoney": "Revenue {revenue} · Costs {cost} · Profit {profit}",
+    "@deliverySummaryMoney": {
+        "placeholders": {
+            "revenue": {
+                "type": "int"
+            },
+            "cost": {
+                "type": "int"
+            },
+            "profit": {
+                "type": "int"
+            }
+        }
+    }
 }
