@@ -12,6 +12,7 @@ import '../../data/model/road_graph.dart';
 import '../../data/notifier/delivery_day_notifier.dart';
 import '../../data/state/delivery_day_state.dart';
 import '../widget/delivery_map.dart';
+import '../widget/garage_panel.dart';
 import '../widget/delivery_order_list.dart';
 
 class DeliveryPage extends ConsumerStatefulWidget {
@@ -164,9 +165,11 @@ class _DeliveryPageState extends ConsumerState<DeliveryPage>
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  if (isPlanning) const GaragePanel(),
                   AnimatedBuilder(
                     animation: _journey,
                     builder: (context, child) => DeliveryMap(
+                      vehicle: day.garage.active,
                       available: day.offers,
                       graph: graph,
                       orders: day.selected,
@@ -184,6 +187,7 @@ class _DeliveryPageState extends ConsumerState<DeliveryPage>
                   SizedBox(height: 12.h),
                   switch (day.phase) {
                     DeliveryPhase.planning => DeliveryOrderList(
+                      capacity: day.garage.vehicle.capacity,
                       available: day.offers,
                       selected: day.selected,
                       plan: plan,

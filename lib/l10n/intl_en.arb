@@ -19,7 +19,7 @@
     "deliveryRemove": "Remove",
     "deliveryEarlier": "Earlier",
     "deliveryChooseOrders": "Pick orders to plan your route.",
-    "deliveryOverCapacity": "The bicycle is over capacity. Remove an order.",
+    "deliveryOverCapacity": "Over capacity. Remove an order or change vehicle.",
     "deliveryUnreachable": "This route is blocked. Change the order or remove a stop.",
     "deliveryOvertime": "This route returns after the shift ends.",
     "deliveryDispatch": "Dispatch",
@@ -174,6 +174,38 @@
     "@gameDay": {
         "placeholders": {
             "day": {
+                "type": "int"
+            }
+        }
+    },
+    "bikeName": "Bicycle",
+    "scooterName": "Scooter",
+    "vanName": "Van",
+    "garageTitle": "Garage",
+    "inUse": "Active",
+    "useVehicle": "Select",
+    "buyVehicle": "Buy · {cost} coins",
+    "upgradeSpeed": "Speed +5%",
+    "upgradeCapacity": "Capacity +1",
+    "upgradeEfficiency": "Cost/km −10%",
+    "maxLevel": "Max",
+    "vehicleSpecs": "Load {load} · {speed} km/h · {cost} coins/km",
+    "@vehicleSpecs": {
+        "placeholders": {
+            "load": {
+                "type": "int"
+            },
+            "speed": {
+                "type": "String"
+            },
+            "cost": {
+                "type": "String"
+            }
+        }
+    },
+    "@buyVehicle": {
+        "placeholders": {
+            "cost": {
                 "type": "int"
             }
         }

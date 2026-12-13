@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../gen/assets.gen.dart';
 import '../model/daily_offers.dart';
+import '../model/garage.dart';
 import '../model/delivery_plan.dart';
 import '../model/prototype_day.dart';
 import '../model/road_graph.dart';
@@ -66,7 +67,7 @@ class DeliveryDayNotifier extends Notifier<DeliveryDayState> {
 
   DeliveryPlan preview(RoadGraph graph) => planDelivery(
     graph: graph,
-    vehicle: prototypeBicycle,
+    vehicle: state.garage.vehicle,
     orders: state.selected,
     shiftMinutes: prototypeShiftMinutes,
   );
@@ -95,10 +96,31 @@ class DeliveryDayNotifier extends Notifier<DeliveryDayState> {
     );
   }
 
+  void selectVehicle(FleetVehicle target) {
+    final garage = state.garage;
+    final cost = garage.owned.contains(target) ? 0 : target.price;
+    _purchase(garage.select(target), cost);
+  }
+
+  void upgrade(Upgrade upgrade) {
+    final price = state.garage.price(upgrade);
+    if (price != null) _purchase(state.garage.upgrade(upgrade), price);
+  }
+
+  void _purchase(Garage garage, int cost) {
+    if (state.phase != DeliveryPhase.planning || cost > state.coins) return;
+    state = state.update(
+      garage: garage,
+      coins: state.coins - cost,
+      openingCoins: state.openingCoins - cost,
+    );
+  }
+
   void replay() {
     if (state.phase != DeliveryPhase.summary) return;
     state = DeliveryDayState(
       day: state.day,
+      garage: state.garage,
       daily: state.daily,
       openingCoins: state.openingCoins,
       coins: state.openingCoins,
@@ -111,7 +133,8 @@ class DeliveryDayNotifier extends Notifier<DeliveryDayState> {
     final day = state.day + 1;
     state = DeliveryDayState(
       day: day,
-      daily: generateDay(base, day),
+      garage: state.garage,
+      daily: generateDay(base, day, capacity: state.garage.maxCapacity),
       openingCoins: state.coins,
       coins: state.coins,
     );

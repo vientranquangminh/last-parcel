@@ -19,7 +19,7 @@
     "deliveryRemove": "إزالة",
     "deliveryEarlier": "تقديم",
     "deliveryChooseOrders": "اختر الطلبات لتخطيط مسارك.",
-    "deliveryOverCapacity": "حمولة الدراجة زائدة. أزل أحد الطلبات.",
+    "deliveryOverCapacity": "حمولة زائدة. أزل طلبًا أو غيّر المركبة.",
     "deliveryUnreachable": "هذا المسار مغلق. غيّر الترتيب أو أزل محطة.",
     "deliveryOvertime": "يعود هذا المسار بعد انتهاء الوردية.",
     "deliveryDispatch": "إرسال",
@@ -49,5 +49,17 @@
     "nextDay": "اليوم التالي",
     "roadwork": "أعمال طرق · الطريق مغلق",
     "roughRoad": "طريق وعر · ممنوع للطرود الهشة",
-    "congestion": "ازدحام · حركة بطيئة"
+    "congestion": "ازدحام · حركة بطيئة",
+    "bikeName": "دراجة",
+    "scooterName": "دراجة نارية",
+    "vanName": "شاحنة صغيرة",
+    "garageTitle": "المرآب",
+    "inUse": "نشطة",
+    "useVehicle": "اختيار",
+    "buyVehicle": "شراء · {cost} عملة",
+    "upgradeSpeed": "السرعة +5%",
+    "upgradeCapacity": "السعة +1",
+    "upgradeEfficiency": "التكلفة لكل كم −10%",
+    "maxLevel": "الحد الأقصى",
+    "vehicleSpecs": "حمولة {load} · {speed} كم/س · {cost} عملة/كم"
 }

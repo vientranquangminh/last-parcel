@@ -4,13 +4,14 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../common/extensions/build_context_ext.dart';
 import '../../../../common/widgets/app_platform_text_button.dart';
 import '../../data/model/delivery_plan.dart';
-import '../../data/model/prototype_day.dart';
+
 import 'delivery_map.dart';
 
 class DeliveryOrderList extends StatelessWidget {
   const DeliveryOrderList({
     super.key,
     required this.selected,
+    required this.capacity,
     required this.plan,
     required this.available,
     required this.onToggle,
@@ -19,6 +20,7 @@ class DeliveryOrderList extends StatelessWidget {
 
   final List<DeliveryOrder> selected;
   final DeliveryPlan plan;
+  final int capacity;
   final List<DeliveryOrder> available;
   final ValueChanged<DeliveryOrder> onToggle;
   final ValueChanged<DeliveryOrder> onMoveEarlier;
@@ -43,10 +45,10 @@ class DeliveryOrderList extends StatelessWidget {
                 style: theme.textTheme.titleLarge,
               ),
             ),
-            Icon(Icons.pedal_bike, size: 18.r, color: colors.primary),
+            Icon(Icons.inventory_2_outlined, size: 18.r, color: colors.primary),
             SizedBox(width: 6.w),
             Text(
-              strings.deliveryCapacity(plan.load, prototypeBicycle.capacity),
+              strings.deliveryCapacity(plan.load, capacity),
               style: theme.textTheme.labelLarge,
             ),
           ],
