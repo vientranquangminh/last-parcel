@@ -69,3 +69,9 @@ To pass local configuration for a specific flavor:
 Pushes to `staging` build the signed `staging` APK (`com.lastparcel.app.staging`) and send it to the testers through Firebase App Distribution; pushes to `main` run nothing. Setup, secrets and variables: [docs/ci-cd.md](docs/ci-cd.md).
 
 `azure-pipelines.yml` is kept from the template (production app bundle to the Google Play internal track) and is not connected to Azure DevOps.
+
+## Economy simulation
+
+Run `fvm dart run tool/simulate_economy.dart 1000` after dependency setup. Each strategy plays 1,000 seeded 30-day campaigns, buying vehicles as soon as affordable and skipping optional upgrades. A bicycle is available as a fallback. The report includes median daily profit, on-time percentage, failed days and median purchase days among buyers.
+
+At 250 coins for the scooter and 1,200 for the van, the simulated median purchases were day 4 and days 12–13. The previous 700-coin van was affordable around days 9–10. These figures are playtest targets.

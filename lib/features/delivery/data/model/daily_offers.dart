@@ -36,13 +36,14 @@ DailyOffers generateDay(
   RoadGraph base,
   int day, {
   int contentVersion = 1,
+  int seed = 0,
   int capacity = 2,
   int onTime = 0,
   int attempts = 8,
 }) {
   if (day < 1) throw ArgumentError.value(day);
   if (day == 1) return DailyOffers(base, prototypeOffers);
-  final random = Random(day * 65537 + contentVersion);
+  final random = Random(day * 65537 + contentVersion + seed * 1000003);
   final district = District.current(day, onTime);
   final targets = base.nodes.values
       .where(
