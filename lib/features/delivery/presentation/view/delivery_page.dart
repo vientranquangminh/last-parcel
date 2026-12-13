@@ -15,6 +15,7 @@ import '../../data/notifier/delivery_day_notifier.dart';
 import '../../data/state/delivery_day_state.dart';
 import '../widget/delivery_map.dart';
 import '../widget/backup_account_sheet.dart';
+import '../widget/cloud_backup_panel.dart';
 import '../../../../common/widgets/app_platform_modal_sheet.dart';
 import '../widget/garage_panel.dart';
 import '../widget/delivery_order_list.dart';
@@ -50,8 +51,12 @@ class _DeliveryPageState extends ConsumerState<DeliveryPage>
       }
     });
     _lifecycle = AppLifecycleListener(
-      onHide: _journey.stop,
+      onHide: () {
+        _journey.stop();
+        ref.read(gameSessionProvider).asData?.value.cloud?.foreground(false);
+      },
       onResume: () {
+        ref.read(gameSessionProvider).asData?.value.cloud?.foreground(true);
         if (!_paused &&
             ref.read(deliveryDayProvider).phase == DeliveryPhase.delivering) {
           _runJourney();
@@ -110,8 +115,12 @@ class _DeliveryPageState extends ConsumerState<DeliveryPage>
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (mounted &&
               !_journey.isAnimating &&
-              !_paused &&
               ref.read(deliveryDayProvider).phase == DeliveryPhase.delivering) {
+            _journey.reset();
+            setState(() {
+              _paused = false;
+              _speed = 1;
+            });
             _runJourney();
           }
         });
@@ -121,6 +130,7 @@ class _DeliveryPageState extends ConsumerState<DeliveryPage>
       constrainBody: true,
       body: SafeArea(
         child: graph.when(
+          skipLoadingOnRefresh: false,
           data: (session) => Column(
             children: [
               if (day.phase != DeliveryPhase.delivering)
@@ -131,6 +141,18 @@ class _DeliveryPageState extends ConsumerState<DeliveryPage>
                     builder: (_) => const BackupAccountSheet(),
                   ),
                 ),
+              if (session.cloud case final backup?)
+                if (backup.ready)
+                  ListenableBuilder(
+                    listenable: backup,
+                    builder: (context, _) {
+                      if (backup.needsChoice) {
+                        return Text(strings.cloudConflict);
+                      }
+                      if (backup.dirty) return Text(strings.cloudPending);
+                      return const SizedBox.shrink();
+                    },
+                  ),
               if (day.saveFailed)
                 AppPlatformTextButton(
                   onPressed: ref.read(deliveryDayProvider.notifier).retrySave,
@@ -139,11 +161,15 @@ class _DeliveryPageState extends ConsumerState<DeliveryPage>
               if (session.store?.recovered ?? false)
                 Text(strings.saveRecovered),
               Expanded(
-                child: _buildDay(
-                  context,
-                  day,
-                  day.daily?.graph ?? session.graph,
-                ),
+                child: session.cloud != null && !session.cloud!.ready
+                    ? SingleChildScrollView(
+                        child: CloudBackupPanel(session.cloud!),
+                      )
+                    : _buildDay(
+                        context,
+                        day,
+                        day.daily?.graph ?? session.graph,
+                      ),
               ),
             ],
           ),
@@ -161,7 +187,14 @@ class _DeliveryPageState extends ConsumerState<DeliveryPage>
                 SizedBox(height: 12.h),
                 AppPlatformElevatedButton(
                   text: strings.deliveryRetry,
-                  onPressed: () => ref.invalidate(residentialRoadGraphProvider),
+                  onPressed: () => ref.invalidate(gameSessionProvider),
+                ),
+                AppPlatformTextButton(
+                  text: strings.backupAccount,
+                  onPressed: () => showAppModalSheet<void>(
+                    context,
+                    builder: (_) => const BackupAccountSheet(),
+                  ),
                 ),
               ],
             ),

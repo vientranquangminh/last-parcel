@@ -8,8 +8,7 @@ base class RiverpodLogger extends ProviderObserver {
     final provider = context.provider;
     log('''
         {
-          "provider_add": "${provider.name ?? provider.runtimeType}",
-          "value": "$value"
+          "provider_add": "${provider.name ?? provider.runtimeType}"
         }
     ''', name: '${provider.name ?? provider.runtimeType}');
   }
@@ -23,8 +22,7 @@ base class RiverpodLogger extends ProviderObserver {
     final provider = context.provider;
     log('''
           {
-            "provider": "${provider.name ?? provider.runtimeType}",
-            "newValue": "$newValue"
+            "provider": "${provider.name ?? provider.runtimeType}"
           }
     ''', name: '${provider.name ?? provider.runtimeType}');
   }

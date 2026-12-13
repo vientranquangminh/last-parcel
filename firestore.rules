@@ -1,0 +1,42 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /saves/{uid} {
+      function ownsSave() {
+        return request.auth != null
+          && request.auth.uid == uid
+          && request.auth.token.email_verified == true;
+      }
+
+      function validSnapshot() {
+        let save = request.resource.data;
+        let keys = ['schemaVersion', 'contentVersion', 'revision', 'commitId', 'updatedAt', 'payload', 'summary'];
+        return save.keys().hasAll(keys)
+          && save.keys().hasOnly(keys)
+          && save.schemaVersion == 1
+          && save.contentVersion == 1
+          && save.revision is int
+          && save.commitId is string
+          && save.commitId.size() == 24
+          && save.updatedAt == request.time
+          && save.payload is string
+          && save.payload.size() > 0
+          && save.payload.size() <= 65536
+          && save.summary is map
+          && save.summary.keys().hasAll(['day', 'coins'])
+          && save.summary.keys().hasOnly(['day', 'coins'])
+          && save.summary.day is int
+          && save.summary.day >= 1
+          && save.summary.coins is int
+          && save.summary.coins >= 0;
+      }
+
+      allow get, delete: if ownsSave();
+      allow create: if ownsSave() && validSnapshot()
+        && request.resource.data.revision == 1;
+      allow update: if ownsSave() && validSnapshot()
+        && request.resource.data.revision == resource.data.revision + 1;
+    }
+  }
+}

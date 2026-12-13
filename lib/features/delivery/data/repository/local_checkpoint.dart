@@ -23,19 +23,29 @@ class LocalCheckpoint {
       return DeliveryDayState();
     }
     try {
-      return _decode(_primary.readAsStringSync(), base);
+      return decode(_primary.readAsStringSync(), base);
     } on UnsupportedCheckpoint {
       rethrow;
     } catch (_) {
-      final state = _decode(_backup.readAsStringSync(), base);
+      final state = decode(_backup.readAsStringSync(), base);
       recovered = true;
       return state;
     }
   }
 
-  void save(DeliveryDayState state) {
+  bool get hasSnapshot => _primary.existsSync() || _backup.existsSync();
+
+  String? get payload => recovered
+      ? _backup.readAsStringSync()
+      : _primary.existsSync()
+      ? _primary.readAsStringSync()
+      : null;
+
+  void save(DeliveryDayState state) => writePayload(encode(state));
+
+  static String encode(DeliveryDayState state) {
     final garage = state.garage;
-    final json = jsonEncode({
+    return jsonEncode({
       'schemaVersion': 1,
       'contentVersion': 1,
       'mapVersion': 1,
@@ -69,6 +79,10 @@ class LocalCheckpoint {
             edge.id: [edge.isClosed, edge.isRough, edge.trafficMultiplier],
       },
     });
+  }
+
+  void writePayload(String json) {
+    directory.createSync(recursive: true);
     final temp = File('${_primary.path}.tmp')
       ..writeAsStringSync(json, flush: true);
     if (!recovered && _primary.existsSync()) {
@@ -80,7 +94,7 @@ class LocalCheckpoint {
     recovered = false;
   }
 
-  DeliveryDayState _decode(String raw, RoadGraph base) {
+  static DeliveryDayState decode(String raw, RoadGraph base) {
     final data = jsonDecode(raw) as Map<String, dynamic>;
     for (final key in ['schemaVersion', 'contentVersion', 'mapVersion']) {
       final version = data[key] as int;

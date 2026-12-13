@@ -90,5 +90,17 @@
     "backupInvalidLogin": "تحقق من البريد وكلمة المرور.",
     "backupWeakPassword": "اختر كلمة مرور أقوى.",
     "backupEmailInUse": "يوجد حساب لهذا البريد.",
-    "backupError": "تعذّر تنفيذ الطلب. حاول مجدداً."
+    "backupError": "تعذّر تنفيذ الطلب. حاول مجدداً.",
+    "cloudWorking": "جارٍ فحص النسخة السحابية…",
+    "cloudUnavailable": "تعذرت المزامنة. لا تزال النسخة المحلية على هذا الجهاز.",
+    "cloudLocalSummary": "على هذا الجهاز · {summary}",
+    "cloudRemoteSummary": "النسخة السحابية · {summary}",
+    "cloudStart": "ابدأ حفظاً جديداً",
+    "cloudKeepLocal": "استخدم نسخة هذا الجهاز",
+    "cloudRestore": "استعد النسخة السحابية",
+    "cloudPending": "تغييرات بانتظار النسخ الاحتياطي",
+    "cloudSaveNow": "انسخ احتياطياً الآن",
+    "cloudLastSaved": "آخر نسخة احتياطية · {date} {time}",
+    "cloudReplaceConfirm": "هل تريد استبدال النسخة السحابية بنسخة هذا الجهاز؟",
+    "cloudConflict": "اختر نسخة حفظ في حساب النسخ الاحتياطي."
 }

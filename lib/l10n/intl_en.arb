@@ -251,5 +251,41 @@
     "backupInvalidLogin": "Check your email and password.",
     "backupWeakPassword": "Choose a stronger password.",
     "backupEmailInUse": "This email already has an account.",
-    "backupError": "Could not complete the request. Try again."
+    "backupError": "Could not complete the request. Try again.",
+    "cloudWorking": "Checking cloud backup…",
+    "cloudUnavailable": "Could not sync. Your local save is still on this device.",
+    "cloudLocalSummary": "On this device · {summary}",
+    "cloudRemoteSummary": "Cloud backup · {summary}",
+    "cloudStart": "Start a new save",
+    "cloudKeepLocal": "Use this device’s save",
+    "cloudRestore": "Restore cloud backup",
+    "cloudPending": "Changes pending backup",
+    "cloudSaveNow": "Back up now",
+    "cloudLastSaved": "Last backed up · {date} {time}",
+    "@cloudLocalSummary": {
+        "placeholders": {
+            "summary": {
+                "type": "String"
+            }
+        }
+    },
+    "@cloudRemoteSummary": {
+        "placeholders": {
+            "summary": {
+                "type": "String"
+            }
+        }
+    },
+    "@cloudLastSaved": {
+        "placeholders": {
+            "date": {
+                "type": "String"
+            },
+            "time": {
+                "type": "String"
+            }
+        }
+    },
+    "cloudReplaceConfirm": "Replace the cloud backup with this device’s save?",
+    "cloudConflict": "Choose a save in Backup account."
 }
