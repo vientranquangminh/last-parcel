@@ -57,6 +57,8 @@ android {
         multiDexEnabled true
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        manifestPlaceholders['firebaseEmulatorCleartext'] =
+                dartDefines['FIREBASE_EMULATOR_HOST']?.trim() ? 'true' : 'false'
         manifestPlaceholders['adMobAppId'] = dartDefines['ADMOB_ANDROID_APP_ID'] ?: 'ca-app-pub-3940256099942544~3347511713'
     }
 
