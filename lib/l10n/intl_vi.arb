@@ -102,5 +102,11 @@
     "cloudSaveNow": "Sao lưu ngay",
     "cloudLastSaved": "Sao lưu lần cuối · {date} {time}",
     "cloudReplaceConfirm": "Thay bản lưu cloud bằng bản lưu trên thiết bị này?",
-    "cloudConflict": "Chọn bản lưu trong Tài khoản sao lưu."
+    "cloudConflict": "Chọn bản lưu trong Tài khoản sao lưu.",
+    "deleteAccount": "Xóa tài khoản",
+    "deleteAccountConfirm": "Xóa vĩnh viễn tài khoản và tiến trình đã lưu?",
+    "deletePassword": "Mật khẩu để xóa tài khoản",
+    "deletePasswordRequired": "Nhập mật khẩu để xóa tài khoản.",
+    "deleteAccountPending": "Đang chờ xóa tài khoản. Hãy thử lại thao tác xóa.",
+    "deleteAccountDone": "Đã xóa tài khoản và tiến trình đã lưu."
 }

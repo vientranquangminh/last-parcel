@@ -89,3 +89,5 @@ The guest route at `/` opens `lib/features/delivery/presentation/view/delivery_p
 | The app id or name | The flavors in `android/app/build.gradle`, `ios/Runner.xcodeproj/project.pbxproj`, `flutterfire-config.sh` and `.ps1`, `azure-pipelines.yml`, `.github/workflows/distribute-staging.yml` and `docs/ci-cd.md` |
 | A build-time key | `.env.sample`, `lib/env.dart`, the "Create .env.staging" step in `.github/workflows/distribute-staging.yml`, the table in `docs/ci-cd.md`, the `env.production` secure file and the "Check production env keys" step |
 | A shared widget or `AppParams` value | The tables in `CLAUDE.md` and this file |
+
+Account profile deletion uses a password reauthentication and a local marker to suspend cloud uploads during retries. App Check startup is opt-in in production and staging.

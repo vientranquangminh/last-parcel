@@ -14,6 +14,7 @@ import '../model/delivery_plan.dart';
 import '../model/garage.dart';
 import '../model/prototype_day.dart';
 import '../model/road_graph.dart';
+import '../repository/account_profile.dart';
 import '../repository/cloud_snapshot.dart';
 import '../repository/local_checkpoint.dart';
 import '../state/delivery_day_state.dart';
@@ -76,13 +77,14 @@ final gameSessionProvider = FutureProvider<GameSession>((ref) async {
       cloud: null,
     );
   }
-  final namespace = base64UrlEncode(utf8.encode(uid));
-  final store = LocalCheckpoint(Directory('${root.path}/profiles/$namespace'));
+  final profile = AccountProfile(root, uid);
+  final store = LocalCheckpoint(profile.directory);
   final initial = store.load(graph);
   final cloud = CloudBackup(
     store: store,
     guest: guest,
     graph: graph,
+    deletionPending: () => profile.deletionPending,
     remote: FirestoreSnapshots(ref.read(backupFirestoreProvider), uid),
   );
   ref.onDispose(cloud.dispose);

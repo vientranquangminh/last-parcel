@@ -1,14 +1,18 @@
+import 'package:path_provider/path_provider.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../common/extensions/build_context_ext.dart';
+import '../../../../common/widgets/app_platform_confirm_dialog.dart';
 import '../../../../common/widgets/app_platform_elevated_button.dart';
 import '../../../../common/widgets/app_platform_text_button.dart';
 import '../../../../common/widgets/app_platform_text_field.dart';
 import '../../data/notifier/backup_account.dart';
 import '../../data/notifier/delivery_day_notifier.dart';
+import '../../data/repository/account_profile.dart';
+import '../../data/notifier/cloud_backup.dart';
 import 'cloud_backup_panel.dart';
 
 class BackupAccountSheet extends ConsumerStatefulWidget {
@@ -55,9 +59,67 @@ class _BackupAccountSheetState extends ConsumerState<BackupAccountSheet> {
           _ => strings.backupError,
         },
       );
+    } on Exception {
+      if (mounted) setState(() => _notice = context.localization.backupError);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+  Future<void> _deleteAccount(User user, CloudBackup? cloud) async {
+    final strings = context.localization;
+    final confirmed = await showAppConfirmDialog(
+      context,
+      message: strings.deleteAccountConfirm,
+      confirmText: strings.deleteAccount,
+      cancelText: MaterialLocalizations.of(context).cancelButtonLabel,
+    );
+    if (!mounted || !confirmed) return;
+    final email = user.email;
+    final password = _password.text;
+    if (email == null || password.isEmpty) {
+      setState(() => _notice = strings.deletePasswordRequired);
+      return;
+    }
+    final auth = ref.read(backupAuthProvider);
+    final firestore = ref.read(backupFirestoreProvider);
+    await _run(() async {
+      final root = await getApplicationSupportDirectory();
+      final profile = AccountProfile(root, user.uid);
+      await profile.delete(
+        reauthenticate: () async {
+          await user.reauthenticateWithCredential(
+            EmailAuthProvider.credential(email: email, password: password),
+          );
+          await user.reload();
+          if (auth.currentUser?.uid != user.uid || cloud?.busy == true) {
+            throw const FormatException(
+              'Account changed or a save is in progress.',
+            );
+          }
+          await auth.currentUser!.getIdToken(true);
+          if (auth.currentUser?.uid != user.uid || cloud?.busy == true) {
+            throw const FormatException(
+              'Account changed or a save is in progress.',
+            );
+          }
+        },
+        deleteCloud: () async {
+          if (auth.currentUser?.emailVerified == true) {
+            final save = firestore.collection('saves').doc(user.uid);
+            await firestore.runTransaction((transaction) async {
+              if ((await transaction.get(save)).exists) {
+                transaction.delete(save);
+              }
+            });
+          }
+        },
+        deleteIdentity: user.delete,
+        suspendBackup: () => cloud?.checkpointChanged(),
+      );
+      if (mounted) _password.clear();
+      return strings.deleteAccountDone;
+    });
   }
 
   @override
@@ -170,6 +232,16 @@ class _BackupAccountSheetState extends ConsumerState<BackupAccountSheet> {
               ),
             ],
             if (cloud != null) CloudBackupPanel(cloud),
+            AppPlatformTextField(
+              controller: _password,
+              hintText: strings.deletePassword,
+              obscureText: true,
+              enabled: !_busy,
+            ),
+            AppPlatformTextButton(
+              text: strings.deleteAccount,
+              onPressed: _busy ? null : () => _deleteAccount(user, cloud),
+            ),
             AppPlatformTextButton(
               text: strings.backupSignOut,
               onPressed: _busy

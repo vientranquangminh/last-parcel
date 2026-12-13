@@ -287,5 +287,11 @@
         }
     },
     "cloudReplaceConfirm": "Replace the cloud backup with this device’s save?",
-    "cloudConflict": "Choose a save in Backup account."
+    "cloudConflict": "Choose a save in Backup account.",
+    "deleteAccount": "Delete account",
+    "deleteAccountConfirm": "Permanently delete this account and its saved progress?",
+    "deletePassword": "Password to delete account",
+    "deletePasswordRequired": "Enter your password to delete this account.",
+    "deleteAccountPending": "Account deletion is pending. Try deleting the account again.",
+    "deleteAccountDone": "Account and its saved progress deleted."
 }

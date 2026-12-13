@@ -161,7 +161,10 @@ class _DeliveryPageState extends ConsumerState<DeliveryPage>
               if (session.store?.recovered ?? false)
                 Text(strings.saveRecovered),
               Expanded(
-                child: session.cloud != null && !session.cloud!.ready
+                child:
+                    session.cloud != null &&
+                        (!session.cloud!.ready ||
+                            session.cloud!.deletionPending())
                     ? SingleChildScrollView(
                         child: CloudBackupPanel(session.cloud!),
                       )
