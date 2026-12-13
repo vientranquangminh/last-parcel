@@ -89,7 +89,7 @@ firebase emulators:start --project last-parcel-flutter --only auth,firestore
 fvm flutter run --flavor dev --target lib/main_dev.dart --dart-define=FIREBASE_EMULATOR_HOST=10.0.2.2
 ```
 
-Use `127.0.0.1` for an iOS simulator or the development machine's LAN address for a physical test device. To test the rules using a demo project, run:
+The emulator flag applies to dev debug builds. These Android builds allow local HTTP when an emulator host is supplied. Use `127.0.0.1` for an iOS simulator or the development machine's LAN address for a physical test device. To test the rules using a demo project, run:
 
 ```sh
 firebase emulators:exec --project demo-last-parcel --only auth,firestore 'node tool/check_firestore_rules.mjs demo-last-parcel'
