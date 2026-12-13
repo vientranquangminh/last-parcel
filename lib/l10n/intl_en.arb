@@ -164,5 +164,18 @@
                 "type": "int"
             }
         }
+    },
+    "gameDay": "Day {day}",
+    "deliveryPark": "City Park",
+    "nextDay": "Next day",
+    "roadwork": "Roadwork · Road closed",
+    "roughRoad": "Rough road · No fragile cargo",
+    "congestion": "Traffic · Slower travel",
+    "@gameDay": {
+        "placeholders": {
+            "day": {
+                "type": "int"
+            }
+        }
     }
 }

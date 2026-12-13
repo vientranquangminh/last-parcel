@@ -43,5 +43,11 @@
     "deliverySpeed": "Tốc độ {speed}×",
     "deliveryOutcome": "{onTime} đúng hạn · {late} trễ",
     "deliveryDistance": "Quãng đường {kilometers} km",
-    "deliverySummaryMoney": "Thu {revenue} · Chi {cost} · Lãi {profit}"
+    "deliverySummaryMoney": "Thu {revenue} · Chi {cost} · Lãi {profit}",
+    "gameDay": "Ngày {day}",
+    "deliveryPark": "Công viên",
+    "nextDay": "Ngày tiếp theo",
+    "roadwork": "Thi công · Đường bị đóng",
+    "roughRoad": "Đường xấu · Tránh chở hàng dễ vỡ",
+    "congestion": "Ùn tắc · Thời gian đi tăng"
 }

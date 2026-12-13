@@ -43,5 +43,11 @@
     "deliverySpeed": "السرعة {speed}×",
     "deliveryOutcome": "{onTime} في الموعد · {late} متأخر",
     "deliveryDistance": "المسافة {kilometers} كم",
-    "deliverySummaryMoney": "الإيراد {revenue} · التكلفة {cost} · الربح {profit}"
+    "deliverySummaryMoney": "الإيراد {revenue} · التكلفة {cost} · الربح {profit}",
+    "gameDay": "يوم {day}",
+    "deliveryPark": "حديقة المدينة",
+    "nextDay": "اليوم التالي",
+    "roadwork": "أعمال طرق · الطريق مغلق",
+    "roughRoad": "طريق وعر · ممنوع للطرود الهشة",
+    "congestion": "ازدحام · حركة بطيئة"
 }
