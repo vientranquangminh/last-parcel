@@ -209,5 +209,26 @@
                 "type": "int"
             }
         }
+    },
+    "riverCafe": "River Café",
+    "townSquare": "Town Square",
+    "warehouseStop": "Warehouse",
+    "factoryStop": "Factory",
+    "commercialArea": "Commercial district",
+    "industrialArea": "Industrial district",
+    "endlessMode": "Endless",
+    "nextDistrict": "Next district · Day {day} · {count}/{goal} on time",
+    "@nextDistrict": {
+        "placeholders": {
+            "day": {
+                "type": "int"
+            },
+            "count": {
+                "type": "int"
+            },
+            "goal": {
+                "type": "int"
+            }
+        }
     }
 }

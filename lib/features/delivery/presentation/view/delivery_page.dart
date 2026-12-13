@@ -8,6 +8,7 @@ import '../../../../common/widgets/app_platform_elevated_button.dart';
 import '../../../../common/widgets/app_platform_text_button.dart';
 import '../../../../common/widgets/app_scaffold.dart';
 import '../../data/model/delivery_plan.dart';
+import '../../data/model/daily_offers.dart';
 import '../../data/model/road_graph.dart';
 import '../../data/notifier/delivery_day_notifier.dart';
 import '../../data/state/delivery_day_state.dart';
@@ -132,6 +133,12 @@ class _DeliveryPageState extends ConsumerState<DeliveryPage>
     final colors = theme.colorScheme;
     final notifier = ref.read(deliveryDayProvider.notifier);
     final plan = day.dispatchedPlan ?? notifier.preview(graph);
+    final districtName = switch (day.district) {
+      District.residential => strings.deliveryDistrict,
+      District.commercial => strings.commercialArea,
+      District.industrial => strings.industrialArea,
+    };
+    final nextArea = District.values.elementAtOrNull(day.district.index + 1);
     final isPlanning = day.phase == DeliveryPhase.planning;
     final isDelivering = day.phase == DeliveryPhase.delivering;
     return Padding(
@@ -156,7 +163,7 @@ class _DeliveryPageState extends ConsumerState<DeliveryPage>
             ],
           ),
           Text(
-            '${strings.gameDay(day.day)} · ${strings.deliveryDistrict}',
+            '${strings.gameDay(day.day)} · $districtName${day.day > 30 ? ' · ${strings.endlessMode}' : ''}',
             style: theme.textTheme.bodyMedium,
           ),
           SizedBox(height: 10.h),
@@ -165,6 +172,15 @@ class _DeliveryPageState extends ConsumerState<DeliveryPage>
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  if (isPlanning && nextArea != null)
+                    Text(
+                      strings.nextDistrict(
+                        nextArea.firstDay,
+                        day.onTime,
+                        nextArea.goal,
+                      ),
+                      style: theme.textTheme.bodySmall,
+                    ),
                   if (isPlanning) const GaragePanel(),
                   AnimatedBuilder(
                     animation: _journey,

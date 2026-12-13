@@ -19,30 +19,52 @@ const _ranges = {
   OrderType.oversized: (reward: (75, 130), deadline: (100, 170), size: (3, 5)),
 };
 
+enum District {
+  residential(1, 0),
+  commercial(6, 8),
+  industrial(16, 30);
+
+  const District(this.firstDay, this.goal);
+  final int firstDay;
+  final int goal;
+
+  static District current(int day, int onTime) =>
+      values.lastWhere((d) => day >= d.firstDay && onTime >= d.goal);
+}
+
 DailyOffers generateDay(
   RoadGraph base,
   int day, {
   int contentVersion = 1,
   int capacity = 2,
+  int onTime = 0,
   int attempts = 8,
 }) {
   if (day < 1) throw ArgumentError.value(day);
   if (day == 1) return DailyOffers(base, prototypeOffers);
   final random = Random(day * 65537 + contentVersion);
+  final district = District.current(day, onTime);
   final targets = base.nodes.values
-      .where((node) => node.kind == RoadNodeKind.delivery)
+      .where(
+        (node) =>
+            node.kind == RoadNodeKind.delivery &&
+            District.values.byName(node.districtId).index <= district.index,
+      )
       .toList();
   int pick((int, int) range) =>
       range.$1 + random.nextInt(range.$2 - range.$1 + 1);
   for (var attempt = 0; attempt < attempts; attempt++) {
     final graph = day < 4 ? base : _traffic(base, random);
-    if (!graph.canServeDistrict(
-      base.depot.districtId,
-      vehicleSpeedKph: prototypeBicycle.speedKph,
-      vehicleTag: prototypeBicycle.tag,
-    )) {
-      continue;
-    }
+    final connected = District.values
+        .take(district.index + 1)
+        .every(
+          (area) => graph.canServeDistrict(
+            area.name,
+            vehicleSpeedKph: prototypeBicycle.speedKph,
+            vehicleTag: prototypeBicycle.tag,
+          ),
+        );
+    if (!connected) continue;
     targets.shuffle(random);
     final types = [
       OrderType.standard,
