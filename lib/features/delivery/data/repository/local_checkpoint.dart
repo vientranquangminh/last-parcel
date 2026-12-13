@@ -56,6 +56,7 @@ class LocalCheckpoint {
       'coins': state.coins,
       'doubledProfit': state.doubledProfit,
       'vipClaimed': state.vipClaimed,
+      'tutorialSkipped': state.tutorialSkipped,
       'active': garage.active.name,
       'owned': garage.owned.map((v) => v.name).toList(),
       'levels': [
@@ -211,6 +212,7 @@ class LocalCheckpoint {
       selected: selected,
       doubledProfit: data['doubledProfit'] as bool? ?? false,
       vipClaimed: data['vipClaimed'] as bool? ?? false,
+      tutorialSkipped: data['tutorialSkipped'] as bool? ?? false,
       phase: phase,
       dispatchedPlan: plan,
       daily: DailyOffers(graph, offers),

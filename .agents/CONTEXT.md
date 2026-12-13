@@ -95,3 +95,5 @@ Account profile deletion uses a password reauthentication and a local marker to 
 The delivery cosmetic shop uses RevenueCat to read localized prices, serialize purchases with Firebase account changes, and provide the two map cosmetics.
 
 Rewarded video support uses the Android AdMob SDK and UMP. Day reward flags are persisted in delivery checkpoint schema 2. Game diagnostics are player opt-in.
+
+The delivery tutorial provides planning hints on the first three days and keeps a profile-level skip preference. How to play reopens the full guide.

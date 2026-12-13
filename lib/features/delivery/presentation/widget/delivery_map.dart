@@ -145,10 +145,17 @@ class DeliveryMap extends StatelessWidget {
     final index = orders.indexOf(order);
     final stop = plan.stops.where((stop) => stop.order == order).firstOrNull;
     final colors = Theme.of(context).colorScheme;
-    final label = deliveryDestination(context, order);
+    final strings = context.localization;
+    final destination = deliveryDestination(context, order);
+    final label = switch (stop?.isOnTime) {
+      false => strings.markerLate(index + 1, destination),
+      _ when index >= 0 => strings.markerStop(index + 1, destination),
+      _ => destination,
+    };
     return _MapMarker(
       label: label,
       number: index < 0 ? null : index + 1,
+      late: stop?.isOnTime == false,
       icon: Icons.inventory_2_outlined,
       background: switch (stop?.isOnTime) {
         false => colors.error,
@@ -217,6 +224,7 @@ class _MapMarker extends StatelessWidget {
     required this.background,
     required this.foreground,
     this.number,
+    this.late = false,
     this.onTap,
   });
 
@@ -225,6 +233,7 @@ class _MapMarker extends StatelessWidget {
   final Color background;
   final Color foreground;
   final int? number;
+  final bool late;
   final VoidCallback? onTap;
 
   @override
@@ -255,7 +264,7 @@ class _MapMarker extends StatelessWidget {
               child: number == null
                   ? Icon(icon, size: 17.r, color: foreground)
                   : Text(
-                      '$number',
+                      late ? '$number!' : '$number',
                       style: Theme.of(context).textTheme.labelLarge
                           ?.copyWith(color: foreground),
                     ),

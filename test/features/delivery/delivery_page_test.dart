@@ -1,5 +1,9 @@
-import 'package:flutter/foundation.dart';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_template/features/delivery/data/model/road_graph.dart';
 import 'package:flutter_template/features/delivery/data/notifier/delivery_day_notifier.dart';
 import 'package:flutter_template/features/delivery/data/state/delivery_day_state.dart';
 import 'package:flutter_template/my_app.dart';
@@ -90,4 +94,54 @@ void main() {
       expect(container.read(deliveryDayProvider).selected, isEmpty);
     },
   );
+  final fixture = RoadGraph.fromJson(
+    jsonDecode(
+      File('assets/delivery/residential_graph.json').readAsStringSync(),
+    ),
+  );
+  for (final size in [const Size(320, 640), const Size(412, 915)]) {
+    testWidgets('tutorial help and dispatch fit at $size with enlarged text', (
+      tester,
+    ) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = size;
+      tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      final container = ProviderContainer(
+        overrides: [
+          gameSessionProvider.overrideWith(
+            (_) async => (
+              graph: fixture,
+              store: null,
+              cloud: null,
+              initial: DeliveryDayState(),
+            ),
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+      await tester.pumpWidget(
+        UncontrolledProviderScope(container: container, child: const MyApp()),
+      );
+      await tester.pumpAndSettle();
+      final skip = find.text('Skip tips');
+      await tester.ensureVisible(skip);
+      await tester.pumpAndSettle();
+      await tester.tap(skip);
+      await tester.pumpAndSettle();
+      expect(container.read(deliveryDayProvider).tutorialSkipped, isTrue);
+      final help = find.text('How to play');
+      await tester.ensureVisible(help);
+      await tester.pumpAndSettle();
+      await tester.tap(help);
+      await tester.pumpAndSettle();
+      expect(
+        find.textContaining('Move the express stop earlier'),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+    });
+  }
 }
