@@ -5,7 +5,6 @@ import '../../../../common/extensions/build_context_ext.dart';
 import '../../../../common/widgets/app_tap_target.dart';
 import '../../../../gen/assets.gen.dart';
 import '../../data/model/delivery_plan.dart';
-import '../../data/model/prototype_day.dart';
 import '../../data/model/road_graph.dart';
 
 class DeliveryMap extends StatelessWidget {
@@ -14,6 +13,7 @@ class DeliveryMap extends StatelessWidget {
     required this.graph,
     required this.orders,
     required this.plan,
+    required this.available,
     required this.onToggle,
     this.journeyProgress,
   });
@@ -21,6 +21,7 @@ class DeliveryMap extends StatelessWidget {
   final RoadGraph graph;
   final List<DeliveryOrder> orders;
   final DeliveryPlan plan;
+  final List<DeliveryOrder> available;
   final ValueChanged<DeliveryOrder>? onToggle;
   final double? journeyProgress;
 
@@ -65,7 +66,43 @@ class DeliveryMap extends StatelessWidget {
                     foreground: colors.surface,
                   ),
                 ),
-                for (final order in prototypeOffers)
+                for (final edge in graph.edges)
+                  if (edge.from.compareTo(edge.to) < 0 &&
+                      (edge.isClosed ||
+                          edge.isRough ||
+                          edge.trafficMultiplier > 1))
+                    _at(
+                      Offset.lerp(
+                        _point(graph.nodes[edge.from]!, size),
+                        _point(graph.nodes[edge.to]!, size),
+                        .5,
+                      )!,
+                      IgnorePointer(
+                        child: Center(
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: colors.surface,
+                            ),
+                            child: Icon(
+                              edge.isClosed
+                                  ? Icons.block
+                                  : edge.isRough
+                                  ? Icons.warning_amber
+                                  : Icons.traffic,
+                              semanticLabel: edge.isClosed
+                                  ? strings.roadwork
+                                  : edge.isRough
+                                  ? strings.roughRoad
+                                  : strings.congestion,
+                              color: colors.error,
+                              size: 20.r,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                for (final order in available)
                   _at(
                     _point(graph.nodes[order.destinationNodeId]!, size),
                     _orderMarker(context, order),
@@ -141,10 +178,11 @@ class DeliveryMap extends StatelessWidget {
 
 String deliveryDestination(BuildContext context, DeliveryOrder order) {
   final strings = context.localization;
-  return switch (order.type) {
-    OrderType.express => strings.deliveryBakery,
-    OrderType.fragile => strings.deliveryFlowerShop,
-    OrderType.standard || OrderType.oversized => strings.deliveryMarket,
+  return switch (order.destinationNodeId) {
+    'bakery' => strings.deliveryBakery,
+    'flower' => strings.deliveryFlowerShop,
+    'park' => strings.deliveryPark,
+    _ => strings.deliveryMarket,
   };
 }
 

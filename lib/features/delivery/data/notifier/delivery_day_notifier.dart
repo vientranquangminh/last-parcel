@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../gen/assets.gen.dart';
+import '../model/daily_offers.dart';
 import '../model/delivery_plan.dart';
 import '../model/prototype_day.dart';
 import '../model/road_graph.dart';
@@ -45,12 +46,12 @@ class DeliveryDayNotifier extends Notifier<DeliveryDayState> {
 
   void toggle(DeliveryOrder order) {
     if (state.phase != DeliveryPhase.planning ||
-        !prototypeOffers.contains(order)) {
+        !state.offers.contains(order)) {
       return;
     }
     final selected = [...state.selected];
     if (!selected.remove(order)) selected.add(order);
-    state = DeliveryDayState(selected: selected);
+    state = state.update(selected: selected);
   }
 
   void moveEarlier(DeliveryOrder order) {
@@ -60,7 +61,7 @@ class DeliveryDayNotifier extends Notifier<DeliveryDayState> {
     final selected = [...state.selected]
       ..removeAt(index)
       ..insert(index - 1, order);
-    state = DeliveryDayState(selected: selected);
+    state = state.update(selected: selected);
   }
 
   DeliveryPlan preview(RoadGraph graph) => planDelivery(
@@ -74,7 +75,7 @@ class DeliveryDayNotifier extends Notifier<DeliveryDayState> {
     if (state.phase != DeliveryPhase.planning) return false;
     final plan = preview(graph);
     if (!plan.canDispatch) return false;
-    state = DeliveryDayState(
+    state = state.update(
       selected: state.selected,
       phase: DeliveryPhase.delivering,
       dispatchedPlan: plan,
@@ -86,7 +87,7 @@ class DeliveryDayNotifier extends Notifier<DeliveryDayState> {
   void settle() {
     final plan = state.dispatchedPlan;
     if (state.phase != DeliveryPhase.delivering || plan == null) return;
-    state = DeliveryDayState(
+    state = state.update(
       selected: state.selected,
       phase: DeliveryPhase.summary,
       dispatchedPlan: plan,
@@ -95,6 +96,24 @@ class DeliveryDayNotifier extends Notifier<DeliveryDayState> {
   }
 
   void replay() {
-    if (state.phase == DeliveryPhase.summary) state = DeliveryDayState();
+    if (state.phase != DeliveryPhase.summary) return;
+    state = DeliveryDayState(
+      day: state.day,
+      daily: state.daily,
+      openingCoins: state.openingCoins,
+      coins: state.openingCoins,
+    );
+  }
+
+  void nextDay() {
+    if (state.phase != DeliveryPhase.summary) return;
+    final base = ref.read(residentialRoadGraphProvider).requireValue;
+    final day = state.day + 1;
+    state = DeliveryDayState(
+      day: day,
+      daily: generateDay(base, day),
+      openingCoins: state.coins,
+      coins: state.coins,
+    );
   }
 }

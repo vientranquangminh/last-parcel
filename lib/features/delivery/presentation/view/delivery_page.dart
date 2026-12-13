@@ -95,7 +95,7 @@ class _DeliveryPageState extends ConsumerState<DeliveryPage>
       constrainBody: true,
       body: SafeArea(
         child: graph.when(
-          data: (graph) => _buildDay(context, day, graph),
+          data: (graph) => _buildDay(context, day, day.daily?.graph ?? graph),
           error: (error, stack) => Padding(
             padding: EdgeInsets.all(20.r),
             child: Column(
@@ -154,7 +154,10 @@ class _DeliveryPageState extends ConsumerState<DeliveryPage>
               ),
             ],
           ),
-          Text(strings.deliveryDistrict, style: theme.textTheme.bodyMedium),
+          Text(
+            '${strings.gameDay(day.day)} · ${strings.deliveryDistrict}',
+            style: theme.textTheme.bodyMedium,
+          ),
           SizedBox(height: 10.h),
           Expanded(
             child: SingleChildScrollView(
@@ -164,6 +167,7 @@ class _DeliveryPageState extends ConsumerState<DeliveryPage>
                   AnimatedBuilder(
                     animation: _journey,
                     builder: (context, child) => DeliveryMap(
+                      available: day.offers,
                       graph: graph,
                       orders: day.selected,
                       plan: plan,
@@ -171,9 +175,16 @@ class _DeliveryPageState extends ConsumerState<DeliveryPage>
                       journeyProgress: isDelivering ? _journey.value : null,
                     ),
                   ),
+                  if (graph.edges.any((edge) => edge.isClosed))
+                    Text(strings.roadwork),
+                  if (graph.edges.any((edge) => edge.isRough))
+                    Text(strings.roughRoad),
+                  if (graph.edges.any((edge) => edge.trafficMultiplier > 1))
+                    Text(strings.congestion),
                   SizedBox(height: 12.h),
                   switch (day.phase) {
                     DeliveryPhase.planning => DeliveryOrderList(
+                      available: day.offers,
                       selected: day.selected,
                       plan: plan,
                       onToggle: notifier.toggle,
@@ -278,9 +289,17 @@ class _DeliveryPageState extends ConsumerState<DeliveryPage>
               ],
             )
           else
-            AppPlatformElevatedButton(
-              onPressed: notifier.replay,
-              text: strings.deliveryReplay,
+            Column(
+              children: [
+                AppPlatformTextButton(
+                  onPressed: notifier.replay,
+                  text: strings.deliveryReplay,
+                ),
+                AppPlatformElevatedButton(
+                  onPressed: notifier.nextDay,
+                  text: strings.nextDay,
+                ),
+              ],
             ),
         ],
       ),

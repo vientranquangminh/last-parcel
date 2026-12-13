@@ -12,12 +12,14 @@ class DeliveryOrderList extends StatelessWidget {
     super.key,
     required this.selected,
     required this.plan,
+    required this.available,
     required this.onToggle,
     required this.onMoveEarlier,
   });
 
   final List<DeliveryOrder> selected;
   final DeliveryPlan plan;
+  final List<DeliveryOrder> available;
   final ValueChanged<DeliveryOrder> onToggle;
   final ValueChanged<DeliveryOrder> onMoveEarlier;
 
@@ -28,7 +30,7 @@ class DeliveryOrderList extends StatelessWidget {
     final colors = theme.colorScheme;
     final offers = [
       ...selected,
-      ...prototypeOffers.where((order) => !selected.contains(order)),
+      ...available.where((order) => !selected.contains(order)),
     ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,

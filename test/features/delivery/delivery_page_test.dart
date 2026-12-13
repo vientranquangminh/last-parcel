@@ -73,6 +73,12 @@ void main() {
       await tester.tap(find.text('Dispatch'));
       await tester.pumpAndSettle();
       expect(find.text('135 coins'), findsOneWidget);
+      await tester.tap(find.text('Next day'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Day 2'), findsOneWidget);
+      expect(find.text('135 coins'), findsOneWidget);
+      expect(container.read(deliveryDayProvider).offers, hasLength(4));
+      expect(container.read(deliveryDayProvider).selected, isEmpty);
     },
   );
 }
