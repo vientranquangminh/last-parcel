@@ -17,6 +17,7 @@ class CloudBackup extends ChangeNotifier {
     required this.graph,
     required this.remote,
     DateTime Function()? clock,
+    this.deletionPending = _defaultDeletionPending,
   }) : _clock = clock ?? DateTime.now {
     if (_metadata.existsSync()) {
       try {
@@ -30,6 +31,9 @@ class CloudBackup extends ChangeNotifier {
     }
   }
 
+  static bool _defaultDeletionPending() => false;
+
+  final bool Function() deletionPending;
   static const interval = Duration(minutes: 15);
   final LocalCheckpoint store;
   final LocalCheckpoint guest;
@@ -70,6 +74,7 @@ class CloudBackup extends ChangeNotifier {
   }
 
   Future<void> start() async {
+    if (deletionPending()) return;
     if (!ready || needsInspection) {
       await inspect();
     } else {
@@ -148,7 +153,8 @@ class CloudBackup extends ChangeNotifier {
     _timer?.cancel();
     if (_disposed) return;
     notifyListeners();
-    if (!_foreground ||
+    if (deletionPending() ||
+        !_foreground ||
         _busy ||
         needsChoice ||
         needsInspection ||
@@ -210,7 +216,7 @@ class CloudBackup extends ChangeNotifier {
   });
 
   Future<void> _run(Future<void> Function() operation) async {
-    if (_busy || _disposed) return;
+    if (_busy || _disposed || deletionPending()) return;
     _busy = true;
     failed = false;
     checkpointChanged();

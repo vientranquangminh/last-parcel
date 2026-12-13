@@ -96,3 +96,7 @@ firebase emulators:exec --project demo-last-parcel --only auth,firestore 'node t
 ```
 
 A live rollout requires the Firebase Email/Password provider, a Firestore database, and deployment of `firestore.rules` to the configured project.
+
+Players can delete a backup account from **Backup account** using their password. The app removes its Firestore save before deleting the Firebase Auth identity. If deletion is interrupted, the device suspends backups for that account and lets the player retry.
+
+For an App Check rollout, register the release apps with Play Integrity and DeviceCheck in the Firebase console and build with `--dart-define=FIREBASE_APP_CHECK=true`. Review metrics from signed device builds before turning on enforcement in Firebase.

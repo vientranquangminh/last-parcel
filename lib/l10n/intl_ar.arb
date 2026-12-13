@@ -102,5 +102,11 @@
     "cloudSaveNow": "انسخ احتياطياً الآن",
     "cloudLastSaved": "آخر نسخة احتياطية · {date} {time}",
     "cloudReplaceConfirm": "هل تريد استبدال النسخة السحابية بنسخة هذا الجهاز؟",
-    "cloudConflict": "اختر نسخة حفظ في حساب النسخ الاحتياطي."
+    "cloudConflict": "اختر نسخة حفظ في حساب النسخ الاحتياطي.",
+    "deleteAccount": "حذف الحساب",
+    "deleteAccountConfirm": "هل تريد حذف هذا الحساب وتقدمه المحفوظ نهائيًا؟",
+    "deletePassword": "كلمة المرور لحذف الحساب",
+    "deletePasswordRequired": "أدخل كلمة المرور لحذف هذا الحساب.",
+    "deleteAccountPending": "حذف الحساب معلق. حاول حذف الحساب مرة أخرى.",
+    "deleteAccountDone": "حُذف الحساب وتقدمه المحفوظ."
 }

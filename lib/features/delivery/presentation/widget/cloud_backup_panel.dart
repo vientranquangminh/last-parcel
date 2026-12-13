@@ -18,6 +18,7 @@ class CloudBackupPanel extends ConsumerWidget {
     return ListenableBuilder(
       listenable: backup,
       builder: (context, child) {
+        if (backup.deletionPending()) return Text(strings.deleteAccountPending);
         final saved = backup.lastSync;
         final local = backup.needsChoice ? backup.localSummary : null;
         final remote = backup.offeredSave;
