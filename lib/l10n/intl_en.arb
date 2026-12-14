@@ -415,5 +415,150 @@
                 "type": "int"
             }
         }
+    },
+    "shiftClearStamp": "Clear · {count}",
+    "shiftCargoStamp": "Cargo",
+    "shiftSprintTime": "Sprint {minutes}m",
+    "@shiftSprintTime": {
+        "placeholders": {
+            "minutes": {
+                "type": "int"
+            }
+        }
+    },
+    "shiftStampCount": "Shift stamps · {count}/3",
+    "@shiftStampCount": {
+        "placeholders": {
+            "count": {
+                "type": "int"
+            }
+        }
+    },
+    "shiftCampaignCount": "Campaign · {count}/90 stamps",
+    "@shiftCampaignCount": {
+        "placeholders": {
+            "count": {
+                "type": "int"
+            }
+        }
+    },
+    "shiftClearGoal": "Deliver {count} on time to clear the shift.",
+    "shiftPairGoal": "Cargo stamp: deliver the linked pair on time with no late stops.",
+    "shiftCargoGoal": "Cargo stamp: deliver at least {units} cargo units with no late stops.",
+    "@shiftCargoGoal": {
+        "placeholders": {
+            "units": {
+                "type": "int"
+            }
+        }
+    },
+    "shiftSprintGoal": "Sprint stamp: deliver at least {stops} on time and return in {minutes} minutes or less, with no late stops.",
+    "@shiftSprintGoal": {
+        "placeholders": {
+            "stops": {
+                "type": "int"
+            },
+            "minutes": {
+                "type": "int"
+            }
+        }
+    },
+    "shiftStampRule": "VIP orders do not count toward Cargo or Sprint. Replaying keeps your stamps and resets your base route earnings.",
+    "shiftCleared": "Shift cleared",
+    "shiftRetry": "Deliver {count} on time to open the next shift.",
+    "shiftNextStop": "Next stop · {destination}",
+    "@shiftNextStop": {
+        "placeholders": {
+            "destination": {
+                "type": "String"
+            }
+        }
+    },
+    "shiftReturning": "Returning to the depot",
+    "shiftDeliveredProgress": "{delivered}/{total} delivered",
+    "@shiftDeliveredProgress": {
+        "placeholders": {
+            "delivered": {
+                "type": "int"
+            },
+            "total": {
+                "type": "int"
+            }
+        }
+    },
+    "@shiftClearStamp": {
+        "placeholders": {
+            "count": {
+                "type": "int"
+            }
+        }
+    },
+    "@shiftClearGoal": {
+        "placeholders": {
+            "count": {
+                "type": "int"
+            }
+        }
+    },
+    "@shiftRetry": {
+        "placeholders": {
+            "count": {
+                "type": "int"
+            }
+        }
+    },
+    "shiftSoloTime": "Solo {minutes}m",
+    "@shiftSoloTime": {
+        "placeholders": {
+            "minutes": {
+                "type": "int"
+            }
+        }
+    },
+    "shiftExpressGoal": "Solo sprint: deliver just one express parcel on time and return within {minutes} minutes.",
+    "@shiftExpressGoal": {
+        "placeholders": {
+            "minutes": {
+                "type": "int"
+            }
+        }
+    },
+    "shiftSoloGoal": "Solo sprint: deliver just one parcel on time and return within {minutes} minutes.",
+    "@shiftSoloGoal": {
+        "placeholders": {
+            "minutes": {
+                "type": "int"
+            }
+        }
+    },
+    "shiftVehicleReady": "{vehicle} available in the garage",
+    "@shiftVehicleReady": {
+        "placeholders": {
+            "vehicle": {
+                "type": "String"
+            }
+        }
+    },
+    "shiftVehicleFund": "{vehicle} fund · {coins}/{price} coins",
+    "@shiftVehicleFund": {
+        "placeholders": {
+            "vehicle": {
+                "type": "String"
+            },
+            "coins": {
+                "type": "int"
+            },
+            "price": {
+                "type": "int"
+            }
+        }
+    },
+    "shiftShortfall": "On-time deliveries still needed to clear: {count}",
+    "@shiftShortfall": {
+        "placeholders": {
+            "count": {
+                "type": "int"
+            }
+        }
     }
 }

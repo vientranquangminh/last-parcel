@@ -4,14 +4,26 @@ import 'delivery_plan.dart';
 import 'delivery_reward.dart';
 import 'prototype_day.dart';
 import 'road_graph.dart';
+import 'shift_challenge.dart';
 
 class DailyOffers {
-  DailyOffers(this.graph, Iterable<DeliveryOrder> offers, {this.pair})
-    : orders = List.unmodifiable(offers);
+  DailyOffers(
+    this.graph,
+    Iterable<DeliveryOrder> offers, {
+    this.pair,
+    this.day = 1,
+  }) : orders = List.unmodifiable(offers);
 
   final RoadGraph graph;
   final List<DeliveryOrder> orders;
   final DeliveryPair? pair;
+  final int day;
+  late final challenge = ShiftChallenge.forOffers(
+    graph,
+    orders,
+    pair: pair,
+    day: day,
+  );
 }
 
 const _ranges = {
@@ -133,8 +145,8 @@ DailyOffers generateDay(
         orders.length >= 4 &&
         orders.any((order) => _profitable(graph, order))) {
       final pair = _choosePair(graph, orders, random);
-      if (pair != null) return DailyOffers(graph, orders, pair: pair);
-      unpaired ??= DailyOffers(graph, orders);
+      if (pair != null) return DailyOffers(graph, orders, pair: pair, day: day);
+      unpaired ??= DailyOffers(graph, orders, day: day);
     }
   }
   if (unpaired != null) return unpaired;
@@ -154,7 +166,7 @@ DailyOffers generateDay(
   if (safe.isEmpty) {
     throw const FormatException('No feasible delivery from the depot.');
   }
-  return DailyOffers(base, safe);
+  return DailyOffers(base, safe, day: day);
 }
 
 DeliveryPair? _choosePair(

@@ -17,6 +17,8 @@ import '../../../../common/widgets/app_platform_text_button.dart';
 import '../../../../common/widgets/app_scaffold.dart';
 import '../../data/model/delivery_plan.dart';
 import '../../data/model/delivery_reward.dart';
+import '../../data/model/garage.dart';
+import '../../data/model/shift_challenge.dart';
 import '../../data/repository/rewarded_video.dart';
 import '../../data/model/daily_offers.dart';
 import '../../data/model/road_graph.dart';
@@ -38,6 +40,7 @@ import '../../../../common/utils/game_diagnostics.dart';
 import '../widget/garage_panel.dart';
 import '../widget/delivery_order_list.dart';
 import '../widget/depot_plate.dart';
+import '../widget/shift_stamp_board.dart';
 
 class DeliveryPage extends ConsumerStatefulWidget {
   const DeliveryPage({super.key});
@@ -293,6 +296,7 @@ class _DeliveryPageState extends ConsumerState<DeliveryPage>
         ? cosmeticCatalog?.owned ?? const <Cosmetic>{}
         : const <Cosmetic>{};
     final plan = day.dispatchedPlan ?? notifier.preview(graph);
+    final challenge = notifier.challenge;
     final districtName = switch (day.district) {
       District.residential => strings.deliveryDistrict,
       District.commercial => strings.commercialArea,
@@ -354,7 +358,15 @@ class _DeliveryPageState extends ConsumerState<DeliveryPage>
           Padding(
             padding: EdgeInsets.fromLTRB(12.w, 6.h, 12.w, 10.h),
             child: switch (day.phase) {
-              DeliveryPhase.planning => _buildDispatch(context, graph, plan),
+              DeliveryPhase.planning => _buildDispatch(
+                context,
+                graph,
+                plan,
+                day.todayStamps.contains(ShiftStamp.cleared) ||
+                        challenge?.canClear != true
+                    ? 0
+                    : challenge!.requiredOnTime - plan.onTimeCount,
+              ),
               DeliveryPhase.delivering => _buildJourney(context, plan),
               DeliveryPhase.summary => _buildSummary(
                 context,
@@ -362,6 +374,7 @@ class _DeliveryPageState extends ConsumerState<DeliveryPage>
                 graph,
                 plan,
                 notifier,
+                challenge,
               ),
             },
           ),
@@ -444,6 +457,11 @@ class _DeliveryPageState extends ConsumerState<DeliveryPage>
             ),
           ),
         ),
+        if (isPlanning && challenge?.canClear == true)
+          Padding(
+            padding: EdgeInsets.fromLTRB(9.w, 2.h, 9.w, 1.h),
+            child: ShiftStampBoard(day: day, challenge: challenge!, plan: plan),
+          ),
         if (roadAlerts.isNotEmpty)
           Padding(
             padding: EdgeInsets.symmetric(horizontal: 12.w),
@@ -608,6 +626,7 @@ class _DeliveryPageState extends ConsumerState<DeliveryPage>
     BuildContext context,
     RoadGraph graph,
     DeliveryPlan plan,
+    int clearanceShortfall,
   ) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
@@ -626,9 +645,13 @@ class _DeliveryPageState extends ConsumerState<DeliveryPage>
         ),
         if (plan.canDispatch)
           Text(
-            strings.deliveryOutcome(plan.onTimeCount, plan.lateCount),
+            clearanceShortfall > 0
+                ? strings.shiftShortfall(clearanceShortfall)
+                : strings.deliveryOutcome(plan.onTimeCount, plan.lateCount),
             style: theme.textTheme.labelSmall?.copyWith(
-              color: colors.onPrimary,
+              color: clearanceShortfall > 0
+                  ? colors.errorContainer
+                  : colors.onPrimary,
             ),
           ),
         SizedBox(height: 5.h),
@@ -648,38 +671,48 @@ class _DeliveryPageState extends ConsumerState<DeliveryPage>
     final strings = context.localization;
     return AnimatedBuilder(
       animation: _journey,
-      builder: (context, child) => Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            strings.deliveryInProgress,
-            style: theme.textTheme.titleLarge?.copyWith(
-              color: colors.onPrimary,
-              fontWeight: FontWeight.w800,
+      builder: (context, child) {
+        final elapsed = plan.returnMinutes * _journey.value;
+        final next = plan.stops
+            .where((stop) => stop.completionMinutes > elapsed)
+            .firstOrNull;
+        final completed = plan.stops
+            .where((stop) => stop.completionMinutes <= elapsed)
+            .length;
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              next == null
+                  ? strings.shiftReturning
+                  : strings.shiftNextStop(
+                      deliveryDestination(context, next.order),
+                    ),
+              style: theme.textTheme.titleLarge?.copyWith(
+                color: colors.onPrimary,
+                fontWeight: FontWeight.w800,
+              ),
             ),
-          ),
-          Padding(
-            padding: EdgeInsets.symmetric(vertical: 6.h),
-            child: LinearProgressIndicator(
-              value: _journey.value,
-              color: colors.secondaryContainer,
-              backgroundColor: colors.inverseSurface,
-              semanticsLabel: strings.deliveryInProgress,
-              borderRadius: BorderRadius.circular(AppParams.radius12.r),
+            Padding(
+              padding: EdgeInsets.symmetric(vertical: 6.h),
+              child: LinearProgressIndicator(
+                value: _journey.value,
+                color: colors.secondaryContainer,
+                backgroundColor: colors.inverseSurface,
+                semanticsLabel: strings.deliveryInProgress,
+                borderRadius: BorderRadius.circular(AppParams.radius12.r),
+              ),
             ),
-          ),
-          Text(
-            strings.deliveryElapsed(
-              (plan.returnMinutes * _journey.value).floor(),
-              plan.returnMinutes.ceil(),
+            Text(
+              strings.shiftDeliveredProgress(completed, plan.stops.length),
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: colors.onPrimary,
+              ),
             ),
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: colors.onPrimary,
-            ),
-          ),
-          child!,
-        ],
-      ),
+            child!,
+          ],
+        );
+      },
       child: Wrap(
         alignment: WrapAlignment.center,
         spacing: 4.w,
@@ -710,10 +743,15 @@ class _DeliveryPageState extends ConsumerState<DeliveryPage>
     RoadGraph graph,
     DeliveryPlan plan,
     DeliveryDayNotifier notifier,
+    ShiftChallenge? challenge,
   ) {
     final strings = context.localization;
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
+    final canAdvance = day.canAdvance(challenge);
+    final nextVehicle = FleetVehicle.values
+        .where((vehicle) => !day.garage.owned.contains(vehicle))
+        .firstOrNull;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -732,6 +770,18 @@ class _DeliveryPageState extends ConsumerState<DeliveryPage>
                   fontWeight: FontWeight.w800,
                 ),
               ),
+              if (challenge?.canClear == true) ...[
+                Text(
+                  canAdvance
+                      ? strings.shiftCleared
+                      : strings.shiftRetry(challenge!.requiredOnTime),
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    color: canAdvance ? colors.primary : colors.error,
+                  ),
+                ),
+                SizedBox(height: 4.h),
+                ShiftStampBoard(day: day, challenge: challenge!, plan: plan),
+              ],
               Text(strings.deliveryOutcome(plan.onTimeCount, plan.lateCount)),
               Text(
                 strings.deliveryDistance(
@@ -752,6 +802,21 @@ class _DeliveryPageState extends ConsumerState<DeliveryPage>
                     color: colors.primary,
                   ),
                 ),
+              if (nextVehicle != null)
+                Text(
+                  day.coins >= nextVehicle.price
+                      ? strings.shiftVehicleReady(
+                          vehicleName(context, nextVehicle),
+                        )
+                      : strings.shiftVehicleFund(
+                          vehicleName(context, nextVehicle),
+                          day.coins,
+                          nextVehicle.price,
+                        ),
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    color: colors.primary,
+                  ),
+                ),
               if (_video case final video?)
                 _rewardAction(video, DeliveryReward.doubleProfit, day, graph),
             ],
@@ -766,7 +831,7 @@ class _DeliveryPageState extends ConsumerState<DeliveryPage>
           context,
           icon: Icons.arrow_forward_rounded,
           label: strings.nextDay,
-          onPressed: notifier.nextDay,
+          onPressed: canAdvance ? notifier.nextDay : null,
         ),
       ],
     );

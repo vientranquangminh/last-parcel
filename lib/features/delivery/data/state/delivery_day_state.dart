@@ -4,6 +4,7 @@ import '../model/daily_offers.dart';
 import '../model/garage.dart';
 import '../model/delivery_plan.dart';
 import '../model/prototype_day.dart';
+import '../model/shift_challenge.dart';
 
 enum DeliveryPhase { planning, delivering, summary }
 
@@ -22,7 +23,13 @@ class DeliveryDayState extends Equatable {
     this.tutorialSkipped = false,
     this.openingCoins = prototypeStartingCoins,
     this.coins = prototypeStartingCoins,
-  }) : selected = List.unmodifiable(selected);
+    this.rankedShift = true,
+    Map<int, Set<ShiftStamp>> stamps = const {},
+  }) : selected = List.unmodifiable(selected),
+       stamps = Map.unmodifiable({
+         for (final entry in stamps.entries)
+           entry.key: Set<ShiftStamp>.unmodifiable(entry.value),
+       });
 
   final List<DeliveryOrder> selected;
   final DeliveryPhase phase;
@@ -38,6 +45,18 @@ class DeliveryDayState extends Equatable {
   final bool vipClaimed;
   final bool tutorialSkipped;
   final int openingCoins;
+  final bool rankedShift;
+  final Map<int, Set<ShiftStamp>> stamps;
+  Set<ShiftStamp> get todayStamps => stamps[day] ?? const {};
+  int get campaignStamps => stamps.entries
+      .where((entry) => entry.key <= 30)
+      .fold(0, (total, entry) => total + entry.value.length);
+
+  bool canAdvance(ShiftChallenge? challenge) =>
+      phase == DeliveryPhase.summary &&
+      (!rankedShift ||
+          challenge?.canClear != true ||
+          todayStamps.contains(ShiftStamp.cleared));
   List<DeliveryOrder> get offers => daily?.orders ?? prototypeOffers;
 
   DeliveryDayState update({
@@ -52,8 +71,11 @@ class DeliveryDayState extends Equatable {
     bool? doubledProfit,
     bool? vipClaimed,
     bool? tutorialSkipped,
+    Map<int, Set<ShiftStamp>>? stamps,
   }) => DeliveryDayState(
     day: day,
+    rankedShift: rankedShift,
+    stamps: stamps ?? this.stamps,
     saveFailed: saveFailed,
     onTime: onTime,
     daily: daily ?? this.daily,
@@ -83,5 +105,7 @@ class DeliveryDayState extends Equatable {
     doubledProfit,
     vipClaimed,
     tutorialSkipped,
+    rankedShift,
+    stamps,
   ];
 }

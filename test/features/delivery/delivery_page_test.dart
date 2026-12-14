@@ -85,6 +85,8 @@ void main() {
       await tester.tap(find.text('Skip animation'));
       await tester.pumpAndSettle();
       expect(find.text('2 on time · 0 late'), findsOneWidget);
+      expect(find.text('Shift cleared'), findsOneWidget);
+      expect(find.text('Scooter fund · 135/250 coins'), findsOneWidget);
       expect(find.text('135 coins'), findsOneWidget);
       container.read(deliveryDayProvider.notifier).settle();
       expect(container.read(deliveryDayProvider).coins, 135);

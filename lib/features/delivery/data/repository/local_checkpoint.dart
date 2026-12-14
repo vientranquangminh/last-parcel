@@ -7,13 +7,15 @@ import '../model/delivery_plan.dart';
 import '../model/garage.dart';
 import '../model/road_graph.dart';
 import '../model/prototype_day.dart';
+import '../model/shift_challenge.dart';
 import '../state/delivery_day_state.dart';
 
 class UnsupportedCheckpoint implements Exception {}
 
 class LocalCheckpoint {
   LocalCheckpoint(this.directory);
-  static const latestSchema = 3;
+  static const latestSchema = 4;
+  static const _pairSchema = 3;
   final Directory directory;
   File get _primary => File('${directory.path}/guest.json');
   File get _backup => File('${directory.path}/guest.backup');
@@ -48,12 +50,17 @@ class LocalCheckpoint {
     final garage = state.garage;
     final pair = state.daily?.pair;
     return jsonEncode({
-      'schemaVersion': pair == null ? 2 : latestSchema,
+      'schemaVersion': latestSchema,
       'contentVersion': 1,
       'mapVersion': 1,
       'day': state.day,
       'onTime': state.onTime,
       'phase': state.phase.name,
+      'rankedShift': state.rankedShift,
+      'stamps': {
+        for (final entry in state.stamps.entries)
+          entry.key.toString(): entry.value.map((stamp) => stamp.name).toList(),
+      },
       'openingCoins': state.openingCoins,
       'coins': state.coins,
       'doubledProfit': state.doubledProfit,
@@ -194,7 +201,8 @@ class LocalCheckpoint {
       throw const FormatException();
     }
     DeliveryPair? pair;
-    if (schema == latestSchema) {
+    if (schema == _pairSchema ||
+        (schema > _pairSchema && data.containsKey('pair'))) {
       final offerIds = offers.map((order) => order.id).toSet();
       final rawPair = data['pair'];
       if (rawPair
@@ -221,8 +229,31 @@ class LocalCheckpoint {
         ? max(0, opening + plan!.profit)
         : opening;
     if (expected != coins) throw const FormatException();
+    final stamps = <int, Set<ShiftStamp>>{};
+    final rankedShift = schema == latestSchema && data['rankedShift'] as bool;
+    if (schema == latestSchema) {
+      final rawStamps = data['stamps'] as Map<String, dynamic>;
+      for (final entry in rawStamps.entries) {
+        final shift = int.tryParse(entry.key);
+        if (shift == null ||
+            shift.toString() != entry.key ||
+            shift < 1 ||
+            shift > day ||
+            (shift > 30 && shift != day)) {
+          throw const FormatException('Invalid stamped shift.');
+        }
+        final names = (entry.value as List).cast<String>();
+        final record = names.map(ShiftStamp.values.byName).toSet();
+        if (record.length != names.length || record.isEmpty) {
+          throw const FormatException('Invalid shift stamps.');
+        }
+        stamps[shift] = record;
+      }
+    }
     return DeliveryDayState(
       day: day,
+      rankedShift: rankedShift,
+      stamps: stamps,
       onTime: onTime,
       garage: garage,
       openingCoins: opening,
@@ -233,7 +264,7 @@ class LocalCheckpoint {
       tutorialSkipped: data['tutorialSkipped'] as bool? ?? false,
       phase: phase,
       dispatchedPlan: plan,
-      daily: DailyOffers(graph, offers, pair: pair),
+      daily: DailyOffers(graph, offers, pair: pair, day: day),
     );
   }
 }
