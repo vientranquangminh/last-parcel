@@ -109,7 +109,7 @@
     "deletePasswordRequired": "Nhập mật khẩu để xóa tài khoản.",
     "deleteAccountPending": "Đang chờ xóa tài khoản. Hãy thử lại thao tác xóa.",
     "deleteAccountDone": "Đã xóa tài khoản và tiến trình đã lưu.",
-    "shopTitle": "Trang trí",
+    "shopTitle": "Cửa hàng",
     "shopGuest": "Đăng nhập để liên kết giao dịch mua giữa các thiết bị.",
     "shopScooter": "Sơn xe máy xanh da trời",
     "shopDepot": "Kho hàng ủng hộ",
@@ -131,5 +131,10 @@
     "tutorialSkip": "Bỏ qua hướng dẫn",
     "tutorialHelp": "Cách chơi",
     "markerLate": "Điểm {number}, {destination}, giao trễ",
-    "markerStop": "Điểm {number}, {destination}"
+    "markerStop": "Điểm {number}, {destination}",
+    "shopOffline": "Chưa thể mua hàng. Bạn vẫn có thể xem trước vật phẩm bên dưới.",
+    "shopScooterDescription": "Đổi diện mạo xe máy trên tuyến giao hàng.",
+    "shopDepotDescription": "Thêm kho hàng cửa vàng vào bản đồ.",
+    "shopBuy": "Mua · {price}",
+    "rewardUnavailable": "Chưa có video để xem lúc này."
 }

@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../features/authentication/presentation/view/login_page.dart';
 import '../features/delivery/presentation/view/delivery_page.dart';
+import '../features/delivery/presentation/view/cosmetic_shop_page.dart';
 import 'route_const.dart';
 
 final GlobalKey<NavigatorState> rootNavigatorKey = GlobalKey<NavigatorState>(
@@ -19,6 +20,11 @@ final goRouterProvider = Provider((ref) {
         name: AppRouteName.delivery,
         path: AppRoutePath.delivery,
         builder: (context, state) => const DeliveryPage(),
+      ),
+      GoRoute(
+        name: AppRouteName.cosmeticShop,
+        path: AppRoutePath.cosmeticShop,
+        builder: (context, state) => const CosmeticShopPage(),
       ),
       GoRoute(
         name: AppRouteName.onboarding,

@@ -2,11 +2,13 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../common/extensions/build_context_ext.dart';
 import '../../../../common/widgets/app_circular_progress_indicator.dart';
 import '../../../../common/widgets/app_platform_elevated_button.dart';
+import '../../../../common/widgets/app_platform_outlined_button.dart';
 import '../../../../common/widgets/app_platform_text_button.dart';
 import '../../../../common/widgets/app_scaffold.dart';
 import '../../data/model/delivery_plan.dart';
@@ -21,7 +23,7 @@ import '../widget/delivery_map.dart';
 import '../widget/delivery_tutorial.dart';
 import '../widget/backup_account_sheet.dart';
 import '../widget/cloud_backup_panel.dart';
-import '../widget/cosmetic_shop.dart';
+import '../../../../navigation/route_const.dart';
 import '../../data/notifier/cosmetics.dart';
 import '../../data/notifier/backup_account.dart';
 import '../../data/repository/cosmetic_store.dart';
@@ -278,9 +280,23 @@ class _DeliveryPageState extends ConsumerState<DeliveryPage>
               ),
             ],
           ),
-          Text(
-            '${strings.gameDay(day.day)} · $districtName${day.day > 30 ? ' · ${strings.endlessMode}' : ''}',
-            style: theme.textTheme.bodyMedium,
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  '${strings.gameDay(day.day)} · $districtName${day.day > 30 ? ' · ${strings.endlessMode}' : ''}',
+                  style: theme.textTheme.bodyMedium,
+                ),
+              ),
+              if (isPlanning)
+                AppPlatformTextButton(
+                  text: strings.shopTitle,
+                  onPressed: () {
+                    ref.invalidate(cosmeticCatalogProvider);
+                    context.pushNamed<void>(AppRouteName.cosmeticShop);
+                  },
+                ),
+            ],
           ),
           SizedBox(height: 10.h),
           Expanded(
@@ -317,44 +333,12 @@ class _DeliveryPageState extends ConsumerState<DeliveryPage>
                         ],
                       ),
                     ),
-                  if (_video case final video?)
-                    ListenableBuilder(
-                      listenable: video,
-                      builder: (context, child) => Column(
-                        children: [
-                          for (final reward in DeliveryReward.values)
-                            if (video.canShow(reward) &&
-                                notifier.canEarn(reward, graph))
-                              AppPlatformTextButton(
-                                text: reward == DeliveryReward.doubleProfit
-                                    ? strings.rewardDoubleProfit
-                                    : strings.rewardVip,
-                                onPressed: () => video.show(reward, () {
-                                  if (mounted) {
-                                    notifier.claimReward(reward, day, graph);
-                                  }
-                                }),
-                              ),
-                          if (video.privacyRequired)
-                            AppPlatformTextButton(
-                              text: strings.rewardPrivacy,
-                              onPressed: video.isShowing
-                                  ? null
-                                  : video.privacyOptions,
-                            ),
-                        ],
-                      ),
-                    ),
-                  if (isPlanning && CosmeticStore.key.isNotEmpty)
-                    AppPlatformTextButton(
-                      text: strings.shopTitle,
-                      onPressed: () {
-                        ref.invalidate(cosmeticCatalogProvider);
-                        showAppModalSheet<void>(
-                          context,
-                          builder: (_) => const CosmeticShop(),
-                        );
-                      },
+                  if (_video case final video? when isPlanning)
+                    _rewardAction(
+                      video,
+                      DeliveryReward.vipContract,
+                      day,
+                      graph,
                     ),
                   AnimatedBuilder(
                     animation: _journey,
@@ -443,6 +427,18 @@ class _DeliveryPageState extends ConsumerState<DeliveryPage>
                       ],
                     ),
                   },
+                  if (_video case final video? when !isDelivering)
+                    ListenableBuilder(
+                      listenable: video,
+                      builder: (context, _) => video.privacyRequired
+                          ? AppPlatformTextButton(
+                              text: strings.rewardPrivacy,
+                              onPressed: video.isShowing
+                                  ? null
+                                  : video.privacyOptions,
+                            )
+                          : const SizedBox.shrink(),
+                    ),
                 ],
               ),
             ),
@@ -486,6 +482,8 @@ class _DeliveryPageState extends ConsumerState<DeliveryPage>
           else
             Column(
               children: [
+                if (_video case final video?)
+                  _rewardAction(video, DeliveryReward.doubleProfit, day, graph),
                 AppPlatformTextButton(
                   onPressed: notifier.replay,
                   text: strings.deliveryReplay,
@@ -498,6 +496,43 @@ class _DeliveryPageState extends ConsumerState<DeliveryPage>
             ),
         ],
       ),
+    );
+  }
+
+  Widget _rewardAction(
+    RewardedVideo video,
+    DeliveryReward reward,
+    DeliveryDayState day,
+    RoadGraph graph,
+  ) {
+    final notifier = ref.read(deliveryDayProvider.notifier);
+    final strings = context.localization;
+    if (!notifier.canEarn(reward, graph)) return const SizedBox.shrink();
+    return ListenableBuilder(
+      listenable: video,
+      builder: (context, _) {
+        final available = video.canShow(reward);
+        return Column(
+          children: [
+            AppPlatformOutlinedButton(
+              leadingIcon: Icons.play_circle_outline,
+              text: reward == DeliveryReward.doubleProfit
+                  ? strings.rewardDoubleProfit
+                  : strings.rewardVip,
+              onPressed: !available
+                  ? null
+                  : () => video.show(reward, () {
+                      if (mounted) notifier.claimReward(reward, day, graph);
+                    }),
+            ),
+            if (!available && !video.isShowing)
+              Text(
+                strings.rewardUnavailable,
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+          ],
+        );
+      },
     );
   }
 

@@ -109,6 +109,17 @@ The current offering must contain the non-consumables `lp_vehicle_skin_pack` and
 
 ## Optional rewarded videos and diagnostics
 
+The Shop opens from the delivery screen and shows previews even while pricing is unavailable. Buying and restoring require the configured RevenueCat SDK key and store offerings.
+
+For a local Android debug build using only Google's sample ads, run:
+
+```sh
+fvm flutter build apk --debug --flavor dev --target lib/main_dev.dart \
+  --dart-define=REWARDED_ADS=true --dart-define=REWARDED_TEST_MODE=true
+```
+
+The sample-only mode requires a debug build and an empty `ADMOB_ANDROID_APP_ID`. It uses Google's sample rewarded unit for both placements. Configured app IDs and release builds use UMP.
+
 Set `REWARDED_ADS=true` to test Android rewarded videos. The default AdMob app ID and placement are Google's test IDs. Supply the live Android App ID and the two independent ad unit IDs before enabling live ads. The game requests UMP consent, offers ad privacy options where required, and credits the reward only after the earned-reward callback. If an ad is unavailable, the delivery loop remains playable.
 
 Set `GAME_DIAGNOSTICS=true` to show the diagnostics opt-in. Players choose whether to share gameplay events and crash reports. Event payloads include gameplay measurements and outcome categories.

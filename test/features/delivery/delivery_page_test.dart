@@ -4,6 +4,8 @@ import 'dart:io';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_template/features/delivery/data/model/road_graph.dart';
+import 'package:flutter_template/common/widgets/app_platform_elevated_button.dart';
+import 'package:flutter_template/common/widgets/app_platform_text_button.dart';
 import 'package:flutter_template/features/delivery/data/notifier/delivery_day_notifier.dart';
 import 'package:flutter_template/features/delivery/data/state/delivery_day_state.dart';
 import 'package:flutter_template/my_app.dart';
@@ -144,4 +146,43 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+  testWidgets('shop previews work without pricing or a Firebase session', (
+    tester,
+  ) async {
+    final container = ProviderContainer(
+      overrides: [
+        gameSessionProvider.overrideWith(
+          (_) async => (
+            graph: fixture,
+            store: null,
+            cloud: null,
+            initial: DeliveryDayState(),
+          ),
+        ),
+      ],
+    );
+    addTearDown(container.dispose);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(container: container, child: const MyApp()),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Shop'));
+    await tester.pumpAndSettle();
+    expect(find.text('Sky blue scooter skin'), findsOneWidget);
+    await tester.ensureVisible(find.text('Supporter depot'));
+    await tester.pumpAndSettle();
+    expect(find.text('Supporter depot'), findsOneWidget);
+    final purchaseButtons = tester.widgetList<AppPlatformElevatedButton>(
+      find.widgetWithText(AppPlatformElevatedButton, 'Unavailable'),
+    );
+    expect(purchaseButtons, hasLength(2));
+    expect(purchaseButtons.every((button) => button.onPressed == null), isTrue);
+    final restore = tester.widget<AppPlatformTextButton>(
+      find.widgetWithText(AppPlatformTextButton, 'Restore purchases'),
+    );
+    expect(restore.onPressed, isNull);
+    await tester.tap(find.byTooltip('Back'));
+    await tester.pumpAndSettle();
+    expect(find.text('Last Parcel'), findsOneWidget);
+  });
 }

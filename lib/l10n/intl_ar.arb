@@ -109,7 +109,7 @@
     "deletePasswordRequired": "أدخل كلمة المرور لحذف هذا الحساب.",
     "deleteAccountPending": "حذف الحساب معلق. حاول حذف الحساب مرة أخرى.",
     "deleteAccountDone": "حُذف الحساب وتقدمه المحفوظ.",
-    "shopTitle": "المظاهر",
+    "shopTitle": "المتجر",
     "shopGuest": "سجّل الدخول لربط مشترياتك عبر الأجهزة.",
     "shopScooter": "مظهر الدراجة الأزرق",
     "shopDepot": "مستودع الداعم",
@@ -131,5 +131,10 @@
     "tutorialSkip": "تخطّي النصائح",
     "tutorialHelp": "طريقة اللعب",
     "markerLate": "المحطة {number}، {destination}، متأخرة",
-    "markerStop": "المحطة {number}، {destination}"
+    "markerStop": "المحطة {number}، {destination}",
+    "shopOffline": "عمليات الشراء غير متاحة. يمكنك معاينة العناصر أدناه.",
+    "shopScooterDescription": "يغيّر مظهر دراجتك على مسارات التوصيل.",
+    "shopDepotDescription": "يضيف مستودعًا بباب ذهبي إلى خريطتك.",
+    "shopBuy": "شراء · {price}",
+    "rewardUnavailable": "الفيديو غير متاح الآن."
 }
