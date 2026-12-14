@@ -444,6 +444,14 @@ class _DeliveryPageState extends ConsumerState<DeliveryPage>
               if (!isDelivering)
                 AppPlatformIconButton(
                   onPressed: () =>
+                      context.pushNamed<void>(AppRouteName.dailyChallenge),
+                  icon: Icons.today_rounded,
+                  tooltip: strings.dailyPlay,
+                  color: colors.inverseSurface,
+                ),
+              if (!isDelivering)
+                AppPlatformIconButton(
+                  onPressed: () =>
                       _openDepotMenu(context, day, graph, nextArea),
                   icon: Icons.settings_rounded,
                   tooltip: strings.deliverySettings,
@@ -818,108 +826,126 @@ class _DeliveryPageState extends ConsumerState<DeliveryPage>
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        DepotPlate(
-          face: colors.surface,
-          edge: colors.inverseSurface,
-          padding: EdgeInsets.all(9.r),
-          radius: AppParams.radius12,
-          depth: 3,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                strings.deliveryComplete,
-                style: theme.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        ConstrainedBox(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.sizeOf(context).height * .34,
+          ),
+          child: SingleChildScrollView(
+            child: DepotPlate(
+              face: colors.surface,
+              edge: colors.inverseSurface,
+              padding: EdgeInsets.all(9.r),
+              radius: AppParams.radius12,
+              depth: 3,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  if (challenge?.canClear == true)
-                    ShiftResultStars(
-                      earned: attempt,
-                      kept: day.todayStamps.difference(attempt),
-                    ),
-                  CoinCountUp(
-                    coins: day.shiftProfit,
-                    style: theme.textTheme.titleLarge?.copyWith(
-                      color: colors.primary,
+                  Text(
+                    strings.deliveryComplete,
+                    style: theme.textTheme.titleMedium?.copyWith(
                       fontWeight: FontWeight.w800,
                     ),
                   ),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      if (challenge?.canClear == true)
+                        ShiftResultStars(
+                          earned: attempt,
+                          kept: day.todayStamps.difference(attempt),
+                        ),
+                      CoinCountUp(
+                        coins: day.shiftProfit,
+                        style: theme.textTheme.titleLarge?.copyWith(
+                          color: colors.primary,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ],
+                  ),
+                  if (challenge?.canClear == true) ...[
+                    Text(
+                      canAdvance
+                          ? strings.shiftCleared
+                          : strings.shiftRetry(challenge!.requiredOnTime),
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        color: canAdvance ? colors.primary : colors.error,
+                      ),
+                    ),
+                    SizedBox(height: 4.h),
+                    ShiftStampBoard(
+                      day: day,
+                      challenge: challenge!,
+                      plan: plan,
+                    ),
+                  ],
+                  Text(
+                    strings.deliveryOutcome(plan.onTimeCount, plan.lateCount),
+                  ),
+                  Text(
+                    strings.deliveryDistance(
+                      (plan.distanceMeters / 1000).toStringAsFixed(1),
+                    ),
+                  ),
+                  Text(
+                    strings.deliverySummaryMoney(
+                      plan.revenue,
+                      plan.cost,
+                      plan.profit,
+                    ),
+                  ),
+                  if (helper != null && day.rule != null)
+                    Text(
+                      strings.autoRouteResult(
+                        vehicleName(context, day.rule!.vehicle),
+                        helper.onTimeCount,
+                        helper.profit,
+                      ),
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        color: colors.primary,
+                      ),
+                    ),
+                  if (plan.pairReward > 0)
+                    Text(
+                      strings.deliveryPairEarned(plan.pairReward),
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        color: colors.primary,
+                      ),
+                    ),
+                  if (day.fresh.isNotEmpty)
+                    FreshAchievements(achievements: day.fresh),
+                  if (benchmark != null)
+                    RouteCoachCard(
+                      plan: plan,
+                      benchmark: benchmark,
+                      challenge: challenge,
+                      stamps: day.todayStamps,
+                    ),
+                  if (nextVehicle != null)
+                    Text(
+                      day.coins >= nextVehicle.price
+                          ? strings.shiftVehicleReady(
+                              vehicleName(context, nextVehicle),
+                            )
+                          : strings.shiftVehicleFund(
+                              vehicleName(context, nextVehicle),
+                              day.coins,
+                              nextVehicle.price,
+                            ),
+                      style: theme.textTheme.labelMedium?.copyWith(
+                        color: colors.primary,
+                      ),
+                    ),
+                  if (_video case final video?)
+                    _rewardAction(
+                      video,
+                      DeliveryReward.doubleProfit,
+                      day,
+                      graph,
+                    ),
                 ],
               ),
-              if (challenge?.canClear == true) ...[
-                Text(
-                  canAdvance
-                      ? strings.shiftCleared
-                      : strings.shiftRetry(challenge!.requiredOnTime),
-                  style: theme.textTheme.titleSmall?.copyWith(
-                    color: canAdvance ? colors.primary : colors.error,
-                  ),
-                ),
-                SizedBox(height: 4.h),
-                ShiftStampBoard(day: day, challenge: challenge!, plan: plan),
-              ],
-              Text(strings.deliveryOutcome(plan.onTimeCount, plan.lateCount)),
-              Text(
-                strings.deliveryDistance(
-                  (plan.distanceMeters / 1000).toStringAsFixed(1),
-                ),
-              ),
-              Text(
-                strings.deliverySummaryMoney(
-                  plan.revenue,
-                  plan.cost,
-                  plan.profit,
-                ),
-              ),
-              if (helper != null && day.rule != null)
-                Text(
-                  strings.autoRouteResult(
-                    vehicleName(context, day.rule!.vehicle),
-                    helper.onTimeCount,
-                    helper.profit,
-                  ),
-                  style: theme.textTheme.titleSmall?.copyWith(
-                    color: colors.primary,
-                  ),
-                ),
-              if (plan.pairReward > 0)
-                Text(
-                  strings.deliveryPairEarned(plan.pairReward),
-                  style: theme.textTheme.titleSmall?.copyWith(
-                    color: colors.primary,
-                  ),
-                ),
-              if (day.fresh.isNotEmpty)
-                FreshAchievements(achievements: day.fresh),
-              if (benchmark != null)
-                RouteCoachCard(
-                  plan: plan,
-                  benchmark: benchmark,
-                  challenge: challenge,
-                  stamps: day.todayStamps,
-                ),
-              if (nextVehicle != null)
-                Text(
-                  day.coins >= nextVehicle.price
-                      ? strings.shiftVehicleReady(
-                          vehicleName(context, nextVehicle),
-                        )
-                      : strings.shiftVehicleFund(
-                          vehicleName(context, nextVehicle),
-                          day.coins,
-                          nextVehicle.price,
-                        ),
-                  style: theme.textTheme.labelMedium?.copyWith(
-                    color: colors.primary,
-                  ),
-                ),
-              if (_video case final video?)
-                _rewardAction(video, DeliveryReward.doubleProfit, day, graph),
-            ],
+            ),
           ),
         ),
         AppPlatformTextButton(

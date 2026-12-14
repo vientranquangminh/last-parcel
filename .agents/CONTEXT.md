@@ -71,6 +71,8 @@ From day 4, `DayEvent.forDay` can make a day Rain (every road slower, fragile pa
 
 Achievements (`data/model/achievement.dart`) pay coins once when first reached. `achievementsForShift` checks a settled shift and `achievementsForProgress` checks a new day; the notifier adds the reward to both `coins` and `openingCoins`, so replays and the checkpoint coin check stay consistent. `DeliveryDayState.fresh` holds the ones the last action unlocked for the result and planner banners, and the settings sheet opens `AchievementList`. Checkpoint schema 8 stores unlocked achievements.
 
+The daily challenge is a route at `/daily` (`presentation/view/daily_challenge_page.dart`), opened from the delivery header. `DailyChallenge` (`data/model/daily_challenge.dart`) generates the same all-districts puzzle for every player from the UTC date, played with the scooter. `dailyChallengeProvider` keeps the selection outside the campaign checkpoint and stores the day's best score and the play streak in SharedPreferences; `challengeClockProvider` lets tests fix the date. The result reuses `RouteCoachCard` to compare with the best route.
+
 `ShiftChallenge` derives clearance, cargo and sprint goals from the saved day's roads and offers. The notifier banks stamps across attempts and checks clearance before advancing. Checkpoint schema 4 preserves the stamp record and whether the current shift uses the new clearance rules.
 
 ## Key Patterns

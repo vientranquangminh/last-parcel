@@ -19,7 +19,7 @@ class DeliveryOrderList extends StatelessWidget {
     required this.selected,
     required this.onToggle,
     required this.onMoveEarlier,
-    required this.onOpenGarage,
+    this.onOpenGarage,
     this.pair,
   });
 
@@ -29,7 +29,7 @@ class DeliveryOrderList extends StatelessWidget {
   final List<DeliveryOrder> selected;
   final ValueChanged<DeliveryOrder> onToggle;
   final ValueChanged<DeliveryOrder> onMoveEarlier;
-  final VoidCallback onOpenGarage;
+  final VoidCallback? onOpenGarage;
   final DeliveryPair? pair;
 
   @override
@@ -83,12 +83,13 @@ class DeliveryOrderList extends StatelessWidget {
                   ],
                 ),
               ),
-              AppPlatformIconButton(
-                onPressed: onOpenGarage,
-                icon: Icons.build_circle_outlined,
-                color: colors.onInverseSurface,
-                tooltip: strings.garageTitle,
-              ),
+              if (onOpenGarage != null)
+                AppPlatformIconButton(
+                  onPressed: onOpenGarage,
+                  icon: Icons.build_circle_outlined,
+                  color: colors.onInverseSurface,
+                  tooltip: strings.garageTitle,
+                ),
             ],
           ),
         ),
