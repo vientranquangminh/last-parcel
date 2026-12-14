@@ -73,6 +73,28 @@
             }
         }
     },
+    "orderHandlingTime": "Handling {minutes} min",
+    "@orderHandlingTime": {
+        "placeholders": {
+            "minutes": {
+                "type": "int"
+            }
+        }
+    },
+    "garageRouteEstimate": "This route · {onTime} on time · {minutes} min return · {profit} coins",
+    "@garageRouteEstimate": {
+        "placeholders": {
+            "onTime": {
+                "type": "int"
+            },
+            "minutes": {
+                "type": "int"
+            },
+            "profit": {
+                "type": "int"
+            }
+        }
+    },
     "deliveryOrderDetails": "{kind} · Size {size} · Due {deadline} min · {reward} coins",
     "@deliveryOrderDetails": {
         "placeholders": {

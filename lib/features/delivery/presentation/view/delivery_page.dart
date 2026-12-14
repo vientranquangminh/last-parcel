@@ -244,7 +244,11 @@ class _DeliveryPageState extends ConsumerState<DeliveryPage>
                     : _buildDay(
                         context,
                         day,
-                        day.daily?.graph ?? session.graph,
+                        day.phase == DeliveryPhase.planning
+                            ? day.district.openRoads(
+                                day.daily?.graph ?? session.graph,
+                              )
+                            : day.daily?.graph ?? session.graph,
                       ),
               ),
             ],
@@ -308,6 +312,9 @@ class _DeliveryPageState extends ConsumerState<DeliveryPage>
     final nextArea = District.values.elementAtOrNull(day.district.index + 1);
     final isPlanning = day.phase == DeliveryPhase.planning;
     final isDelivering = day.phase == DeliveryPhase.delivering;
+    final visibleRoads = graph.edges.where(
+      (edge) => day.district.includesRoad(graph, edge),
+    );
     return Padding(
       padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 8.h),
       child: Column(
@@ -368,7 +375,7 @@ class _DeliveryPageState extends ConsumerState<DeliveryPage>
                       skipped: day.tutorialSkipped,
                       onSkip: notifier.skipTutorial,
                     ),
-                  if (isPlanning) const GaragePanel(),
+                  if (isPlanning) GaragePanel(graph: graph, plan: plan),
                   if (isPlanning && GameDiagnostics.available)
                     ValueListenableBuilder<bool>(
                       valueListenable: GameDiagnostics.optedIn,
@@ -405,11 +412,11 @@ class _DeliveryPageState extends ConsumerState<DeliveryPage>
                       ),
                     ),
                   ),
-                  if (graph.edges.any((edge) => edge.isClosed))
+                  if (visibleRoads.any((edge) => edge.isClosed))
                     Text(strings.roadwork),
-                  if (graph.edges.any((edge) => edge.isRough))
+                  if (visibleRoads.any((edge) => edge.isRough))
                     Text(strings.roughRoad),
-                  if (graph.edges.any((edge) => edge.trafficMultiplier > 1))
+                  if (visibleRoads.any((edge) => edge.trafficMultiplier > 1))
                     Text(strings.congestion),
                   SizedBox(height: 12.h),
                   switch (day.phase) {

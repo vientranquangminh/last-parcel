@@ -39,6 +39,28 @@
     "deliveryCapacity": "Tải {load}/{capacity}",
     "deliveryMoveEarlier": "Giao {destination} sớm hơn",
     "deliveryStopName": "{stop}. {destination}",
+    "orderHandlingTime": "Bốc dỡ {minutes} phút",
+    "@orderHandlingTime": {
+        "placeholders": {
+            "minutes": {
+                "type": "int"
+            }
+        }
+    },
+    "garageRouteEstimate": "Tuyến này · {onTime} đơn đúng hạn · Về kho sau {minutes} phút · {profit} xu",
+    "@garageRouteEstimate": {
+        "placeholders": {
+            "onTime": {
+                "type": "int"
+            },
+            "minutes": {
+                "type": "int"
+            },
+            "profit": {
+                "type": "int"
+            }
+        }
+    },
     "deliveryOrderDetails": "{kind} · Tải {size} · Hạn {deadline} phút · {reward} xu",
     "deliveryArrives": "Giao xong phút {minute}",
     "deliveryArrivesLate": "Trễ · giao xong phút {minute}",

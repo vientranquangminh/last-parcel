@@ -5,7 +5,10 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../common/extensions/build_context_ext.dart';
 import '../../../../common/widgets/app_platform_text_button.dart';
 import '../../../../gen/assets.gen.dart';
+import '../../data/model/delivery_plan.dart';
 import '../../data/model/garage.dart';
+import '../../data/model/prototype_day.dart';
+import '../../data/model/road_graph.dart';
 import '../../data/notifier/delivery_day_notifier.dart';
 
 String vehicleName(BuildContext context, FleetVehicle vehicle) {
@@ -30,7 +33,10 @@ Widget vehicleSprite(BuildContext context, FleetVehicle vehicle) {
 }
 
 class GaragePanel extends ConsumerWidget {
-  const GaragePanel({super.key});
+  const GaragePanel({super.key, required this.graph, required this.plan});
+
+  final RoadGraph graph;
+  final DeliveryPlan plan;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -38,6 +44,39 @@ class GaragePanel extends ConsumerWidget {
     final garage = day.garage;
     final notifier = ref.read(deliveryDayProvider.notifier);
     final strings = context.localization;
+    Widget title(String name, DeliveryVehicle alternative) {
+      final preview = day.selected.isEmpty
+          ? null
+          : planDelivery(
+              graph: graph,
+              vehicle: alternative,
+              orders: day.selected,
+              shiftMinutes: prototypeShiftMinutes,
+            );
+      final hasImpact =
+          preview != null &&
+          preview.canDispatch &&
+          (!plan.canDispatch ||
+              plan.profit != preview.profit ||
+              plan.onTimeCount != preview.onTimeCount ||
+              plan.returnMinutes.ceil() != preview.returnMinutes.ceil());
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(name),
+          if (hasImpact)
+            Text(
+              strings.garageRouteEstimate(
+                preview.onTimeCount,
+                preview.returnMinutes.ceil(),
+                preview.profit,
+              ),
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+        ],
+      );
+    }
+
     return ExpansionTile(
       tilePadding: EdgeInsets.zero,
       leading: SizedBox.square(
@@ -60,8 +99,9 @@ class GaragePanel extends ConsumerWidget {
                     child: vehicleSprite(context, target),
                   ),
                   Expanded(
-                    child: Text(
+                    child: title(
                       '${vehicleName(context, target)} · ${strings.vehicleSpecs(spec.capacity, spec.speedKph.toStringAsFixed(1), spec.costPerKm.toStringAsFixed(1))}',
+                      spec,
                     ),
                   ),
                   AppPlatformTextButton(
@@ -90,7 +130,12 @@ class GaragePanel extends ConsumerWidget {
                 };
                 return Row(
                   children: [
-                    Expanded(child: Text('$name · ${garage.level(upgrade)}/3')),
+                    Expanded(
+                      child: title(
+                        '$name · ${garage.level(upgrade)}/3',
+                        garage.upgrade(upgrade).vehicle,
+                      ),
+                    ),
                     AppPlatformTextButton(
                       text: cost == null
                           ? strings.maxLevel

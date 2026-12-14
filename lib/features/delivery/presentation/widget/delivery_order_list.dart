@@ -100,6 +100,11 @@ class DeliveryOrderList extends StatelessWidget {
                   ),
                   style: theme.textTheme.bodySmall,
                 ),
+                if (order.serviceMinutes > 2)
+                  Text(
+                    strings.orderHandlingTime(order.serviceMinutes),
+                    style: theme.textTheme.bodySmall,
+                  ),
                 if (stop != null)
                   Text(
                     stop.isOnTime

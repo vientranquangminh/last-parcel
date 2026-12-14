@@ -61,7 +61,7 @@ void main() {
     controller
       ..settle()
       ..replay();
-    expect(read().coins, 70);
+    expect(read().coins, 90);
     expect(read().garage.level(Upgrade.speed), 1);
   });
 }

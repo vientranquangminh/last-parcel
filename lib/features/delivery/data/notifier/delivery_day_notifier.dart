@@ -139,7 +139,7 @@ class DeliveryDayNotifier extends Notifier<DeliveryDayState> {
   }
 
   DeliveryPlan preview(RoadGraph graph) => planDelivery(
-    graph: graph,
+    graph: state.district.openRoads(graph),
     vehicle: state.garage.vehicle,
     orders: state.selected,
     shiftMinutes: prototypeShiftMinutes,
@@ -147,12 +147,14 @@ class DeliveryDayNotifier extends Notifier<DeliveryDayState> {
 
   bool dispatch(RoadGraph graph) {
     if (state.phase != DeliveryPhase.planning) return false;
-    final plan = preview(graph);
+    final open = state.district.openRoads(graph);
+    final plan = preview(open);
     if (!plan.canDispatch) return false;
     _commit(
       state.update(
         selected: state.selected,
         phase: DeliveryPhase.delivering,
+        daily: DailyOffers(open, state.offers),
         dispatchedPlan: plan,
         coins: state.coins,
       ),
@@ -297,6 +299,7 @@ class DeliveryDayNotifier extends Notifier<DeliveryDayState> {
           day,
           onTime: onTime,
           capacity: state.garage.maxCapacity,
+          referenceVehicle: state.garage.fastestStockVehicle,
         ),
         openingCoins: state.coins,
         coins: state.coins,

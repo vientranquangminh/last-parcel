@@ -14,10 +14,30 @@ class DailyOffers {
 }
 
 const _ranges = {
-  OrderType.standard: (reward: (20, 40), deadline: (90, 160), size: (1, 1)),
-  OrderType.express: (reward: (40, 65), deadline: (30, 75), size: (1, 1)),
-  OrderType.fragile: (reward: (50, 80), deadline: (80, 130), size: (2, 2)),
-  OrderType.oversized: (reward: (75, 130), deadline: (100, 170), size: (3, 5)),
+  OrderType.standard: (
+    reward: (28, 48),
+    slack: (28, 54),
+    size: (1, 1),
+    service: (8, 15),
+  ),
+  OrderType.express: (
+    reward: (34, 52),
+    slack: (5, 16),
+    size: (1, 1),
+    service: (3, 6),
+  ),
+  OrderType.fragile: (
+    reward: (58, 83),
+    slack: (14, 29),
+    size: (2, 2),
+    service: (12, 20),
+  ),
+  OrderType.oversized: (
+    reward: (80, 124),
+    slack: (16, 34),
+    size: (3, 5),
+    service: (24, 38),
+  ),
 };
 
 enum District {
@@ -31,6 +51,24 @@ enum District {
 
   static District current(int day, int onTime) =>
       values.lastWhere((d) => day >= d.firstDay && onTime >= d.goal);
+
+  bool includes(RoadNode node) => values.byName(node.districtId).index <= index;
+
+  bool includesRoad(RoadGraph graph, RoadEdge edge) =>
+      includes(graph.nodes[edge.from]!) && includes(graph.nodes[edge.to]!);
+
+  RoadGraph openRoads(RoadGraph graph) {
+    final changes = <String, RoadEdge>{
+      for (final edge in graph.edges)
+        if (!edge.isClosed && !includesRoad(graph, edge))
+          edge.id: edge.withConditions(isClosed: true),
+    };
+    if (changes.isEmpty) return graph;
+    return RoadGraph(
+      graph.nodes.values,
+      graph.edges.map((edge) => changes[edge.id] ?? edge),
+    );
+  }
 }
 
 DailyOffers generateDay(
@@ -41,23 +79,25 @@ DailyOffers generateDay(
   int capacity = 2,
   int onTime = 0,
   int attempts = 8,
+  DeliveryVehicle referenceVehicle = prototypeBicycle,
 }) {
   if (day < 1) throw ArgumentError.value(day);
-  if (day == 1) return DailyOffers(base, prototypeOffers);
-  final random = Random(day * 65537 + contentVersion + seed * 1000003);
   final district = District.current(day, onTime);
+  final open = district.openRoads(base);
+  if (day == 1) return DailyOffers(open, prototypeOffers);
+  final random = Random(day * 65537 + contentVersion + seed * 1000003);
   final targets = base.nodes.values
       .where(
         (node) =>
             node.kind == RoadNodeKind.delivery &&
             node.id != vipDestination &&
-            District.values.byName(node.districtId).index <= district.index,
+            district.includes(node),
       )
       .toList();
   int pick((int, int) range) =>
       range.$1 + random.nextInt(range.$2 - range.$1 + 1);
   for (var attempt = 0; attempt < attempts; attempt++) {
-    final graph = day < 4 ? base : _traffic(base, random);
+    final graph = day < 4 ? open : _traffic(open, random);
     final connected = District.values
         .take(district.index + 1)
         .every(
@@ -73,8 +113,9 @@ DailyOffers generateDay(
       OrderType.standard,
       OrderType.express,
       OrderType.fragile,
-      if (capacity >= 3) OrderType.oversized else OrderType.standard,
-      if (day >= 6) OrderType.express,
+      if (capacity >= 3) OrderType.oversized else OrderType.express,
+      if (day >= 6)
+        if (capacity >= 3) OrderType.express else OrderType.standard,
       if (day >= 10) OrderType.standard,
       if (day >= 16) OrderType.fragile,
       if (day >= 24) OrderType.standard,
@@ -83,6 +124,24 @@ DailyOffers generateDay(
     for (final node in targets.take(types.length)) {
       final type = types[orders.length];
       final range = _ranges[type]!;
+      final service = pick(range.service);
+      // Standard jobs keep an affordable route available to the stock bike.
+      // Other jobs are timed against a stock vehicle the player already owns.
+      final vehicle = type == OrderType.standard
+          ? prototypeBicycle
+          : referenceVehicle;
+      final trip = graph.shortestPath(
+        graph.depot.id,
+        node.id,
+        vehicleSpeedKph: vehicle.speedKph,
+        vehicleTag: vehicle.tag,
+        avoidRough: type == OrderType.fragile,
+      );
+      if (trip == null) break;
+      final arrival = trip.fold<double>(
+        service.toDouble(),
+        (minutes, edge) => minutes + edge.minutesAt(vehicle.speedKph),
+      );
       orders.add(
         DeliveryOrder(
           id: '$contentVersion-$day-${node.id}',
@@ -90,10 +149,12 @@ DailyOffers generateDay(
           type: type,
           size: min(capacity, pick(range.size)),
           reward: pick(range.reward),
-          deadlineMinutes: pick(range.deadline),
+          deadlineMinutes: arrival.ceil() + pick(range.slack),
+          serviceMinutes: service,
         ),
       );
     }
+    if (day.isEven) _pairRushJobs(graph, orders, referenceVehicle);
     if (orders.length >= 4 &&
         orders.every(
           (order) =>
@@ -121,13 +182,13 @@ DailyOffers generateDay(
       reward: 30,
       deadlineMinutes: 160,
     );
-    if (_profitable(base, order)) safe.add(order);
+    if (_profitable(open, order)) safe.add(order);
     if (safe.length == 4) break;
   }
   if (safe.isEmpty) {
     throw const FormatException('No feasible delivery from the depot.');
   }
-  return DailyOffers(base, safe);
+  return DailyOffers(open, safe);
 }
 
 bool _profitable(RoadGraph graph, DeliveryOrder order) {
@@ -137,14 +198,64 @@ bool _profitable(RoadGraph graph, DeliveryOrder order) {
     orders: [order],
     shiftMinutes: prototypeShiftMinutes,
   );
-  return plan.canDispatch && plan.profit > 0;
+  return plan.canDispatch && plan.onTimeCount == 1 && plan.profit > 0;
+}
+
+void _pairRushJobs(
+  RoadGraph graph,
+  List<DeliveryOrder> orders,
+  DeliveryVehicle vehicle,
+) {
+  final rush = orders
+      .where((order) => order.type == OrderType.express)
+      .toList();
+  if (rush.length != 2 || vehicle.capacity < 2) return;
+  DeliveryPlan tryOrder(DeliveryOrder first, DeliveryOrder second) =>
+      planDelivery(
+        graph: graph,
+        vehicle: vehicle,
+        orders: [first, second],
+        shiftMinutes: prototypeShiftMinutes,
+      );
+  final forward = tryOrder(rush[0], rush[1]);
+  final backward = tryOrder(rush[1], rush[0]);
+  if (!forward.canDispatch || !backward.canDispatch) return;
+  final faster =
+      forward.stops.last.completionMinutes <
+          backward.stops.last.completionMinutes
+      ? forward
+      : backward;
+  final slower = identical(faster, forward) ? backward : forward;
+  final farDeadline = faster.stops.last.completionMinutes.ceil() + 2;
+  final nearDeadline = farDeadline + 2;
+  if (slower.stops.last.completionMinutes <= nearDeadline) return;
+
+  // A nearby fast drop fits on the way to the earlier deadline. Reversing
+  // the stops leaves a long return leg and misses the nearby contract.
+  for (final (stop, deadline) in [
+    (faster.stops.first, nearDeadline),
+    (faster.stops.last, farDeadline),
+  ]) {
+    final order = stop.order;
+    orders[orders.indexOf(order)] = DeliveryOrder(
+      id: order.id,
+      destinationNodeId: order.destinationNodeId,
+      type: order.type,
+      size: order.size,
+      reward: order.reward,
+      deadlineMinutes: deadline,
+      serviceMinutes: order.serviceMinutes,
+    );
+  }
 }
 
 enum _Event { congestion, roadwork, rough }
 
 RoadGraph _traffic(RoadGraph graph, Random random) {
   final roads =
-      graph.edges.where((edge) => edge.from.compareTo(edge.to) < 0).toList()
+      graph.edges
+          .where((edge) => !edge.isClosed && edge.from.compareTo(edge.to) < 0)
+          .toList()
         ..shuffle(random);
   final events = _Event.values.toList()..shuffle(random);
   final changed = <String, RoadEdge>{};
@@ -158,13 +269,7 @@ RoadGraph _traffic(RoadGraph graph, Random random) {
       (edge) =>
           edge.id == road.id || (edge.from == road.to && edge.to == road.from),
     )) {
-      changed[edge.id] = RoadEdge(
-        id: edge.id,
-        from: edge.from,
-        to: edge.to,
-        distanceMeters: edge.distanceMeters,
-        baseSpeedKph: edge.baseSpeedKph,
-        allowedVehicleTags: edge.allowedVehicleTags,
+      changed[edge.id] = edge.withConditions(
         isClosed: edge.isClosed || event == _Event.roadwork,
         isRough: edge.isRough || event == _Event.rough,
         trafficMultiplier: edge.trafficMultiplier * slowdown,

@@ -102,6 +102,7 @@ void main(List<String> args) {
           seed: seed,
           onTime: punctual,
           capacity: garage.maxCapacity,
+          referenceVehicle: garage.fastestStockVehicle,
         );
         var plan = choose(daily, garage.vehicle, strategy, random);
         if (!plan.canDispatch || plan.profit <= 0) {

@@ -48,6 +48,22 @@ class RoadEdge extends Equatable {
       60 *
       trafficMultiplier;
 
+  RoadEdge withConditions({
+    bool? isClosed,
+    bool? isRough,
+    double? trafficMultiplier,
+  }) => RoadEdge(
+    id: id,
+    from: from,
+    to: to,
+    distanceMeters: distanceMeters,
+    baseSpeedKph: baseSpeedKph,
+    allowedVehicleTags: allowedVehicleTags,
+    isClosed: isClosed ?? this.isClosed,
+    isRough: isRough ?? this.isRough,
+    trafficMultiplier: trafficMultiplier ?? this.trafficMultiplier,
+  );
+
   @override
   List<Object> get props => [
     id,

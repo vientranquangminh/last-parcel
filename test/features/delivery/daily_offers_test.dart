@@ -21,6 +21,8 @@ void main() {
       final b = generateDay(graph, day, onTime: day * 2, capacity: 5);
       expect(a.orders, b.orders);
       expect(a.graph.edges, b.graph.edges);
+      final district = District.current(day, day * 2);
+      final open = district.openRoads(graph);
       expect(
         a.orders.map((o) => o.destinationNodeId).toSet().length,
         a.orders.length,
@@ -34,13 +36,21 @@ void main() {
             orders: [order],
             shiftMinutes: 180,
           );
-          return plan.canDispatch && plan.profit > 0;
+          return plan.canDispatch && plan.onTimeCount == 1 && plan.profit > 0;
         }),
         isTrue,
       );
-      if (day < 4) expect(a.graph.edges, graph.edges);
+      if (day < 4) expect(a.graph.edges, open.edges);
+      expect(
+        a.graph.edges.every(
+          (edge) => edge.isClosed || district.includesRoad(a.graph, edge),
+        ),
+        isTrue,
+      );
       types.addAll(a.orders.map((order) => order.type));
-      closed |= a.graph.edges.any((edge) => edge.isClosed);
+      closed |= a.graph.edges.any(
+        (edge) => edge.isClosed && district.includesRoad(a.graph, edge),
+      );
       rough |= a.graph.edges.any((edge) => edge.isRough);
       slow |= a.graph.edges.any((edge) => edge.trafficMultiplier > 1);
     }
@@ -59,6 +69,56 @@ void main() {
   test('retry limit falls back to feasible standard orders', () {
     final fallback = generateDay(graph, 7, attempts: 0);
     expect(fallback.orders.length, 4);
-    expect(fallback.graph, graph);
+    expect(fallback.graph.edges, District.residential.openRoads(graph).edges);
+  });
+
+  test('rush jobs can arrive on time in the opposite deadline order', () {
+    var found = false;
+    for (var seed = 0; seed < 20; seed++) {
+      final daily = generateDay(graph, 2, seed: seed);
+      final rush =
+          daily.orders.where((order) => order.type == OrderType.express).toList()
+            ..sort((a, b) => a.deadlineMinutes.compareTo(b.deadlineMinutes));
+      if (rush.length != 2) continue;
+      DeliveryPlan plan(Iterable<DeliveryOrder> orders) => planDelivery(
+        graph: daily.graph,
+        vehicle: prototypeBicycle,
+        orders: orders.toList(),
+        shiftMinutes: prototypeShiftMinutes,
+      );
+      final deadlineFirst = plan(rush);
+      final reverse = plan(rush.reversed);
+      if (deadlineFirst.canDispatch &&
+          reverse.canDispatch &&
+          reverse.onTimeCount == 2 &&
+          reverse.profit > deadlineFirst.profit) {
+        found = true;
+        break;
+      }
+    }
+    expect(found, isTrue);
+  });
+
+  test('the planner uses unlocked roads and newly opened districts connect', () {
+    final residential = generateDay(graph, 1);
+    expect(
+      residential.graph.shortestPath(
+        'depot',
+        'west',
+        vehicleSpeedKph: 15,
+        vehicleTag: 'bicycle',
+      ),
+      isNull,
+    );
+    final commercial = generateDay(graph, 6, onTime: 8, attempts: 0);
+    expect(
+      commercial.graph.shortestPath(
+        'depot',
+        'west',
+        vehicleSpeedKph: 15,
+        vehicleTag: 'bicycle',
+      ),
+      isNotNull,
+    );
   });
 }

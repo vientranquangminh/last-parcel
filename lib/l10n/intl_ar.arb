@@ -39,6 +39,28 @@
     "deliveryCapacity": "الحمولة {load}/{capacity}",
     "deliveryMoveEarlier": "تقديم {destination}",
     "deliveryStopName": "{stop}. {destination}",
+    "orderHandlingTime": "المناولة {minutes} دقيقة",
+    "@orderHandlingTime": {
+        "placeholders": {
+            "minutes": {
+                "type": "int"
+            }
+        }
+    },
+    "garageRouteEstimate": "هذا المسار · {onTime} في الموعد · العودة خلال {minutes} دقيقة · {profit} عملة",
+    "@garageRouteEstimate": {
+        "placeholders": {
+            "onTime": {
+                "type": "int"
+            },
+            "minutes": {
+                "type": "int"
+            },
+            "profit": {
+                "type": "int"
+            }
+        }
+    },
     "deliveryOrderDetails": "{kind} · الحجم {size} · الموعد {deadline} د · {reward} عملة",
     "deliveryArrives": "التسليم في الدقيقة {minute}",
     "deliveryArrivesLate": "متأخر · التسليم في الدقيقة {minute}",

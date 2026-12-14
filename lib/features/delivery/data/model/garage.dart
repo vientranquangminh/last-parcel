@@ -43,7 +43,12 @@ class Garage extends Equatable {
         (upgrade == Upgrade.efficiency && active.spec.costPerKm == 0)) {
       return null;
     }
-    return [80, 160, 320][level(upgrade)];
+    final prices = switch (upgrade) {
+      Upgrade.capacity => const [170, 310, 490],
+      Upgrade.speed => const [60, 110, 185],
+      Upgrade.efficiency => const [45, 80, 135],
+    };
+    return prices[level(upgrade)];
   }
 
   DeliveryVehicle get vehicle {
@@ -59,6 +64,10 @@ class Garage extends Equatable {
   int get maxCapacity => owned
       .map((v) => v.spec.capacity + (levels[(v, Upgrade.capacity)] ?? 0))
       .reduce((a, b) => a > b ? a : b);
+
+  DeliveryVehicle get fastestStockVehicle => owned
+      .map((vehicle) => vehicle.spec)
+      .reduce((a, b) => a.speedKph >= b.speedKph ? a : b);
 
   Garage select(FleetVehicle target) =>
       Garage._(target, {...owned, target}, levels);

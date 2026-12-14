@@ -44,6 +44,23 @@ func _run() -> void:
 	_expect(map_view.vehicle.position.is_equal_approx(map_view._point("center")),
 		"The vehicle stays at the address during service time.")
 
+	var initial_bounds: Array = map_view.bounds.duplicate()
+	var initial_route_count: int = map_view.route.get_child_count()
+	snapshot.segments.append({"from": "center", "to": "square", "start": 20.0, "end": 28.0})
+	map_view.set_scene(snapshot)
+	await process_frame
+	_expect(map_view.land.get_child_count() == initial_meshes and map_view.bounds == initial_bounds,
+		"A selection cannot expand the planning map into an unopened district.")
+	_expect(map_view.route.get_child_count() == initial_route_count,
+		"A stale segment through a locked district is not drawn in planning.")
+
+	snapshot.interactive = false
+	map_view.set_scene(snapshot)
+	await process_frame
+	_expect(map_view.land.get_child_count() > initial_meshes and map_view.bounds != initial_bounds,
+		"A legacy dispatched route gets terrain under its saved roads.")
+
+	snapshot.interactive = true
 	snapshot.district = 1
 	snapshot.orders.append({"id": "delivery-2", "at": "square", "label": "Market", "number": 2, "late": true})
 	map_view.set_scene(snapshot)

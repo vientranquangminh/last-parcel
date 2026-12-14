@@ -34,6 +34,7 @@ var vehicle: Node3D
 var state: Dictionary = {}
 var layout_key := ""
 var vehicle_key := ""
+var visible_district := 0
 var progress: Variant
 var bridge: JavaScriptObject
 var callbacks: Array[JavaScriptObject] = []
@@ -68,16 +69,18 @@ func _receive_progress(args: Array) -> void:
 
 func set_scene(snapshot: Dictionary) -> void:
 	state = snapshot
-	var stops_along_route := {}
-	for segment: Dictionary in state.segments:
-		stops_along_route[segment.from] = true
-		stops_along_route[segment.to] = true
+	visible_district = int(state.district)
+	# Earlier builds allowed transit through locked districts. Show their
+	# terrain for a saved trip without moving the planning map as stops change.
+	if not state.interactive:
+		for segment: Dictionary in state.segments:
+			visible_district = maxi(visible_district, int(state.nodes[segment.from].district))
+			visible_district = maxi(visible_district, int(state.nodes[segment.to].district))
 	var roads: Array[Dictionary] = []
 	for road: Dictionary in state.roads:
-		if (_is_open(road.from) and _is_open(road.to)) \
-				or (stops_along_route.has(road.from) and stops_along_route.has(road.to)):
+		if _is_visible(road.from) and _is_visible(road.to):
 			roads.append(road)
-	var key := JSON.stringify([state.district, state.nodes, roads, state.depotSkin])
+	var key := JSON.stringify([visible_district, state.nodes, roads, state.depotSkin])
 	if key != layout_key:
 		layout_key = key
 		_build_land(roads)
@@ -103,8 +106,8 @@ func _process(delta: float) -> void:
 		control.position = camera.unproject_position(marker.at) - control.size / 2.0
 
 
-func _is_open(id: String) -> bool:
-	return int(state.nodes[id].district) <= int(state.district)
+func _is_visible(id: String) -> bool:
+	return int(state.nodes[id].district) <= visible_district
 
 
 func _point(id: String) -> Vector3:
@@ -117,7 +120,7 @@ func _point(id: String) -> Vector3:
 func _build_land(roads: Array[Dictionary]) -> void:
 	_clear(land)
 	bounds.clear()
-	for index in int(state.district) + 1:
+	for index in visible_district + 1:
 		var island: Dictionary = ISLANDS[index]
 		var center: Vector3 = island.center
 		var size: Vector2 = island.size
@@ -128,7 +131,7 @@ func _build_land(roads: Array[Dictionary]) -> void:
 			var at := Vector3(place.x, 0.04, place.y)
 			art.box(land, at - Vector3.UP * 0.065, Vector3(3.0, 0.12, 2.85), island.grass.lightened(0.18))
 			art.lot(land, at, index, Vector2i(lot_index % 2, floori(lot_index / 2.0) % 2))
-	var next_zone := int(state.district) + 1
+	var next_zone := visible_district + 1
 	if next_zone < ISLANDS.size():
 		var next: Dictionary = ISLANDS[next_zone]
 		var at: Vector3 = next.center
@@ -167,6 +170,8 @@ func _build_route() -> void:
 	for segment: Dictionary in state.segments:
 		var from: String = segment.from
 		var to: String = segment.to
+		if not _is_visible(from) or not _is_visible(to):
+			continue
 		var key := [from, to] if from < to else [to, from]
 		if drawn.has(key):
 			continue
