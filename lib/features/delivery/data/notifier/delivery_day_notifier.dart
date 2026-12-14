@@ -353,6 +353,7 @@ class DeliveryDayNotifier extends Notifier<DeliveryDayState> {
               [...state.offers, vipOffer(state.day, graph)!],
               pair: state.daily?.pair,
               day: state.day,
+              event: state.daily?.event,
             ),
           ),
         );

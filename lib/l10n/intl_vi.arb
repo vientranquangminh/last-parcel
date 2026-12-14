@@ -201,5 +201,8 @@
     "coachShowBest": "Xem tuyến tốt nhất",
     "coachBestRoute": "Tốt nhất: {stops} · {coins} xu",
     "coachStarsRoute": "Nhiều tem nhất: {stops} · {stars}/3",
-    "coachEarned": "+{coins} xu"
+    "coachEarned": "+{coins} xu",
+    "eventRain": "Mưa · mọi con đường chậm hơn, hàng dễ vỡ trả thêm 40%",
+    "eventRushHour": "Giờ cao điểm · đường chính kẹt xe, thêm một đơn hỏa tốc và hỏa tốc trả thêm 50%",
+    "eventMarketDay": "Phiên chợ · thêm một đơn và thưởng cặp đơn gấp đôi"
 }

@@ -201,5 +201,8 @@
     "coachShowBest": "عرض أفضل مسار",
     "coachBestRoute": "الأفضل: {stops} · {coins} عملة",
     "coachStarsRoute": "أكثر الأختام: {stops} · {stars}/3",
-    "coachEarned": "+{coins} عملة"
+    "coachEarned": "+{coins} عملة",
+    "eventRain": "مطر · كل الطرق أبطأ والطرود القابلة للكسر تدفع 40% أكثر",
+    "eventRushHour": "ساعة الذروة · الطرق الرئيسية مزدحمة، طلب سريع إضافي والسريع يدفع 50% أكثر",
+    "eventMarketDay": "يوم السوق · طلب إضافي ومكافأة الزوج مضاعفة"
 }

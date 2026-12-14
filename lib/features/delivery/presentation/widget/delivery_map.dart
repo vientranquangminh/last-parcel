@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../common/extensions/build_context_ext.dart';
 import '../../../../common/widgets/app_tap_target.dart';
 import '../../../../gen/assets.gen.dart';
+import '../../data/model/daily_offers.dart';
 import '../../data/model/delivery_plan.dart';
 import '../../data/model/road_graph.dart';
 import '../../data/model/garage.dart';
@@ -21,7 +22,10 @@ class DeliveryMap extends StatelessWidget {
     required this.onToggle,
     this.journeyProgress,
     this.cosmetics = const {},
+    this.event,
   });
+
+  final DayEvent? event;
 
   final Set<Cosmetic> cosmetics;
   final RoadGraph graph;
@@ -74,7 +78,9 @@ class DeliveryMap extends StatelessWidget {
             ),
             for (final edge in graph.edges)
               if (edge.from.compareTo(edge.to) < 0 &&
-                  (edge.isClosed || edge.isRough || edge.trafficMultiplier > 1))
+                  (edge.isClosed ||
+                      edge.isRough ||
+                      DayEvent.isJammed(edge, event)))
                 _at(
                   Offset.lerp(
                     _point(graph.nodes[edge.from]!, size),

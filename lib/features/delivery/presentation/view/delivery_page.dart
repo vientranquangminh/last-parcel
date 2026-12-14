@@ -310,7 +310,7 @@ class _DeliveryPageState extends ConsumerState<DeliveryPage>
     final roadAlerts = [
       if (graph.edges.any((edge) => edge.isClosed)) strings.roadwork,
       if (graph.edges.any((edge) => edge.isRough)) strings.roughRoad,
-      if (graph.edges.any((edge) => edge.trafficMultiplier > 1))
+      if (graph.edges.any((edge) => DayEvent.isJammed(edge, day.daily?.event)))
         strings.congestion,
     ];
     final map = AnimatedBuilder(
@@ -324,6 +324,7 @@ class _DeliveryPageState extends ConsumerState<DeliveryPage>
           cosmetics: cosmetics,
           available: day.offers,
           graph: graph,
+          event: day.daily?.event,
           orders: day.selected,
           plan: plan,
           onToggle: isPlanning ? notifier.toggle : null,
@@ -467,6 +468,37 @@ class _DeliveryPageState extends ConsumerState<DeliveryPage>
           Padding(
             padding: EdgeInsets.fromLTRB(9.w, 2.h, 9.w, 1.h),
             child: ShiftStampBoard(day: day, challenge: challenge!, plan: plan),
+          ),
+        if (day.daily?.event case final event? when !isDelivering)
+          Padding(
+            padding: EdgeInsets.fromLTRB(12.w, 2.h, 12.w, 1.h),
+            child: Row(
+              children: [
+                Icon(
+                  switch (event) {
+                    DayEvent.rain => Icons.water_drop_rounded,
+                    DayEvent.rushHour => Icons.traffic_rounded,
+                    DayEvent.marketDay => Icons.storefront_rounded,
+                  },
+                  size: 16.r,
+                  color: colors.primary,
+                ),
+                SizedBox(width: 4.w),
+                Expanded(
+                  child: Text(
+                    switch (event) {
+                      DayEvent.rain => strings.eventRain,
+                      DayEvent.rushHour => strings.eventRushHour,
+                      DayEvent.marketDay => strings.eventMarketDay,
+                    },
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: colors.onSurface,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
         if (roadAlerts.isNotEmpty)
           Padding(

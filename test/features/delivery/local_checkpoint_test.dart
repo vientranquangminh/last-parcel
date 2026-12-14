@@ -82,7 +82,7 @@ void main() {
     final recovered = store.load(base);
     expect(store.recovered, isTrue);
     store.save(recovered);
-    primary.writeAsStringSync('{"schemaVersion":7}');
+    primary.writeAsStringSync('{"schemaVersion":8}');
     expect(() => store.load(base), throwsA(isA<UnsupportedCheckpoint>()));
   });
   test('unrecoverable data never becomes a blank profile', () {

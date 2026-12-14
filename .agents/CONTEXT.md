@@ -67,6 +67,8 @@ A dispatch rule (`data/model/dispatch_rule.dart`, set in the garage's `DispatchR
 
 The shift result (`presentation/widget/shift_result.dart`) pops in the attempt's stamps, counts up the shift profit and compares the route with `benchmarkRoutes` (`data/model/route_coach.dart`), which searches every route of up to four stops for the most profit and the most stamps. `DeliveryDayNotifier.benchmark` caches it per shift. "Show best route" reveals both routes.
 
+From day 4, `DayEvent.forDay` can make a day Rain (every road slower, fragile pays more), Rush hour (main roads jam, an extra express order that pays more) or Market day (an extra order, double pair bonus). `generateDay` applies the event to the day's roads but sets deadlines from the roads before the event. `DayEvent.isJammed` keeps the event's city-wide slowdown out of the local congestion alerts. Checkpoint schema 7 stores the event; the Godot map darkens and rains on rainy days.
+
 `ShiftChallenge` derives clearance, cargo and sprint goals from the saved day's roads and offers. The notifier banks stamps across attempts and checks clearance before advancing. Checkpoint schema 4 preserves the stamp record and whether the current shift uses the new clearance rules.
 
 ## Key Patterns

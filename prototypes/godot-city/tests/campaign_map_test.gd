@@ -95,6 +95,13 @@ func _run() -> void:
 	map_view.set_scene(snapshot)
 	await process_frame
 	_expect(not is_instance_valid(map_view.helper_vehicle), "Removing the rule removes the auto vehicle.")
+	snapshot.event = "rain"
+	map_view.set_scene(snapshot)
+	_expect(is_instance_valid(map_view.rain), "Rainy days show rain.")
+	_expect(map_view.environment.background_color != map_view.WATER, "Rainy days darken the scene.")
+	snapshot.event = ""
+	map_view.set_scene(snapshot)
+	_expect(map_view.rain == null, "Clear days stop the rain.")
 	var plain := _descendants(map_view.land)
 	snapshot.roads[0].project = true
 	map_view.set_scene(snapshot)
