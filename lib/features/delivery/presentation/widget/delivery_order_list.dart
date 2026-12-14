@@ -337,28 +337,32 @@ class DeliveryOrderList extends StatelessWidget {
                                   fontWeight: FontWeight.w800,
                                 ),
                               ),
-                              Row(
-                                mainAxisAlignment:
-                                    MainAxisAlignment.spaceBetween,
-                                children: [
-                                  _stat(
-                                    context,
-                                    Icons.inventory_2_outlined,
-                                    '\${order.size}',
-                                  ),
-                                  _stat(
-                                    context,
-                                    Icons.timer_outlined,
-                                    strings.deliveryParcelMinutes(
-                                      order.deadlineMinutes,
+                              FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    _stat(
+                                      context,
+                                      Icons.inventory_2_outlined,
+                                      order.size.toString(),
                                     ),
-                                  ),
-                                  _stat(
-                                    context,
-                                    Icons.toll,
-                                    '\${order.reward}',
-                                  ),
-                                ],
+                                    SizedBox(width: 7.r),
+                                    _stat(
+                                      context,
+                                      Icons.timer_outlined,
+                                      strings.deliveryParcelMinutes(
+                                        order.deadlineMinutes,
+                                      ),
+                                    ),
+                                    SizedBox(width: 7.r),
+                                    _stat(
+                                      context,
+                                      Icons.toll,
+                                      order.reward.toString(),
+                                    ),
+                                  ],
+                                ),
                               ),
                               if (arrival != null)
                                 Text(
@@ -398,21 +402,12 @@ class DeliveryOrderList extends StatelessWidget {
     );
   }
 
-  Widget _stat(BuildContext context, IconData icon, String value) => Flexible(
-    child: Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(icon, size: 11.r),
-        SizedBox(width: 2.r),
-        Flexible(
-          child: Text(
-            value,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: Theme.of(context).textTheme.labelSmall,
-          ),
-        ),
-      ],
-    ),
+  Widget _stat(BuildContext context, IconData icon, String value) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Icon(icon, size: 11.r),
+      SizedBox(width: 2.r),
+      Text(value, style: Theme.of(context).textTheme.labelSmall),
+    ],
   );
 }

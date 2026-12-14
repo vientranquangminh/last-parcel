@@ -38,6 +38,13 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Last Parcel'), findsOneWidget);
       expect(find.text('Pick orders to plan your route.'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('market')),
+          matching: find.text('30'),
+        ),
+        findsOneWidget,
+      );
 
       Future<void> tapKey(String key) async {
         final control = find.byKey(ValueKey(key));
