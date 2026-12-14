@@ -8,7 +8,7 @@ const NAME_REACH := 2.4
 const NAME_SECONDS := 2.5
 const CAMERA_OFFSET := Vector3(20.5, 42.0, 31.0)
 const PORTRAIT_OFFSET := Vector3(41.0, 44.0, 19.0)
-const TRIAL_OFFSET := Vector3(0.0, 34.0, 16.0)
+const TRIAL_OFFSET := Vector3(0.0, 25.0, 28.0)
 const WATER := Color("#b4dcd1")
 const HELPER := Color("#5fc7c0")
 const GREENWAY_RAMP := 0.29
@@ -375,6 +375,7 @@ func _build_land(roads: Array[Dictionary], transit_zones: Dictionary) -> void:
 	landmark_spots.clear()
 	var places := _place_landmarks()
 	var market_day: bool = state.get("event", "") == "marketDay"
+	var trial: bool = state.get("trial", false)
 	for index in mini(int(state.district) + 1, islands.size()):
 		var island: Dictionary = islands[index]
 		var center: Vector3 = island.center
@@ -383,7 +384,9 @@ func _build_land(roads: Array[Dictionary], transit_zones: Dictionary) -> void:
 		if index == focus:
 			grass = grass.lightened(0.12)
 		art.island_base(land, center, size, grass)
-		_bound_island(center, size, 2.2)
+		if trial:
+			art.trial_shore(land, center, size, grass)
+		_bound_island(center, size, 2.5 if trial else 2.2)
 		for lot_index in island.lots.size():
 			var place: Vector2 = island.lots[lot_index]
 			var at := Vector3(place.x, 0.04, place.y)
@@ -435,6 +438,8 @@ func _build_land(roads: Array[Dictionary], transit_zones: Dictionary) -> void:
 					1.0 - _bank_exit(b, a, to_district))
 			art.street(land, a, b, bridge_road, wet_span, road.closed,
 				str(road.get("surface", "")))
+			if trial and road.get("surface", "") == "rough":
+				art.rough_street(land, a, b)
 		if road.closed:
 			var barrier := art.box(land, (a + b) / 2.0 + Vector3.UP * 0.17,
 				Vector3(1.52, 0.35, 0.18), Color("#e3796a"))
@@ -535,6 +540,7 @@ func _helper_segments() -> Array:
 func _build_route() -> void:
 	_clear(route)
 	_draw_dashes(state.get("trail", state.segments), ART.GOLD, 0.0)
+	_draw_dashes(state.get("alternateTrail", []), Color("#97e5c4"), 0.12)
 	_draw_dashes(_helper_segments(), HELPER, 0.12)
 
 
@@ -563,33 +569,43 @@ func _draw_dashes(segments: Array, color: Color, shift: float) -> void:
 func _build_markers(roads: Array[Dictionary]) -> void:
 	_clear(marker_layer)
 	markers.clear()
-	_marker(state.depotLabel.left(1), state.depotLabel, _point(state.depot) + Vector3.UP * 1.10,
-		STYLE.NAVY, STYLE.CREAM)
+	var trial: bool = state.get("trial", false)
+	var depot_text := str(state.depotLabel) if trial else str(state.depotLabel).left(1)
+	_marker(depot_text, state.depotLabel, _point(state.depot) + Vector3.UP * 1.25,
+		STYLE.NAVY, STYLE.CREAM, trial)
 	for road in roads:
 		if road.label != "":
 			var midpoint := (_point(road.from) + _point(road.to)) * 0.5
 			_marker("!", road.label, midpoint + Vector3.UP * 0.68, STYLE.GOLD, STYLE.INK)
 	for order: Dictionary in state.orders:
-		if order.get("done", false):
+		var done: bool = order.get("done", false)
+		if done and not trial:
 			continue
 		var number := int(order.number)
 		var auto := int(order.get("auto", 0))
 		var fill := Color("#f0a799") if order.late else (STYLE.GOLD if number > 0 else (HELPER if auto > 0 else STYLE.CREAM))
 		var text := str(order.get("badge", str(number) if number > 0 else ("A%d" % auto if auto > 0 else "+")))
+		if trial:
+			if done:
+				fill = Color("#a9d7bd") if order.get("onTime", false) else Color("#edb09d")
+			text = "%s · %s" % [text, str(order.label)]
 		var marker := _marker(text, order.label,
-			_point(order.at) + Vector3.UP * 1.28, fill, STYLE.INK)
-		marker.mouse_filter = Control.MOUSE_FILTER_STOP if state.interactive else Control.MOUSE_FILTER_IGNORE
+			_point(order.at) + Vector3.UP * 1.28, fill, STYLE.INK, trial)
+		var enabled: bool = state.interactive and order.get("enabled", true)
+		marker.mouse_filter = Control.MOUSE_FILTER_STOP if enabled else Control.MOUSE_FILTER_IGNORE
 		marker.pressed.connect(func():
-			if state.interactive and bridge != null and not gesture_moved:
+			if enabled and bridge != null and not gesture_moved:
 				bridge.toggle(order.id)
 		)
 
 
-func _marker(text: String, label: String, at: Vector3, fill: Color, ink: Color) -> Button:
+func _marker(text: String, label: String, at: Vector3, fill: Color, ink: Color, named := false) -> Button:
 	var marker := ui.button(text, fill, fill.darkened(0.28), ink, 11)
 	marker.accessibility_name = label
 	marker.tooltip_text = label
-	marker.custom_minimum_size = Vector2(34, 34)
+	marker.custom_minimum_size = Vector2(34, 27) if named else Vector2(34, 34)
+	if named:
+		marker.add_theme_font_size_override("font_size", 12)
 	marker.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	marker_layer.add_child(marker)
 	markers.append({"control": marker, "at": at})
@@ -650,7 +666,8 @@ func _fit_camera() -> void:
 		var at: Vector3 = marker.at
 		var control: Control = marker.control
 		var offset := Vector2(right.dot(at), up.dot(at)) - center
-		var room := (extent - control.size - Vector2(8, 8)).max(Vector2.ONE)
+		var size_hint := control.size.max(control.get_combined_minimum_size())
+		var room := (extent - size_hint - Vector2(8, 8)).max(Vector2.ONE)
 		size = maxf(size, 2.0 * absf(offset.x) * extent.y / room.x)
 		size = maxf(size, 2.0 * absf(offset.y) * extent.y / room.y)
 	fit_span = span
@@ -681,13 +698,19 @@ func _light_scene() -> void:
 
 
 func _set_weather(event: String, day: int) -> void:
-	var key := "%s_%d" % [event, day % 3]
+	var trial: bool = state.get("trial", false)
+	var key := "%s_%d_%s" % [event, day % 3, trial]
 	if atmosphere == key:
 		return
 	atmosphere = key
 	var wet := event == "rain"
 	var late := day > 0 and day % 3 == 2
-	if wet:
+	if trial:
+		environment.background_color = Color("#91cbbf")
+		environment.ambient_light_energy = 0.33
+		sun.light_color = Color("#fff0d4")
+		sun.light_energy = 0.96
+	elif wet:
 		environment.background_color = WATER.darkened(0.28)
 		environment.ambient_light_energy = 0.34
 		sun.light_color = Color("#d9ecff")

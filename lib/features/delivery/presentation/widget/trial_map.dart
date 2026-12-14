@@ -11,12 +11,12 @@ import 'godot_city_view.dart';
 String trialPlaceName(BuildContext context, TrialPlace place) {
   final strings = context.localization;
   return switch (place) {
-    TrialPlace.bakery => strings.deliveryBakery,
-    TrialPlace.market => strings.deliveryMarket,
-    TrialPlace.florist => strings.deliveryFlowerShop,
+    TrialPlace.bakery => strings.trialPlaceBakery,
+    TrialPlace.market => strings.trialPlaceMarket,
+    TrialPlace.florist => strings.trialPlaceFlorist,
     TrialPlace.clinic => strings.placeClinic,
     TrialPlace.factory => strings.factoryStop,
-    TrialPlace.pier => strings.placeFerryPier,
+    TrialPlace.pier => strings.trialPlacePier,
   };
 }
 
@@ -88,7 +88,7 @@ class TrialMap extends StatelessWidget {
             {
               'center': [island.x, island.y],
               'size': [island.width, island.height],
-              'theme': index == 0 ? level.number - 1 : 1,
+              'theme': index == 0 ? (level.number - 1) % 3 : 1,
               'grass': index == 0 ? (level.number - 1) % 4 : 1,
               'lots': [
                 for (final (x, y) in island.lots) [x, y],
@@ -102,7 +102,7 @@ class TrialMap extends StatelessWidget {
             'from': edge.from,
             'to': edge.to,
             'label': gate?.matches(edge) == true
-                ? strings.trialBridge
+                ? (level.gateIsBridge ? strings.trialBridge : strings.roadwork)
                 : edge.isRough
                 ? strings.roughRoad
                 : '',
@@ -111,18 +111,18 @@ class TrialMap extends StatelessWidget {
           },
       ],
       'orders': [
-        for (final parcel in level.parcels)
-          if (run.arrivalOf(parcel) == null)
-            {
-              'id': parcel.id,
-              'at': parcel.id,
-              'label': trialPlaceName(context, parcel.place),
-              'number': cargo.indexOf(parcel) + 1,
-              'badge': cargo.contains(parcel)
-                  ? '${cargo.indexOf(parcel) + 1}'
-                  : String.fromCharCode(65 + level.parcels.indexOf(parcel)),
-              'late': run.now > parcel.deadline,
-            },
+        for (final (index, parcel) in level.parcels.indexed)
+          {
+            'id': parcel.id,
+            'at': parcel.id,
+            'label': trialPlaceName(context, parcel.place),
+            'number': cargo.indexOf(parcel) + 1,
+            'badge': String.fromCharCode(65 + index),
+            'late': run.now > parcel.deadline || run.isDamaged(parcel),
+            'done': run.arrivalOf(parcel) != null,
+            'onTime': run.arrivalOf(parcel)?.onTime(parcel) == true,
+            'enabled': run.canChoose(parcel),
+          },
       ],
       'interactive': !run.finished && !run.paused,
       'parked': run.node,
@@ -132,6 +132,8 @@ class TrialMap extends StatelessWidget {
       'minutes': 1,
       'segments': [if (run.active case final edge?) segment(edge)],
       'trail': [for (final edge in run.trail) segment(edge)],
+      if (run.fork case final fork?)
+        'alternateTrail': [for (final edge in fork.detour) segment(edge)],
     });
   }
 }
@@ -153,41 +155,69 @@ class _FlatTrialMap extends StatelessWidget {
       final center = viewport.center(Offset.zero);
       Offset project(TrialPoint point) =>
           center + Offset(point.x * scale, point.y * scale);
-      return Stack(
-        fit: StackFit.expand,
-        children: [
-          CustomPaint(painter: _TrialPainter(run, project, scale)),
-          for (final (index, parcel) in run.level.parcels.indexed)
-            if (run.arrivalOf(parcel) == null)
-              Positioned(
-                left: project(run.level.points[parcel.id]!).dx - 20,
-                top: project(run.level.points[parcel.id]!).dy - 28,
-                child: Semantics(
-                  label: trialPlaceName(context, parcel.place),
-                  child: IconButton.filled(
-                    padding: EdgeInsets.zero,
-                    constraints: const BoxConstraints.tightFor(
-                      width: 40,
-                      height: 40,
-                    ),
-                    style: IconButton.styleFrom(
-                      backgroundColor: run.cargo.contains(parcel)
-                          ? const Color(0xfff4bc61)
-                          : const Color(0xfffff5db),
-                      foregroundColor: const Color(0xff213e41),
-                    ),
-                    onPressed: run.canChoose(parcel)
-                        ? () => onSelect(parcel)
-                        : null,
-                    icon: Text(
-                      run.cargo.contains(parcel)
-                          ? '${run.cargo.indexOf(parcel) + 1}'
-                          : String.fromCharCode(65 + index),
-                      style: const TextStyle(fontWeight: FontWeight.w900),
+      Widget label(String node, String name, Color color, VoidCallback? onTap) {
+        const width = 100.0;
+        final point = project(run.level.points[node]!);
+        final left = (point.dx - width / 2).clamp(
+          2.0,
+          math.max(2.0, viewport.width - width - 2),
+        );
+        return Positioned(
+          left: left.toDouble(),
+          top: math.max(2.0, point.dy - 28),
+          width: width,
+          child: Center(
+            child: Material(
+              color: color,
+              elevation: 2,
+              borderRadius: BorderRadius.circular(8),
+              child: InkWell(
+                key: ValueKey('trial-pin-$node'),
+                onTap: onTap,
+                borderRadius: BorderRadius.circular(8),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    vertical: 7,
+                    horizontal: 7,
+                  ),
+                  child: Text(
+                    name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w900,
+                      fontSize: 11,
+                      color: Color(0xff213e41),
                     ),
                   ),
                 ),
               ),
+            ),
+          ),
+        );
+      }
+
+      return Stack(
+        fit: StackFit.expand,
+        children: [
+          CustomPaint(painter: _TrialPainter(run, project, scale)),
+          label(
+            trialDepot,
+            context.localization.deliveryDepot,
+            const Color(0xffc8eee4),
+            null,
+          ),
+          for (final (index, parcel) in run.level.parcels.indexed)
+            label(
+              parcel.id,
+              '${String.fromCharCode(65 + index)} · ${trialPlaceName(context, parcel.place)}',
+              run.arrivalOf(parcel) != null
+                  ? const Color(0xffd0dfce)
+                  : run.cargo.contains(parcel)
+                  ? const Color(0xfff4bc61)
+                  : const Color(0xfffff5db),
+              run.canChoose(parcel) ? () => onSelect(parcel) : null,
+            ),
         ],
       );
     },
@@ -242,60 +272,78 @@ class _TrialPainter extends CustomPainter {
           );
       }
     }
-    for (final edge in run.level.graph.edges.where(
+    final streets = run.level.graph.edges.where(
       (edge) => edge.from.compareTo(edge.to) < 0,
-    )) {
-      final from = project(run.level.points[edge.from]!);
-      final to = project(run.level.points[edge.to]!);
-      final gate = run.level.gate;
+    );
+    Offset point(String id) => project(run.level.points[id]!);
+    paint.strokeCap = StrokeCap.round;
+    for (final edge in streets) {
+      canvas.drawLine(
+        point(edge.from),
+        point(edge.to),
+        paint
+          ..color = const Color(0xfff2e8c4)
+          ..strokeWidth = scale * 1.68,
+      );
+    }
+    final gate = run.level.gate;
+    RoadEdge? blocked;
+    for (final edge in streets) {
       final closed = gate?.matches(edge) == true && gate!.blocks(run.now);
-      paint.strokeCap = StrokeCap.round;
-      canvas
-        ..drawLine(
-          from,
-          to,
-          paint
-            ..color = const Color(0xfff2e8c4)
-            ..strokeWidth = scale * 1.68,
-        )
-        ..drawLine(
-          from,
-          to,
-          paint
-            ..color = closed
-                ? const Color(0xffa54938)
-                : edge.isRough
-                ? const Color(0xff875f49)
-                : const Color(0xff436175)
-            ..strokeWidth = scale * 1.28,
+      canvas.drawLine(
+        point(edge.from),
+        point(edge.to),
+        paint
+          ..color = closed
+              ? const Color(0xffa54938)
+              : edge.isRough
+              ? const Color(0xff875f49)
+              : const Color(0xff436175)
+          ..strokeWidth = scale * 1.28,
+      );
+      if (closed) blocked = edge;
+    }
+    if (blocked != null) {
+      final from = point(blocked.from);
+      final to = point(blocked.to);
+      final middle = (from + to) / 2;
+      final barrier = from.dx == to.dx ? Offset(scale, 0) : Offset(0, scale);
+      canvas.drawLine(
+        middle - barrier,
+        middle + barrier,
+        paint
+          ..color = const Color(0xffff7654)
+          ..strokeWidth = scale * .48,
+      );
+    }
+    void trace(List<RoadEdge> path, Color color, double shift) {
+      for (final edge in path) {
+        final a = point(edge.from);
+        final b = point(edge.to);
+        final side = a.dx == b.dx ? Offset(shift, 0) : Offset(0, shift);
+        final from = a + side;
+        final to = b + side;
+        final count = math.max(
+          1,
+          ((to - from).distance / (scale * .75)).round(),
         );
-      if (closed) {
-        final middle = (from + to) / 2;
-        final barrier = from.dx == to.dx ? Offset(scale, 0) : Offset(0, scale);
-        canvas.drawLine(
-          middle - barrier,
-          middle + barrier,
-          paint
-            ..color = const Color(0xffff7654)
-            ..strokeWidth = scale * .48,
-        );
+        for (var i = 0; i < count; i++) {
+          final start = Offset.lerp(from, to, (i + .16) / count)!;
+          final end = Offset.lerp(from, to, (i + .57) / count)!;
+          canvas.drawLine(
+            start,
+            end,
+            paint
+              ..color = color
+              ..strokeWidth = scale * .20,
+          );
+        }
       }
     }
-    for (final edge in run.trail) {
-      final from = project(run.level.points[edge.from]!);
-      final to = project(run.level.points[edge.to]!);
-      final count = math.max(1, ((to - from).distance / (scale * .75)).round());
-      for (var i = 0; i < count; i++) {
-        final start = Offset.lerp(from, to, (i + .16) / count)!;
-        final end = Offset.lerp(from, to, (i + .57) / count)!;
-        canvas.drawLine(
-          start,
-          end,
-          paint
-            ..color = const Color(0xffffdc79)
-            ..strokeWidth = scale * .20,
-        );
-      }
+
+    trace(run.trail, const Color(0xffffdc79), 0);
+    if (run.fork case final fork?) {
+      trace(fork.detour, const Color(0xff92dbbf), scale * .27);
     }
     final depot = project(run.level.points[trialDepot]!);
     canvas.drawCircle(

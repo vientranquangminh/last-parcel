@@ -242,7 +242,7 @@ func _run() -> void:
 		"The landscape trial camera projects horizontal and vertical streets as a right angle.")
 	map_view.camera_command("right")
 	_expect(is_zero_approx(map_view.view_yaw), "Turning cannot skew the trial map.")
-	_expect(map_view.markers[1].control.text == "A", "Trial badges match the parcel list.")
+	_expect(map_view.markers[1].control.text == "A · Bakery", "Trial markers show the parcel letter and destination name.")
 	_expect(map_view.route.get_child_count() > 0, "The selected trial route appears before departure.")
 	_expect(map_view.vehicle.position.is_equal_approx(map_view._point("depot")),
 		"Previewing a trial route does not move the van.")

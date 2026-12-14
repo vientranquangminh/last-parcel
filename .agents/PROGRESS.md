@@ -5,7 +5,7 @@ Snapshot of where the project stands, for the next agent. The live tracker is
 pull requests before you start. Architecture and file locations are in [CONTEXT.md](CONTEXT.md); conventions are in
 [CLAUDE.md](../CLAUDE.md).
 
-Last updated 2026-12-14 for the landscape Delivery Trials playtest.
+Last updated 2026-12-14 for the Delivery Trials difficulty and map playtest.
 
 ## Owner's working rules
 
@@ -43,7 +43,7 @@ Last updated 2026-12-14 for the landscape Delivery Trials playtest.
 | Check | Last result |
 | --- | --- |
 | `flutter analyze` | No issues for Delivery Trials |
-| `flutter test` | 110 passed, including first launch, all five gold plans and drawbridge timing |
+| `flutter test` | 112 passed, including a gold route for every level, the two timed fork choices and named map taps |
 | Godot `campaign_map_test.gd`, `delivery_test.gd` | 0 failures. The campaign checks cover the trial projection and route preview. |
 | Economy and rush simulators | Both pass for the staging 9 follow-up |
 | Firestore rules emulator | 32 of 32 passed. Rules deployed by workflow run 49259078180 |
@@ -115,21 +115,22 @@ real-time dispatch with several maps).
 - Staging opens `/trials` from the splash screen. A fresh install starts the first lesson directly. Returning players
   see the level list and their local best stars. The warehouse button returns to the existing campaign. On a phone,
   Trials requests landscape while active and restores portrait on exit. The layout also works in a tall window.
-- Five authored levels teach one delivery, choosing a load of two, a timed drawbridge, fragile cargo and a harbor run
-  combining the hazards. The clock starts with the first dispatch and keeps running while reloading. In transit, tap a
-  loaded parcel to prioritize it at the next junction. The van returns automatically after the load is delivered.
+- Six authored levels teach one delivery, choosing a load of two, a timed drawbridge, fragile cargo, a harbor run and
+  Rush Hour. Rush Hour has five parcels, two urgent stops and a timed road closure. Street travel is shorter and empty
+  returns play at twice the speed. The clock starts with first dispatch and keeps running while reloading.
 - The HUD shows the number of on-time deliveries needed for each star. A star opens the next level and each replay
   starts with the same deadlines. Best stars are stored in `trial_stars_<level>`; campaign checkpoints are separate.
-- The gold-route tests give players five seconds to reload the second trip. The drawbridge also has a two-star route
-  that still works after a short reload, so reaching the threshold does not depend on frame-perfect taps.
-- Trial streets are orthogonal and the Godot camera is aligned with the street axes. The map gets the remaining width
-  after the order panel and is tested at 740 × 350. The browser preview uses the Flutter map fallback.
+- The rough-road checkbox is replaced by a choice at the actual junction. The map previews the shortcut and paved
+  detour, and the player sees the estimated time and fragile cargo risk. The gold-route tests leave four seconds per
+  reload. The drawbridge still has a two-star route if the near order is served first.
+- Trial streets remain orthogonal with a lower 3D camera, deeper terrain shading and visible rough-road detail. Parcel
+  letters and short destination names remain on the map after delivery. The map layout is tested at 740 × 350.
 
 ## Open work, roughly in priority order
 
-1. **Android playtest of Delivery Trials.** Check first launch, landscape rotation and the map at phone size. In an
-   unprompted playtest, record time to first dispatch, whether players understand the Drawbridge trade-off and whether
-   they voluntarily retry for another star. No physical Android validation or retention measurement has been made.
+1. **Android playtest of Delivery Trials.** Staging 12 feedback was slow driving, unclear locations, an easy rough-road
+   checkbox and a flat-looking landscape camera. Play levels 4 and 6 in the follow-up and check whether the route
+   trade-off is understandable and worth retrying. Verify the location signs, travel pace and depth on a physical phone.
 2. **Progression after the Trials playtest.** Consider a visible earnable tool such as a helper for routine deliveries
    once the star chase works. The prototype's progression is the next level and improved local stars.
 3. Rush follow-ups include a guided first shift, campaign coin rewards and cloud backup of scores.
