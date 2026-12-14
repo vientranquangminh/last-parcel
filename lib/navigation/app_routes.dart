@@ -6,6 +6,7 @@ import '../features/authentication/presentation/view/login_page.dart';
 import '../features/delivery/presentation/view/delivery_page.dart';
 import '../features/delivery/presentation/view/cosmetic_shop_page.dart';
 import '../features/delivery/presentation/view/daily_challenge_page.dart';
+import '../features/splash/presentation/view/splash_page.dart';
 import 'route_const.dart';
 
 final GlobalKey<NavigatorState> rootNavigatorKey = GlobalKey<NavigatorState>(
@@ -15,8 +16,13 @@ final GlobalKey<NavigatorState> rootNavigatorKey = GlobalKey<NavigatorState>(
 final goRouterProvider = Provider((ref) {
   return GoRouter(
     navigatorKey: rootNavigatorKey,
-    initialLocation: AppRoutePath.delivery,
+    initialLocation: AppRoutePath.splash,
     routes: [
+      GoRoute(
+        name: AppRouteName.splash,
+        path: AppRoutePath.splash,
+        builder: (context, state) => const SplashPage(),
+      ),
       GoRoute(
         name: AppRouteName.delivery,
         path: AppRoutePath.delivery,

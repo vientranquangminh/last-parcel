@@ -121,6 +121,48 @@ void main() {
     expect((await container.read(dailyChallengeProvider.future)).streak, 0);
   });
 
+  test('the answer loads the best route into the plan', () async {
+    final container = ProviderContainer(
+      overrides: [
+        challengeClockProvider.overrideWithValue(
+          () => DateTime.utc(2026, 12, 14),
+        ),
+      ],
+    );
+    addTearDown(container.dispose);
+    final day = await container.read(dailyChallengeProvider.future);
+    container.read(dailyChallengeProvider.notifier).showAnswer();
+    final answered = container.read(dailyChallengeProvider).value!;
+    expect(answered.preview.profit, day.benchmark!.mostProfit.profit);
+    expect(answered.selected, [
+      for (final stop in day.benchmark!.mostProfit.stops) stop.order,
+    ]);
+  });
+
+  test('the campaign answer loads the best-star route', () async {
+    final container = ProviderContainer(
+      overrides: [
+        gameSessionProvider.overrideWith(
+          (ref) async => (
+            graph: base,
+            store: null,
+            cloud: null,
+            initial: DeliveryDayState(),
+          ),
+        ),
+      ],
+    );
+    addTearDown(container.dispose);
+    await container.read(gameSessionProvider.future);
+    final notifier = container.read(deliveryDayProvider.notifier);
+    final best = notifier.benchmark(base)!.mostStars;
+    notifier.showAnswer(base);
+    expect(container.read(deliveryDayProvider).selected, [
+      for (final stop in best.stops) stop.order,
+    ]);
+    expect(notifier.preview(base).profit, best.profit);
+  });
+
   testWidgets('the delivery header opens a playable daily challenge', (
     tester,
   ) async {

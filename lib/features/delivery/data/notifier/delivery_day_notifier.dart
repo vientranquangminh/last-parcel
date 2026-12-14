@@ -175,6 +175,17 @@ class DeliveryDayNotifier extends Notifier<DeliveryDayState> {
     _commit(state.update(selected: selected));
   }
 
+  /// Loads the best route into the plan so testers can see the answer.
+  void showAnswer(RoadGraph graph) {
+    if (state.phase != DeliveryPhase.planning) return;
+    final best = benchmark(graph)?.mostStars;
+    if (best == null) return;
+    _commit(
+      state.update(selected: [for (final stop in best.stops) stop.order]),
+    );
+    GameDiagnostics.event('answer_shown', {'day': state.day});
+  }
+
   DeliveryPlan preview(RoadGraph graph) => planDelivery(
     graph: graph,
     vehicle: state.garage.vehicle,

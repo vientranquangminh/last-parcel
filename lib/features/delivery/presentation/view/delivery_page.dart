@@ -30,6 +30,7 @@ import '../widget/delivery_map.dart';
 import '../widget/delivery_tutorial.dart';
 import '../widget/backup_account_sheet.dart';
 import '../widget/cloud_backup_panel.dart';
+import '../../../../flavor_config.dart';
 import '../../../../navigation/route_const.dart';
 import '../../data/notifier/cosmetics.dart';
 import '../../data/notifier/backup_account.dart';
@@ -723,11 +724,26 @@ class _DeliveryPageState extends ConsumerState<DeliveryPage>
             ),
           ),
         SizedBox(height: 5.h),
-        _depotAction(
-          context,
-          icon: Icons.local_shipping_rounded,
-          label: strings.deliveryDispatch,
-          onPressed: plan.canDispatch ? () => _dispatch(graph) : null,
+        Row(
+          children: [
+            Expanded(
+              child: _depotAction(
+                context,
+                icon: Icons.local_shipping_rounded,
+                label: strings.deliveryDispatch,
+                onPressed: plan.canDispatch ? () => _dispatch(graph) : null,
+              ),
+            ),
+            if (!FlavorConfig.isProduction)
+              AppPlatformIconButton(
+                icon: Icons.lightbulb_rounded,
+                compact: true,
+                tooltip: strings.devShowAnswer,
+                color: colors.onPrimary,
+                onPressed: () =>
+                    ref.read(deliveryDayProvider.notifier).showAnswer(graph),
+              ),
+          ],
         ),
       ],
     );

@@ -235,5 +235,7 @@
     "dailyBest": "Kỷ lục hôm nay · {coins} xu",
     "dailyStreak": "Chuỗi · {days} ngày",
     "dailyRetry": "Thử lại",
-    "dailyPlay": "Chơi thử thách hôm nay"
+    "dailyPlay": "Chơi thử thách hôm nay",
+    "devShowAnswer": "Xem đáp án (chỉ để thử nghiệm)",
+    "splashTagline": "Gói hàng nào cũng tìm được cửa nhà."
 }

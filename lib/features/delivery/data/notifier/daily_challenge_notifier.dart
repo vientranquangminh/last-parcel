@@ -128,6 +128,16 @@ class DailyChallengeNotifier extends AsyncNotifier<DailyChallengeState> {
     state = AsyncData(current.copyWith(selected: selected));
   }
 
+  /// Loads the best route into the plan so testers can see the answer.
+  void showAnswer() {
+    final current = state.value;
+    final best = current?.benchmark?.mostProfit;
+    if (current == null || current.result != null || best == null) return;
+    state = AsyncData(
+      current.copyWith(selected: [for (final stop in best.stops) stop.order]),
+    );
+  }
+
   /// Runs the planned route and records the score and streak.
   Future<void> dispatch() async {
     final current = state.value;

@@ -10,6 +10,7 @@ import '../../../../common/widgets/app_platform_app_bar.dart';
 import '../../../../common/widgets/app_platform_elevated_button.dart';
 import '../../../../common/widgets/app_platform_icon_button.dart';
 import '../../../../common/widgets/app_scaffold.dart';
+import '../../../../flavor_config.dart';
 import '../../data/model/daily_offers.dart';
 import '../../data/notifier/daily_challenge_notifier.dart';
 import '../widget/campaign_map.dart';
@@ -119,9 +120,24 @@ class DailyChallengePage extends ConsumerWidget {
                       onMoveEarlier: notifier.moveEarlier,
                     ),
                     SizedBox(height: 6.h),
-                    AppPlatformElevatedButton(
-                      text: strings.deliveryDispatch,
-                      onPressed: plan.canDispatch ? notifier.dispatch : null,
+                    Row(
+                      children: [
+                        Expanded(
+                          child: AppPlatformElevatedButton(
+                            text: strings.deliveryDispatch,
+                            onPressed: plan.canDispatch
+                                ? notifier.dispatch
+                                : null,
+                          ),
+                        ),
+                        if (!FlavorConfig.isProduction)
+                          AppPlatformIconButton(
+                            icon: Icons.lightbulb_rounded,
+                            compact: true,
+                            tooltip: strings.devShowAnswer,
+                            onPressed: notifier.showAnswer,
+                          ),
+                      ],
                     ),
                   ],
                 )
