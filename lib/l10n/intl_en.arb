@@ -831,5 +831,56 @@
                 "type": "String"
             }
         }
+    },
+    "reminderTitle": "Today's delivery challenge is open 📦",
+    "reminderBody": "Plan the best route and climb the leaderboard.",
+    "reminderStreak": "Keep your {days}-day streak going. Today's route is waiting.",
+    "reminderChannel": "Daily challenge",
+    "reminderSetting": "Remind me of the daily challenge at 6 PM",
+    "reminderAsk": "Remind me tomorrow",
+    "reminderOn": "Reminder on · 6 PM",
+    "reminderDenied": "Notifications are off for Last Parcel. Turn them on in system settings.",
+    "dailyShare": "Share",
+    "shareHeader": "Last Parcel · Daily {day}",
+    "shareScore": "🚚 {coins} coins · {percent}% of the best route",
+    "shareCoins": "🚚 {coins} coins",
+    "shareStreak": "🔥 {days}-day streak",
+    "@reminderStreak": {
+        "placeholders": {
+            "days": {
+                "type": "int"
+            }
+        }
+    },
+    "@shareHeader": {
+        "placeholders": {
+            "day": {
+                "type": "String"
+            }
+        }
+    },
+    "@shareScore": {
+        "placeholders": {
+            "coins": {
+                "type": "int"
+            },
+            "percent": {
+                "type": "int"
+            }
+        }
+    },
+    "@shareCoins": {
+        "placeholders": {
+            "coins": {
+                "type": "int"
+            }
+        }
+    },
+    "@shareStreak": {
+        "placeholders": {
+            "days": {
+                "type": "int"
+            }
+        }
     }
 }

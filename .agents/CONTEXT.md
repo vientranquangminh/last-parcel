@@ -77,6 +77,8 @@ The daily leaderboard lives in Firestore at `daily/{yyyy-mm-dd}/scores/{uid}` (`
 
 Outside the production flavor (`FlavorConfig.isProduction`), a lightbulb button beside Dispatch shows the answer for testers. In the campaign it loads the route with the most stars (`DeliveryDayNotifier.showAnswer`), and in the daily challenge the most profitable route (`DailyChallengeNotifier.showAnswer`).
 
+The daily reminder (`data/notifier/daily_reminder.dart`) is opt-in from the depot menu or the challenge result. `planReminders` (`data/model/daily_reminder_plan.dart`) plans the next three 18:00 local reminders, mentioning the streak on the first. `LocalDailyReminderScheduler` shows them with flutter_local_notifications as inexact alarms in the device time zone (`ic_notification` drawable, kept by `res/raw/keep.xml`). They are rescheduled when the depot opens and after each daily dispatch; tests override `dailyReminderSchedulerProvider`. The challenge result shares a spoiler-free text (`dailyShareText`: score, percent of the best, 🟩/🟥 per stop, streak) through `appShareProvider` (`lib/common/utils/app_share.dart`, share_plus).
+
 The app opens on `/splash` (`features/splash/presentation/view/splash_page.dart`). It plays `ParcelDeliveryScene`, a painted van dropping a parcel at a door, for `AppParams.splashDuration`, then goes to `/`; a tap skips it. The Android launch background uses `orange_tide_whisper` so the hand-off has no flash.
 
 `ShiftChallenge` derives clearance, cargo and sprint goals from the saved day's roads and offers. The notifier banks stamps across attempts and checks clearance before advancing. Checkpoint schema 4 preserves the stamp record and whether the current shift uses the new clearance rules.

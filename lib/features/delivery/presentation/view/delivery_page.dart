@@ -23,6 +23,7 @@ import '../../data/repository/rewarded_video.dart';
 import '../../data/model/daily_offers.dart';
 import '../../data/model/road_graph.dart';
 import '../../data/repository/local_checkpoint.dart';
+import '../../data/notifier/daily_reminder.dart';
 import '../../data/notifier/delivery_day_notifier.dart';
 import '../../data/state/delivery_day_state.dart';
 import '../widget/campaign_map.dart';
@@ -63,6 +64,10 @@ class _DeliveryPageState extends ConsumerState<DeliveryPage>
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      unawaited(ref.read(dailyReminderProvider.notifier).refresh());
+    });
     if (RewardedVideo.enabled) {
       _video = RewardedVideo();
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -648,6 +653,27 @@ class _DeliveryPageState extends ConsumerState<DeliveryPage>
                       nextArea.goal,
                     ),
                   ),
+                Consumer(
+                  builder: (context, ref, child) => Row(
+                    children: [
+                      Expanded(child: Text(strings.reminderSetting)),
+                      AppPlatformSwitch(
+                        value: ref.watch(dailyReminderProvider).value ?? false,
+                        onChanged: (enabled) async {
+                          final messenger = ScaffoldMessenger.maybeOf(context);
+                          final result = await ref
+                              .read(dailyReminderProvider.notifier)
+                              .setEnabled(enabled);
+                          if (enabled && !result) {
+                            messenger?.showSnackBar(
+                              SnackBar(content: Text(strings.reminderDenied)),
+                            );
+                          }
+                        },
+                      ),
+                    ],
+                  ),
+                ),
                 if (GameDiagnostics.available)
                   ValueListenableBuilder<bool>(
                     valueListenable: GameDiagnostics.optedIn,

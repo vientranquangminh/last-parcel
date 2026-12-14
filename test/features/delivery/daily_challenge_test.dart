@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_template/common/utils/app_share.dart';
 import 'package:flutter_template/features/delivery/data/model/daily_challenge.dart';
 import 'package:flutter_template/features/delivery/data/model/daily_leaderboard.dart';
 import 'package:flutter_template/features/delivery/data/model/road_graph.dart';
@@ -243,6 +244,7 @@ void main() {
   testWidgets('the delivery header opens a playable daily challenge', (
     tester,
   ) async {
+    final shared = <String>[];
     final board = FakeLeaderboard(me: 'player-one')
       ..scores['2026-12-14'] = {'rival-abcd': 9999}
       ..names['rival-abcd'] = 'Speedy';
@@ -253,6 +255,7 @@ void main() {
         ),
         dailyLeaderboardRepositoryProvider.overrideWithValue(board),
         backupUserProvider.overrideWith((ref) => Stream.value(null)),
+        appShareProvider.overrideWithValue((text) async => shared.add(text)),
         gameSessionProvider.overrideWith(
           (ref) async => (
             graph: base,
@@ -292,6 +295,12 @@ void main() {
     expect(find.text('Speedy'), findsOneWidget);
     expect(find.textContaining('(you)'), findsOneWidget);
     expect(find.textContaining('Playing as Courier'), findsOneWidget);
+    expect(find.text('Remind me tomorrow'), findsOneWidget);
+    final share = find.text('Share');
+    await tester.ensureVisible(share);
+    await tester.tap(share);
+    await tester.pump();
+    expect(shared.single, startsWith('Last Parcel · Daily 2026-12-14'));
     await tester.tap(find.text('Try again'));
     await tester.pumpAndSettle();
     expect(find.text('Dispatch'), findsOneWidget);

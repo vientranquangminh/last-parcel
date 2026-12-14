@@ -249,5 +249,18 @@
     "leaderboardSignIn": "Đăng nhập để ghi tên lên bảng xếp hạng",
     "leaderboardNameAs": "Đang chơi với tên {name} · đổi tên",
     "leaderboardNameTitle": "Tên shipper của bạn",
-    "leaderboardNameSave": "Lưu"
+    "leaderboardNameSave": "Lưu",
+    "reminderTitle": "Thử thách giao hàng hôm nay đã mở 📦",
+    "reminderBody": "Lên tuyến tốt nhất và leo bảng xếp hạng nào.",
+    "reminderStreak": "Giữ chuỗi {days} ngày của bạn. Tuyến hôm nay đang chờ.",
+    "reminderChannel": "Thử thách hằng ngày",
+    "reminderSetting": "Nhắc thử thách hằng ngày lúc 18:00",
+    "reminderAsk": "Nhắc tôi ngày mai",
+    "reminderOn": "Đã bật nhắc · 18:00",
+    "reminderDenied": "Thông báo của Last Parcel đang tắt. Hãy bật trong cài đặt hệ thống.",
+    "dailyShare": "Chia sẻ",
+    "shareHeader": "Last Parcel · Thử thách {day}",
+    "shareScore": "🚚 {coins} xu · đạt {percent}% tuyến tốt nhất",
+    "shareCoins": "🚚 {coins} xu",
+    "shareStreak": "🔥 Chuỗi {days} ngày"
 }

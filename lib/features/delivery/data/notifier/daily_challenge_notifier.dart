@@ -14,6 +14,7 @@ import '../model/road_graph.dart';
 import '../model/route_coach.dart';
 import '../repository/daily_leaderboard_repository.dart';
 import 'backup_account.dart';
+import 'daily_reminder.dart';
 import 'delivery_day_notifier.dart';
 
 final challengeClockProvider = Provider<DateTime Function()>(
@@ -98,8 +99,8 @@ final dailyChallengeProvider =
 /// Runs the daily challenge and keeps its best score and play streak.
 class DailyChallengeNotifier extends AsyncNotifier<DailyChallengeState> {
   static const _bestPrefix = 'daily_best_';
-  static const _streakKey = 'daily_streak';
-  static const _lastKey = 'daily_last';
+  static const streakKey = 'daily_streak';
+  static const lastKey = 'daily_last';
 
   @override
   Future<DailyChallengeState> build() async {
@@ -110,9 +111,9 @@ class DailyChallengeNotifier extends AsyncNotifier<DailyChallengeState> {
     final yesterday = DailyChallenge.keyOf(
       today.subtract(const Duration(days: 1)),
     );
-    final last = settings.getString(_lastKey);
+    final last = settings.getString(lastKey);
     final streak = last == challenge.key || last == yesterday
-        ? settings.getInt(_streakKey) ?? 0
+        ? settings.getInt(streakKey) ?? 0
         : 0;
     final graph = challenge.offers.graph;
     return DailyChallengeState(
@@ -174,7 +175,7 @@ class DailyChallengeNotifier extends AsyncNotifier<DailyChallengeState> {
     );
     final streak = nextStreak(
       today: key,
-      lastPlayed: settings.getString(_lastKey),
+      lastPlayed: settings.getString(lastKey),
       yesterday: yesterday,
       streak: current.streak,
     );
@@ -183,12 +184,13 @@ class DailyChallengeNotifier extends AsyncNotifier<DailyChallengeState> {
         : current.best!;
     final improved = current.best == null || best > current.best!;
     await settings.setInt('$_bestPrefix$key', best);
-    await settings.setInt(_streakKey, streak);
-    await settings.setString(_lastKey, key);
+    await settings.setInt(streakKey, streak);
+    await settings.setString(lastKey, key);
     state = AsyncData(
       current.copyWith(result: plan, best: best, streak: streak),
     );
     if (improved && best > 0) unawaited(_submit(key, best));
+    unawaited(ref.read(dailyReminderProvider.notifier).refresh());
     GameDiagnostics.event('daily_challenge_played', {
       'date': key,
       'profit': plan.profit,

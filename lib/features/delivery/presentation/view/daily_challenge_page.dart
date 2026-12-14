@@ -9,11 +9,16 @@ import '../../../../common/widgets/app_circular_progress_indicator.dart';
 import '../../../../common/widgets/app_platform_app_bar.dart';
 import '../../../../common/widgets/app_platform_elevated_button.dart';
 import '../../../../common/widgets/app_platform_icon_button.dart';
+import '../../../../common/utils/app_share.dart';
 import '../../../../common/widgets/app_platform_modal_sheet.dart';
+import '../../../../common/widgets/app_platform_outlined_button.dart';
+import '../../../../common/widgets/app_platform_text_button.dart';
 import '../../../../common/widgets/app_scaffold.dart';
 import '../../../../flavor_config.dart';
 import '../../data/model/daily_offers.dart';
+import '../../data/model/daily_share.dart';
 import '../../data/notifier/daily_challenge_notifier.dart';
+import '../../data/notifier/daily_reminder.dart';
 import '../widget/campaign_map.dart';
 import '../widget/daily_leaderboard_card.dart';
 import '../widget/delivery_map.dart';
@@ -73,6 +78,20 @@ class DailyChallengePage extends ConsumerWidget {
             ),
           );
         },
+      ),
+    );
+  }
+
+  /// Turns the daily reminder on, or explains that notifications are off.
+  Future<void> _enableReminder(BuildContext context, WidgetRef ref) async {
+    final strings = context.localization;
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    final enabled = await ref
+        .read(dailyReminderProvider.notifier)
+        .setEnabled(true);
+    messenger?.showSnackBar(
+      SnackBar(
+        content: Text(enabled ? strings.reminderOn : strings.reminderDenied),
       ),
     );
   }
@@ -201,9 +220,35 @@ class DailyChallengePage extends ConsumerWidget {
                       ),
                     ),
                     SizedBox(height: 6.h),
-                    AppPlatformElevatedButton(
-                      text: strings.dailyRetry,
-                      onPressed: notifier.retry,
+                    if (ref.watch(dailyReminderProvider).value == false)
+                      AppPlatformTextButton(
+                        icon: Icons.notifications_active_rounded,
+                        text: strings.reminderAsk,
+                        onPressed: () => _enableReminder(context, ref),
+                      ),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: AppPlatformElevatedButton(
+                            text: strings.dailyRetry,
+                            onPressed: notifier.retry,
+                          ),
+                        ),
+                        SizedBox(width: 8.w),
+                        AppPlatformOutlinedButton(
+                          text: strings.dailyShare,
+                          leadingIcon: Icons.share_rounded,
+                          onPressed: () => ref.read(appShareProvider)(
+                            dailyShareText(
+                              strings: strings,
+                              day: day.challenge.key,
+                              plan: plan,
+                              best: best,
+                              streak: day.streak,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ],
                 ),
