@@ -31,7 +31,7 @@ void main() {
     },
   );
 
-  test('each level awards three stars on a specific repeatable plan', () {
+  test('each level awards three stars with time to reload the next trip', () {
     const plans = [
       (first: [0], returnAt: 0, second: <int>[]),
       (first: [0, 1], returnAt: 41, second: [2]),
@@ -43,7 +43,7 @@ void main() {
       final run = TrialRun(DeliveryTrial.levels[index]);
       dispatch(run, plan.first);
       if (plan.second.isNotEmpty) {
-        run.advance(plan.returnAt.toDouble());
+        run.advance(plan.returnAt + 5.0);
         expect(run.atDepot, isTrue, reason: 'level ${index + 1} return');
         dispatch(run, plan.second);
       }
@@ -58,14 +58,14 @@ void main() {
       final level = DeliveryTrial.levels[2];
       final nearFirst = TrialRun(level);
       dispatch(nearFirst, [2]);
-      nearFirst.advance(16);
+      nearFirst.advance(19);
       expect(nearFirst.atDepot, isTrue);
       expect(level.gate!.blocks(nearFirst.now), isTrue);
       dispatch(nearFirst, [0, 1]);
       expect(nearFirst.active!.to, 'westBank');
       nearFirst.advance(60);
-      expect(nearFirst.arrivalOf(level.parcels.first)!.time, 38);
-      expect(nearFirst.arrivalOf(level.parcels[1])!.time, 44);
+      expect(nearFirst.arrivalOf(level.parcels.first)!.time, 41);
+      expect(nearFirst.arrivalOf(level.parcels[1])!.time, 47);
       expect(nearFirst.stars, 2);
     },
   );

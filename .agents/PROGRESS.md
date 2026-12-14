@@ -120,6 +120,8 @@ real-time dispatch with several maps).
   loaded parcel to prioritize it at the next junction. The van returns automatically after the load is delivered.
 - The HUD shows the number of on-time deliveries needed for each star. A star opens the next level and each replay
   starts with the same deadlines. Best stars are stored in `trial_stars_<level>`; campaign checkpoints are separate.
+- The gold-route tests give players five seconds to reload the second trip. The drawbridge also has a two-star route
+  that still works after a short reload, so reaching the threshold does not depend on frame-perfect taps.
 - Trial streets are orthogonal and the Godot camera is aligned with the street axes. The map gets the remaining width
   after the order panel and is tested at 740 × 350. The browser preview uses the Flutter map fallback.
 
