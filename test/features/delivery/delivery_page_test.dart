@@ -153,6 +153,8 @@ void main() {
     }
 
     await launch();
+    await tester.tap(find.byTooltip('Depot menu'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Language'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Tiếng Việt'));
@@ -161,6 +163,8 @@ void main() {
 
     await tester.pumpWidget(const SizedBox.shrink());
     await launch();
+    await tester.tap(find.byTooltip('Menu trạm giao'));
+    await tester.pumpAndSettle();
     expect(find.text('Ngôn ngữ'), findsOneWidget);
   });
 
@@ -190,6 +194,8 @@ void main() {
       await tester.pumpWidget(
         UncontrolledProviderScope(container: container, child: const MyApp()),
       );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Depot menu'));
       await tester.pumpAndSettle();
       final skip = find.text('Skip tips');
       await tester.ensureVisible(skip);
@@ -228,6 +234,8 @@ void main() {
     await tester.pumpWidget(
       UncontrolledProviderScope(container: container, child: const MyApp()),
     );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Depot menu'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Shop'));
     await tester.pumpAndSettle();

@@ -353,7 +353,7 @@
             }
         }
     },
-    "deliveryBoard": "Dispatch board",
+    "deliveryBoard": "Cargo rack",
     "deliveryPairGoal": "Pair bonus · +{coins} coins",
     "@deliveryPairGoal": {
         "placeholders": {
@@ -406,5 +406,14 @@
             }
         }
     },
-    "tutorialPair": "Compare travel time with both deadlines. Finishing a linked pair on time earns extra coins."
+    "tutorialPair": "Compare travel time with both deadlines. Finishing a linked pair on time earns extra coins.",
+    "deliverySettings": "Depot menu",
+    "deliveryParcelMinutes": "{minute}m",
+    "@deliveryParcelMinutes": {
+        "placeholders": {
+            "minute": {
+                "type": "int"
+            }
+        }
+    }
 }

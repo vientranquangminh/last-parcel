@@ -11,6 +11,7 @@ import '../../../../common/resources/app_params.dart';
 import '../../../../common/resources/app_theme.dart';
 import '../../../../common/widgets/app_circular_progress_indicator.dart';
 import '../../../../common/widgets/app_platform_elevated_button.dart';
+import '../../../../common/widgets/app_platform_icon_button.dart';
 import '../../../../common/widgets/app_platform_outlined_button.dart';
 import '../../../../common/widgets/app_platform_text_button.dart';
 import '../../../../common/widgets/app_scaffold.dart';
@@ -36,6 +37,7 @@ import '../../../../common/widgets/app_platform_switch.dart';
 import '../../../../common/utils/game_diagnostics.dart';
 import '../widget/garage_panel.dart';
 import '../widget/delivery_order_list.dart';
+import '../widget/depot_plate.dart';
 
 class DeliveryPage extends ConsumerStatefulWidget {
   const DeliveryPage({super.key});
@@ -47,7 +49,6 @@ class DeliveryPage extends ConsumerStatefulWidget {
 class _DeliveryPageState extends ConsumerState<DeliveryPage>
     with SingleTickerProviderStateMixin {
   late final AnimationController _journey;
-  final _dayScroll = ScrollController();
   late final AppLifecycleListener _lifecycle;
   bool _paused = false;
   RewardedVideo? _video;
@@ -97,7 +98,6 @@ class _DeliveryPageState extends ConsumerState<DeliveryPage>
   void dispose() {
     _lifecycle.dispose();
     _journey.dispose();
-    _dayScroll.dispose();
     _video?.dispose();
     super.dispose();
   }
@@ -109,7 +109,6 @@ class _DeliveryPageState extends ConsumerState<DeliveryPage>
 
   void _dispatch(RoadGraph graph) {
     if (!ref.read(deliveryDayProvider.notifier).dispatch(graph)) return;
-    if (_dayScroll.hasClients) _dayScroll.jumpTo(0);
     _journey.reset();
     setState(() {
       _paused = false;
@@ -132,7 +131,7 @@ class _DeliveryPageState extends ConsumerState<DeliveryPage>
     }
   }
 
-  Future<void> _chooseLanguage() async {
+  Future<void> _chooseLanguage(BuildContext context) async {
     final current = Localizations.localeOf(context);
     final locale = await showAppModalSheet<Locale>(
       context,
@@ -200,30 +199,12 @@ class _DeliveryPageState extends ConsumerState<DeliveryPage>
     });
     return AppPlatformScaffold(
       constrainBody: true,
+      backgroundColor: colors.surfaceContainerHigh,
       body: SafeArea(
         child: graph.when(
           skipLoadingOnRefresh: false,
           data: (session) => Column(
             children: [
-              if (day.phase != DeliveryPhase.delivering)
-                Wrap(
-                  alignment: WrapAlignment.center,
-                  spacing: 4.w,
-                  children: [
-                    AppPlatformTextButton(
-                      text: strings.backupAccount,
-                      onPressed: () => showAppModalSheet<void>(
-                        context,
-                        builder: (_) => const BackupAccountSheet(),
-                      ),
-                    ),
-                    AppPlatformTextButton(
-                      text: strings.language,
-                      icon: Icons.language,
-                      onPressed: _chooseLanguage,
-                    ),
-                  ],
-                ),
               if (session.cloud case final backup?)
                 if (backup.ready)
                   ListenableBuilder(
@@ -320,294 +301,497 @@ class _DeliveryPageState extends ConsumerState<DeliveryPage>
     final nextArea = District.values.elementAtOrNull(day.district.index + 1);
     final isPlanning = day.phase == DeliveryPhase.planning;
     final isDelivering = day.phase == DeliveryPhase.delivering;
-    return Padding(
-      padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 8.h),
+    final roadAlerts = [
+      if (graph.edges.any((edge) => edge.isClosed)) strings.roadwork,
+      if (graph.edges.any((edge) => edge.isRough)) strings.roughRoad,
+      if (graph.edges.any((edge) => edge.trafficMultiplier > 1))
+        strings.congestion,
+    ];
+    final map = AnimatedBuilder(
+      animation: _journey,
+      builder: (context, child) => CampaignMap(
+        district: day.district,
+        map: DeliveryMap(
+          vehicle: day.garage.active,
+          cosmetics: cosmetics,
+          available: day.offers,
+          graph: graph,
+          orders: day.selected,
+          plan: plan,
+          onToggle: isPlanning ? notifier.toggle : null,
+          journeyProgress: isDelivering ? _journey.value : null,
+        ),
+      ),
+    );
+    final controls = DepotPlate(
+      face: colors.primary,
+      edge: colors.inverseSurface,
       child: Column(
+        mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  strings.deliveryTitle,
-                  style: theme.textTheme.headlineMedium?.copyWith(
-                    fontWeight: FontWeight.w800,
+          if (isPlanning)
+            Flexible(
+              child: SingleChildScrollView(
+                child: DeliveryOrderList(
+                  capacity: day.garage.vehicle.capacity,
+                  available: day.offers,
+                  selected: day.selected,
+                  plan: plan,
+                  pair: day.daily?.pair,
+                  onToggle: notifier.toggle,
+                  onMoveEarlier: notifier.moveEarlier,
+                  onOpenGarage: () => showAppModalSheet<void>(
+                    context,
+                    builder: (context) => SingleChildScrollView(
+                      padding: EdgeInsets.all(16.r),
+                      child: const GaragePanel(initiallyExpanded: true),
+                    ),
                   ),
                 ),
               ),
-              Icon(Icons.toll_outlined, color: colors.primary, size: 20.r),
-              SizedBox(width: 6.w),
-              Text(
-                strings.deliveryCoins(day.coins),
-                style: theme.textTheme.labelLarge,
+            ),
+          Padding(
+            padding: EdgeInsets.fromLTRB(12.w, 6.h, 12.w, 10.h),
+            child: switch (day.phase) {
+              DeliveryPhase.planning => _buildDispatch(context, graph, plan),
+              DeliveryPhase.delivering => _buildJourney(context, plan),
+              DeliveryPhase.summary => _buildSummary(
+                context,
+                day,
+                graph,
+                plan,
+                notifier,
               ),
-            ],
+            },
           ),
-          Row(
+        ],
+      ),
+    );
+
+    return Column(
+      children: [
+        Padding(
+          padding: EdgeInsets.fromLTRB(10.w, 6.h, 10.w, 0),
+          child: Row(
             children: [
               Expanded(
-                child: Text(
-                  '${strings.gameDay(day.day)} · $districtName${day.day > 30 ? ' · ${strings.endlessMode}' : ''}',
-                  style: theme.textTheme.bodyMedium,
+                child: DepotPlate(
+                  face: colors.inverseSurface,
+                  edge: colors.primary,
+                  padding: EdgeInsets.symmetric(
+                    horizontal: 10.w,
+                    vertical: 4.h,
+                  ),
+                  radius: AppParams.radius12,
+                  depth: 4,
+                  child: Text(
+                    strings.deliveryTitle,
+                    style: theme.textTheme.titleLarge?.copyWith(
+                      color: colors.onInverseSurface,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
                 ),
               ),
-              if (isPlanning)
+              SizedBox(width: 5.w),
+              DepotPlate(
+                face: colors.secondaryContainer,
+                edge: colors.inverseSurface,
+                padding: EdgeInsets.symmetric(horizontal: 6.w, vertical: 7.h),
+                radius: AppParams.radius12,
+                depth: 4,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.toll,
+                      color: colors.onSecondaryContainer,
+                      size: 17.r,
+                    ),
+                    SizedBox(width: 3.w),
+                    Text(
+                      strings.deliveryCoins(day.coins),
+                      style: theme.textTheme.labelLarge?.copyWith(
+                        color: colors.onSecondaryContainer,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              if (!isDelivering)
+                AppPlatformIconButton(
+                  onPressed: () =>
+                      _openDepotMenu(context, day, graph, nextArea),
+                  icon: Icons.settings_rounded,
+                  tooltip: strings.deliverySettings,
+                  color: colors.inverseSurface,
+                ),
+            ],
+          ),
+        ),
+        Padding(
+          padding: EdgeInsets.fromLTRB(12.w, 4.h, 12.w, 3.h),
+          child: Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: Text(
+              '${strings.gameDay(day.day)} · $districtName${day.day > 30 ? ' · ${strings.endlessMode}' : ''}',
+              style: theme.textTheme.labelLarge?.copyWith(
+                color: colors.onSurface,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ),
+        ),
+        if (roadAlerts.isNotEmpty)
+          Padding(
+            padding: EdgeInsets.symmetric(horizontal: 12.w),
+            child: Row(
+              children: [
+                Icon(
+                  Icons.warning_amber_rounded,
+                  size: 15.r,
+                  color: colors.error,
+                ),
+                SizedBox(width: 4.w),
+                Expanded(
+                  child: Text(
+                    roadAlerts.join(' · '),
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: colors.onSurface,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        Expanded(
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final wide = constraints.maxWidth > constraints.maxHeight * 1.25;
+              final deck = Padding(
+                padding: EdgeInsets.fromLTRB(9.w, 4.h, 9.w, 4.h),
+                child: controls,
+              );
+              if (wide) {
+                return Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    Expanded(child: map),
+                    Expanded(child: SingleChildScrollView(child: deck)),
+                  ],
+                );
+              }
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(child: map),
+                  ConstrainedBox(
+                    constraints: BoxConstraints(
+                      maxHeight: constraints.maxHeight * .61,
+                    ),
+                    child: isPlanning
+                        ? deck
+                        : SingleChildScrollView(child: deck),
+                  ),
+                ],
+              );
+            },
+          ),
+        ),
+      ],
+    );
+  }
+
+  void _openDepotMenu(
+    BuildContext context,
+    DeliveryDayState day,
+    RoadGraph graph,
+    District? nextArea,
+  ) {
+    showAppModalSheet<void>(
+      context,
+      builder: (sheetContext) {
+        final strings = sheetContext.localization;
+        return SingleChildScrollView(
+          padding: EdgeInsets.all(16.r),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                strings.deliverySettings,
+                style: Theme.of(sheetContext).textTheme.titleLarge,
+              ),
+              AppPlatformTextButton(
+                icon: Icons.language,
+                text: strings.language,
+                onPressed: () => _chooseLanguage(sheetContext),
+              ),
+              AppPlatformTextButton(
+                icon: Icons.cloud_outlined,
+                text: strings.backupAccount,
+                onPressed: () => showAppModalSheet<void>(
+                  sheetContext,
+                  builder: (_) => const BackupAccountSheet(),
+                ),
+              ),
+              if (day.phase == DeliveryPhase.planning) ...[
                 AppPlatformTextButton(
+                  icon: Icons.storefront_outlined,
                   text: strings.shopTitle,
                   onPressed: () {
+                    Navigator.of(sheetContext).pop();
                     ref.invalidate(cosmeticCatalogProvider);
                     context.pushNamed<void>(AppRouteName.cosmeticShop);
                   },
                 ),
-            ],
-          ),
-          SizedBox(height: 10.h),
-          Expanded(
-            child: SingleChildScrollView(
-              controller: _dayScroll,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  AnimatedBuilder(
-                    animation: _journey,
-                    builder: (context, child) => CampaignMap(
-                      district: day.district,
-                      map: DeliveryMap(
-                        vehicle: day.garage.active,
-                        cosmetics: cosmetics,
-                        available: day.offers,
-                        graph: graph,
-                        orders: day.selected,
-                        plan: plan,
-                        onToggle: isPlanning ? notifier.toggle : null,
-                        journeyProgress: isDelivering ? _journey.value : null,
-                      ),
+                Consumer(
+                  builder: (context, ref, _) {
+                    final tutorialSkipped = ref.watch(
+                      deliveryDayProvider.select((day) => day.tutorialSkipped),
+                    );
+                    return DeliveryTutorial(
+                      day: day.day,
+                      skipped: tutorialSkipped,
+                      onSkip: ref
+                          .read(deliveryDayProvider.notifier)
+                          .skipTutorial,
+                    );
+                  },
+                ),
+                if (nextArea != null)
+                  Text(
+                    strings.nextDistrict(
+                      nextArea.firstDay,
+                      day.onTime,
+                      nextArea.goal,
                     ),
                   ),
-                  Wrap(
-                    spacing: 12.w,
-                    children: [
-                      if (graph.edges.any((edge) => edge.isClosed))
-                        Text(
-                          strings.roadwork,
-                          style: theme.textTheme.bodySmall,
-                        ),
-                      if (graph.edges.any((edge) => edge.isRough))
-                        Text(
-                          strings.roughRoad,
-                          style: theme.textTheme.bodySmall,
-                        ),
-                      if (graph.edges.any((edge) => edge.trafficMultiplier > 1))
-                        Text(
-                          strings.congestion,
-                          style: theme.textTheme.bodySmall,
-                        ),
-                    ],
-                  ),
-                  SizedBox(height: 12.h),
-                  switch (day.phase) {
-                    DeliveryPhase.planning => DeliveryOrderList(
-                      capacity: day.garage.vehicle.capacity,
-                      available: day.offers,
-                      selected: day.selected,
-                      plan: plan,
-                      pair: day.daily?.pair,
-                      onToggle: notifier.toggle,
-                      onMoveEarlier: notifier.moveEarlier,
-                    ),
-                    DeliveryPhase.delivering => AnimatedBuilder(
-                      animation: _journey,
-                      builder: (context, child) {
-                        final minutes = (plan.returnMinutes * _journey.value)
-                            .floor();
-                        return Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              strings.deliveryInProgress,
-                              style: theme.textTheme.titleLarge,
-                            ),
-                            SizedBox(height: 8.h),
-                            LinearProgressIndicator(
-                              value: _journey.value,
-                              semanticsLabel: strings.deliveryInProgress,
-                            ),
-                            SizedBox(height: 6.h),
-                            Text(
-                              strings.deliveryElapsed(
-                                minutes,
-                                plan.returnMinutes.ceil(),
-                              ),
-                              style: theme.textTheme.bodyMedium,
-                            ),
-                          ],
-                        );
-                      },
-                    ),
-                    DeliveryPhase.summary => Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                if (GameDiagnostics.available)
+                  ValueListenableBuilder<bool>(
+                    valueListenable: GameDiagnostics.optedIn,
+                    builder: (context, enabled, child) => Row(
                       children: [
-                        Text(
-                          strings.deliveryComplete,
-                          style: theme.textTheme.titleLarge,
+                        Expanded(child: Text(strings.shareDiagnostics)),
+                        AppPlatformSwitch(
+                          value: enabled,
+                          onChanged: GameDiagnostics.setOptIn,
                         ),
-                        SizedBox(height: 6.h),
-                        Text(
-                          strings.deliveryOutcome(
-                            plan.onTimeCount,
-                            plan.lateCount,
-                          ),
-                        ),
-                        Text(
-                          strings.deliveryDistance(
-                            (plan.distanceMeters / 1000).toStringAsFixed(1),
-                          ),
-                        ),
-                        Text(
-                          strings.deliverySummaryMoney(
-                            plan.revenue,
-                            plan.cost,
-                            plan.profit,
-                          ),
-                        ),
-                        if (plan.pairReward > 0)
-                          Text(
-                            strings.deliveryPairEarned(plan.pairReward),
-                            style: theme.textTheme.titleSmall?.copyWith(
-                              color: colors.primary,
-                            ),
-                          ),
                       ],
                     ),
-                  },
-                  if (isPlanning) ...[
-                    const GaragePanel(),
-                    if (_video case final video?)
-                      _rewardAction(
-                        video,
-                        DeliveryReward.vipContract,
-                        day,
-                        graph,
-                      ),
-                    DeliveryTutorial(
-                      day: day.day,
-                      skipped: day.tutorialSkipped,
-                      onSkip: notifier.skipTutorial,
-                    ),
-                    if (nextArea != null)
-                      Text(
-                        strings.nextDistrict(
-                          nextArea.firstDay,
-                          day.onTime,
-                          nextArea.goal,
-                        ),
-                        style: theme.textTheme.bodySmall,
-                      ),
-                    if (GameDiagnostics.available)
-                      ValueListenableBuilder<bool>(
-                        valueListenable: GameDiagnostics.optedIn,
-                        builder: (context, enabled, child) => Row(
-                          children: [
-                            Expanded(child: Text(strings.shareDiagnostics)),
-                            AppPlatformSwitch(
-                              value: enabled,
-                              onChanged: GameDiagnostics.setOptIn,
-                            ),
-                          ],
-                        ),
-                      ),
-                  ],
-                  if (_video case final video? when !isDelivering)
-                    ListenableBuilder(
-                      listenable: video,
-                      builder: (context, _) => video.privacyRequired
-                          ? AppPlatformTextButton(
-                              text: strings.rewardPrivacy,
-                              onPressed: video.isShowing
-                                  ? null
-                                  : video.privacyOptions,
-                            )
-                          : const SizedBox.shrink(),
-                    ),
-                ],
-              ),
+                  ),
+                if (_video case final video?)
+                  _rewardAction(video, DeliveryReward.vipContract, day, graph),
+              ],
+              if (_video case final video?)
+                ListenableBuilder(
+                  listenable: video,
+                  builder: (context, _) => video.privacyRequired
+                      ? AppPlatformTextButton(
+                          text: strings.rewardPrivacy,
+                          onPressed: video.isShowing
+                              ? null
+                              : video.privacyOptions,
+                        )
+                      : const SizedBox.shrink(),
+                ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildDispatch(
+    BuildContext context,
+    RoadGraph graph,
+    DeliveryPlan plan,
+  ) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final strings = context.localization;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          _planStatus(context, plan),
+          style: theme.textTheme.labelLarge?.copyWith(
+            color: plan.issue != null && plan.issue != PlanIssue.empty
+                ? colors.errorContainer
+                : colors.onPrimary,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+        if (plan.canDispatch)
+          Text(
+            strings.deliveryOutcome(plan.onTimeCount, plan.lateCount),
+            style: theme.textTheme.labelSmall?.copyWith(
+              color: colors.onPrimary,
             ),
           ),
-          SizedBox(height: 8.h),
-          if (isPlanning)
-            Container(
-              padding: EdgeInsets.all(AppParams.gutter12.r),
-              decoration: BoxDecoration(
-                color: colors.inverseSurface,
-                borderRadius: BorderRadius.circular(AppParams.radius18.r),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(
-                    _planStatus(context, plan),
-                    style: theme.textTheme.titleSmall?.copyWith(
-                      color: plan.issue != null && plan.issue != PlanIssue.empty
-                          ? colors.errorContainer
-                          : colors.onInverseSurface,
-                    ),
-                  ),
-                  if (plan.canDispatch)
-                    Text(
-                      strings.deliveryOutcome(plan.onTimeCount, plan.lateCount),
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: colors.onInverseSurface,
-                      ),
-                    ),
-                  SizedBox(height: 8.h),
-                  AppPlatformElevatedButton(
-                    onPressed: plan.canDispatch ? () => _dispatch(graph) : null,
-                    text: strings.deliveryDispatch,
-                    icon: Icon(Icons.route_outlined, size: 19.r),
-                    color: colors.secondaryContainer,
-                    textColor: colors.onSecondaryContainer,
-                    borderRadius: AppParams.radius12.r,
-                  ),
-                ],
-              ),
-            )
-          else if (isDelivering)
-            Wrap(
-              alignment: WrapAlignment.center,
-              spacing: 6.w,
-              children: [
-                AppPlatformTextButton(
-                  onPressed: _togglePause,
-                  text: _paused
-                      ? strings.deliveryResume
-                      : strings.deliveryPause,
-                ),
-                AppPlatformTextButton(
-                  onPressed: _toggleSpeed,
-                  text: strings.deliverySpeed(_speed),
-                ),
-                AppPlatformTextButton(
-                  onPressed: () => _journey.value = 1,
-                  text: strings.deliverySkip,
-                ),
-              ],
-            )
-          else
-            Column(
-              children: [
-                if (_video case final video?)
-                  _rewardAction(video, DeliveryReward.doubleProfit, day, graph),
-                AppPlatformTextButton(
-                  onPressed: notifier.replay,
-                  text: strings.deliveryReplay,
-                ),
-                AppPlatformElevatedButton(
-                  onPressed: notifier.nextDay,
-                  text: strings.nextDay,
-                ),
-              ],
+        SizedBox(height: 5.h),
+        _depotAction(
+          context,
+          icon: Icons.local_shipping_rounded,
+          label: strings.deliveryDispatch,
+          onPressed: plan.canDispatch ? () => _dispatch(graph) : null,
+        ),
+      ],
+    );
+  }
+
+  Widget _buildJourney(BuildContext context, DeliveryPlan plan) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final strings = context.localization;
+    return AnimatedBuilder(
+      animation: _journey,
+      builder: (context, child) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            strings.deliveryInProgress,
+            style: theme.textTheme.titleLarge?.copyWith(
+              color: colors.onPrimary,
+              fontWeight: FontWeight.w800,
             ),
+          ),
+          Padding(
+            padding: EdgeInsets.symmetric(vertical: 6.h),
+            child: LinearProgressIndicator(
+              value: _journey.value,
+              color: colors.secondaryContainer,
+              backgroundColor: colors.inverseSurface,
+              semanticsLabel: strings.deliveryInProgress,
+              borderRadius: BorderRadius.circular(AppParams.radius12.r),
+            ),
+          ),
+          Text(
+            strings.deliveryElapsed(
+              (plan.returnMinutes * _journey.value).floor(),
+              plan.returnMinutes.ceil(),
+            ),
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: colors.onPrimary,
+            ),
+          ),
+          child!,
         ],
+      ),
+      child: Wrap(
+        alignment: WrapAlignment.center,
+        spacing: 4.w,
+        children: [
+          AppPlatformTextButton(
+            onPressed: _togglePause,
+            text: _paused ? strings.deliveryResume : strings.deliveryPause,
+            color: colors.onPrimary,
+          ),
+          AppPlatformTextButton(
+            onPressed: _toggleSpeed,
+            text: strings.deliverySpeed(_speed),
+            color: colors.onPrimary,
+          ),
+          AppPlatformTextButton(
+            onPressed: () => _journey.value = 1,
+            text: strings.deliverySkip,
+            color: colors.onPrimary,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSummary(
+    BuildContext context,
+    DeliveryDayState day,
+    RoadGraph graph,
+    DeliveryPlan plan,
+    DeliveryDayNotifier notifier,
+  ) {
+    final strings = context.localization;
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        DepotPlate(
+          face: colors.surface,
+          edge: colors.inverseSurface,
+          padding: EdgeInsets.all(9.r),
+          radius: AppParams.radius12,
+          depth: 3,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                strings.deliveryComplete,
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              Text(strings.deliveryOutcome(plan.onTimeCount, plan.lateCount)),
+              Text(
+                strings.deliveryDistance(
+                  (plan.distanceMeters / 1000).toStringAsFixed(1),
+                ),
+              ),
+              Text(
+                strings.deliverySummaryMoney(
+                  plan.revenue,
+                  plan.cost,
+                  plan.profit,
+                ),
+              ),
+              if (plan.pairReward > 0)
+                Text(
+                  strings.deliveryPairEarned(plan.pairReward),
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    color: colors.primary,
+                  ),
+                ),
+              if (_video case final video?)
+                _rewardAction(video, DeliveryReward.doubleProfit, day, graph),
+            ],
+          ),
+        ),
+        AppPlatformTextButton(
+          onPressed: notifier.replay,
+          text: strings.deliveryReplay,
+          color: colors.onPrimary,
+        ),
+        _depotAction(
+          context,
+          icon: Icons.arrow_forward_rounded,
+          label: strings.nextDay,
+          onPressed: notifier.nextDay,
+        ),
+      ],
+    );
+  }
+
+  Widget _depotAction(
+    BuildContext context, {
+    required IconData icon,
+    required String label,
+    required VoidCallback? onPressed,
+  }) {
+    final colors = Theme.of(context).colorScheme;
+    final enabled = onPressed != null;
+    return DepotPlate(
+      face: enabled ? colors.secondaryContainer : colors.primaryContainer,
+      edge: colors.inverseSurface,
+      radius: AppParams.radius12,
+      depth: enabled ? 4 : 2,
+      child: AppPlatformElevatedButton(
+        onPressed: onPressed,
+        icon: Icon(icon, size: 20.r),
+        text: label,
+        color: Colors.transparent,
+        textColor: colors.onSecondaryContainer,
+        borderRadius: AppParams.radius12.r,
       ),
     );
   }

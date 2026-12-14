@@ -36,108 +36,98 @@ class DeliveryMap extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final strings = context.localization;
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(24.r),
-      child: AspectRatio(
-        aspectRatio: 1,
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final size = constraints.biggest;
-            final courier = journeyProgress == null
-                ? null
-                : _courierPosition(size);
-            return Stack(
-              fit: StackFit.expand,
-              children: [
-                Assets.delivery.residentialArt.image(
-                  fit: BoxFit.cover,
-                  excludeFromSemantics: true,
-                ),
-                CustomPaint(
-                  painter: _RoadPainter(
-                    graph: graph,
-                    route: plan.segments,
-                    road: colors.surface.withValues(alpha: .92),
-                    edge: colors.onSurface.withValues(alpha: .48),
-                    routeColor: colors.secondaryContainer,
-                    junctionRadius: 3.r,
-                    routeWidth: 5.r,
-                  ),
-                ),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final size = constraints.biggest;
+        final courier = journeyProgress == null ? null : _courierPosition(size);
+        return Stack(
+          fit: StackFit.expand,
+          children: [
+            Assets.delivery.residentialArt.image(
+              fit: BoxFit.fill,
+              excludeFromSemantics: true,
+            ),
+            CustomPaint(
+              painter: _RoadPainter(
+                graph: graph,
+                route: plan.segments,
+                road: colors.surface.withValues(alpha: .92),
+                edge: colors.onSurface.withValues(alpha: .48),
+                routeColor: colors.secondaryContainer,
+                junctionRadius: 3.r,
+                routeWidth: 5.r,
+              ),
+            ),
+            _at(
+              _point(graph.depot, size),
+              cosmetics.contains(Cosmetic.depot)
+                  ? Assets.delivery.supporterDepot.image(
+                      fit: BoxFit.contain,
+                      semanticLabel: strings.deliveryDepot,
+                    )
+                  : _MapMarker(
+                      label: strings.deliveryDepot,
+                      icon: Icons.warehouse_outlined,
+                      background: colors.onSurface,
+                      foreground: colors.surface,
+                    ),
+            ),
+            for (final edge in graph.edges)
+              if (edge.from.compareTo(edge.to) < 0 &&
+                  (edge.isClosed || edge.isRough || edge.trafficMultiplier > 1))
                 _at(
-                  _point(graph.depot, size),
-                  cosmetics.contains(Cosmetic.depot)
-                      ? Assets.delivery.supporterDepot.image(
-                          fit: BoxFit.contain,
-                          semanticLabel: strings.deliveryDepot,
-                        )
-                      : _MapMarker(
-                          label: strings.deliveryDepot,
-                          icon: Icons.warehouse_outlined,
-                          background: colors.onSurface,
-                          foreground: colors.surface,
+                  Offset.lerp(
+                    _point(graph.nodes[edge.from]!, size),
+                    _point(graph.nodes[edge.to]!, size),
+                    .5,
+                  )!,
+                  IgnorePointer(
+                    child: Center(
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: colors.surface,
                         ),
-                ),
-                for (final edge in graph.edges)
-                  if (edge.from.compareTo(edge.to) < 0 &&
-                      (edge.isClosed ||
-                          edge.isRough ||
-                          edge.trafficMultiplier > 1))
-                    _at(
-                      Offset.lerp(
-                        _point(graph.nodes[edge.from]!, size),
-                        _point(graph.nodes[edge.to]!, size),
-                        .5,
-                      )!,
-                      IgnorePointer(
-                        child: Center(
-                          child: DecoratedBox(
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: colors.surface,
-                            ),
-                            child: Icon(
-                              edge.isClosed
-                                  ? Icons.block
-                                  : edge.isRough
-                                  ? Icons.warning_amber
-                                  : Icons.traffic,
-                              semanticLabel: edge.isClosed
-                                  ? strings.roadwork
-                                  : edge.isRough
-                                  ? strings.roughRoad
-                                  : strings.congestion,
-                              color: colors.error,
-                              size: 20.r,
-                            ),
-                          ),
+                        child: Icon(
+                          edge.isClosed
+                              ? Icons.block
+                              : edge.isRough
+                              ? Icons.warning_amber
+                              : Icons.traffic,
+                          semanticLabel: edge.isClosed
+                              ? strings.roadwork
+                              : edge.isRough
+                              ? strings.roughRoad
+                              : strings.congestion,
+                          color: colors.error,
+                          size: 20.r,
                         ),
                       ),
                     ),
-                for (final order in available)
-                  _at(
-                    _point(graph.nodes[order.destinationNodeId]!, size),
-                    _orderMarker(context, order),
                   ),
-                if (courier != null)
-                  _at(
-                    courier,
-                    IgnorePointer(
-                      child:
-                          vehicle == FleetVehicle.scooter &&
-                              cosmetics.contains(Cosmetic.scooter)
-                          ? Assets.delivery.scooterSkin.image(
-                              fit: BoxFit.contain,
-                              semanticLabel: strings.scooterName,
-                            )
-                          : vehicleSprite(context, vehicle),
-                    ),
-                  ),
-              ],
-            );
-          },
-        ),
-      ),
+                ),
+            for (final order in available)
+              _at(
+                _point(graph.nodes[order.destinationNodeId]!, size),
+                _orderMarker(context, order),
+              ),
+            if (courier != null)
+              _at(
+                courier,
+                IgnorePointer(
+                  child:
+                      vehicle == FleetVehicle.scooter &&
+                          cosmetics.contains(Cosmetic.scooter)
+                      ? Assets.delivery.scooterSkin.image(
+                          fit: BoxFit.contain,
+                          semanticLabel: strings.scooterName,
+                        )
+                      : vehicleSprite(context, vehicle),
+                ),
+              ),
+          ],
+        );
+      },
     );
   }
 

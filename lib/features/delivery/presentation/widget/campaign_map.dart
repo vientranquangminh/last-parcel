@@ -4,7 +4,6 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../common/extensions/build_context_ext.dart';
@@ -205,34 +204,31 @@ class _CampaignMapState extends State<CampaignMap> {
     if (_failed) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [widget.map, Text(strings.deliveryMapUnavailable)],
+        children: [
+          Expanded(child: widget.map),
+          Text(strings.deliveryMapUnavailable, textAlign: TextAlign.center),
+        ],
       );
     }
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(24.r),
-      child: AspectRatio(
-        aspectRatio: 1.24,
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            Semantics(
-              label: strings.deliveryMap3d,
-              child: AndroidView(
-                viewType: _channelName,
-                layoutDirection: Directionality.of(context),
-                creationParams: _scene,
-                creationParamsCodec: const StandardMessageCodec(),
-                onPlatformViewCreated: _viewCreated,
-              ),
-            ),
-            if (!_ready)
-              ColoredBox(
-                color: Theme.of(context).colorScheme.surfaceContainer,
-                child: Center(child: Text(strings.deliveryMapLoading)),
-              ),
-          ],
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        Semantics(
+          label: strings.deliveryMap3d,
+          child: AndroidView(
+            viewType: _channelName,
+            layoutDirection: Directionality.of(context),
+            creationParams: _scene,
+            creationParamsCodec: const StandardMessageCodec(),
+            onPlatformViewCreated: _viewCreated,
+          ),
         ),
-      ),
+        if (!_ready)
+          ColoredBox(
+            color: Theme.of(context).colorScheme.surfaceContainerHigh,
+            child: Center(child: Text(strings.deliveryMapLoading)),
+          ),
+      ],
     );
   }
 }

@@ -4,6 +4,7 @@ extends Node3D
 const ART := preload("res://city_art.gd")
 const STYLE := preload("res://hud_theme.gd")
 const CAMERA_OFFSET := Vector3(20.5, 42.0, 31.0)
+const PORTRAIT_OFFSET := Vector3(41.0, 44.0, 19.0)
 const WATER := Color("#b4dcd1")
 const POSITIONS := {
 	"depot": Vector2(-6, 5), "south": Vector2(-1.5, 5), "lane": Vector2(3, 5),
@@ -35,6 +36,7 @@ var state: Dictionary = {}
 var layout_key := ""
 var vehicle_key := ""
 var viewport_size := Vector2.ZERO
+var camera_offset := CAMERA_OFFSET
 var progress: Variant
 var bridge: JavaScriptObject
 var callbacks: Array[JavaScriptObject] = []
@@ -252,6 +254,10 @@ func _fit_camera() -> void:
 	if extent.x < 1 or extent.y < 1:
 		return
 	viewport_size = extent
+	var view_offset := PORTRAIT_OFFSET if extent.x < extent.y else CAMERA_OFFSET
+	if view_offset != camera_offset:
+		camera_offset = view_offset
+		camera.look_at(camera.position - camera_offset)
 	var right := camera.basis.x
 	var up := camera.basis.y
 	var minimum := Vector2(INF, INF)
@@ -262,7 +268,7 @@ func _fit_camera() -> void:
 		maximum = maximum.max(projected)
 	var center := (minimum + maximum) * 0.5
 	var span := maximum - minimum
-	var target := right * center.x + up * center.y + CAMERA_OFFSET
+	var target := right * center.x + up * center.y + camera_offset
 	var size := maxf(span.y, span.x * extent.y / extent.x) * 1.06
 	for marker in markers:
 		var at: Vector3 = marker.at

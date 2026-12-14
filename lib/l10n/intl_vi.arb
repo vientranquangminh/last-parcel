@@ -141,7 +141,7 @@
     "shopDepotDescription": "Thêm kho hàng cửa vàng vào bản đồ.",
     "shopBuy": "Mua · {price}",
     "rewardUnavailable": "Chưa có video để xem lúc này.",
-    "deliveryBoard": "Bảng điều phối",
+    "deliveryBoard": "Khay hàng",
     "deliveryPairGoal": "Thưởng cặp đơn · +{coins} xu",
     "deliveryPairReady": "Tuyến này được thưởng · +{coins} xu",
     "deliveryPairStops": "Giao {first} và {second} đúng hạn.",
@@ -149,5 +149,7 @@
     "deliveryPairEarned": "Đã nhận thưởng cặp đơn · +{coins} xu",
     "deliveryAddStop": "Thêm {destination}",
     "deliveryRemoveStop": "Bỏ {destination}",
-    "tutorialPair": "So thời gian di chuyển với hạn của từng đơn. Giao cả hai đơn trong cặp đúng hạn để nhận thêm xu."
+    "tutorialPair": "So thời gian di chuyển với hạn của từng đơn. Giao cả hai đơn trong cặp đúng hạn để nhận thêm xu.",
+    "deliverySettings": "Menu trạm giao",
+    "deliveryParcelMinutes": "{minute}p"
 }

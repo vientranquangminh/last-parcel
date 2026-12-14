@@ -141,7 +141,7 @@
     "shopDepotDescription": "يضيف مستودعًا بباب ذهبي إلى خريطتك.",
     "shopBuy": "شراء · {price}",
     "rewardUnavailable": "الفيديو غير متاح الآن.",
-    "deliveryBoard": "لوحة التوصيل",
+    "deliveryBoard": "رف الطرود",
     "deliveryPairGoal": "مكافأة الطلبين · +{coins} عملة",
     "deliveryPairReady": "المكافأة ضمن الربح · +{coins} عملة",
     "deliveryPairStops": "سلّم طلبَي {first} و{second} في الموعد.",
@@ -149,5 +149,7 @@
     "deliveryPairEarned": "ربحت مكافأة الطلبين · +{coins} عملة",
     "deliveryAddStop": "أضف {destination}",
     "deliveryRemoveStop": "أزل {destination}",
-    "tutorialPair": "قارن وقت الرحلة بالموعدين. سلّم الطلبين المرتبطين في الموعد لتحصل على مكافأة."
+    "tutorialPair": "قارن وقت الرحلة بالموعدين. سلّم الطلبين المرتبطين في الموعد لتحصل على مكافأة.",
+    "deliverySettings": "قائمة المستودع",
+    "deliveryParcelMinutes": "{minute} د"
 }

@@ -30,7 +30,9 @@ Widget vehicleSprite(BuildContext context, FleetVehicle vehicle) {
 }
 
 class GaragePanel extends ConsumerWidget {
-  const GaragePanel({super.key});
+  const GaragePanel({super.key, this.initiallyExpanded = false});
+
+  final bool initiallyExpanded;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -39,6 +41,7 @@ class GaragePanel extends ConsumerWidget {
     final notifier = ref.read(deliveryDayProvider.notifier);
     final strings = context.localization;
     return ExpansionTile(
+      initiallyExpanded: initiallyExpanded,
       tilePadding: EdgeInsets.zero,
       leading: SizedBox.square(
         dimension: 40.r,
