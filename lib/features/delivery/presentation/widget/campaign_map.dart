@@ -133,6 +133,7 @@ class _CampaignMapState extends State<CampaignMap> {
           },
       ],
       'parked': map.parkedNodeId ?? graph.depot.id,
+      'layout': ?graph.layout?.json,
       'orders': [
         if (map.reactions case final reactions?)
           for (final reaction in reactions)

@@ -1,8 +1,12 @@
+import 'dart:convert';
+
 import 'package:equatable/equatable.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../../common/utils/game_diagnostics.dart';
+import '../../../../gen/assets.gen.dart';
 import '../model/garage.dart';
 import '../model/road_graph.dart';
 import '../model/rush_shift.dart';
@@ -11,14 +15,15 @@ import 'delivery_day_notifier.dart';
 /// The rush mode's level records and the shift being played.
 class RushState extends Equatable {
   RushState({
-    required this.graph,
+    required Map<RushMap, RoadGraph> graphs,
     Map<String, int> best = const {},
     this.shift,
     this.paused = false,
     this.improved = false,
-  }) : best = Map.unmodifiable(best);
+  }) : graphs = Map.unmodifiable(graphs),
+       best = Map.unmodifiable(best);
 
-  final RoadGraph graph;
+  final Map<RushMap, RoadGraph> graphs;
   final Map<String, int> best;
   final RushShift? shift;
   final bool paused;
@@ -45,7 +50,7 @@ class RushState extends Equatable {
     bool? paused,
     bool? improved,
   }) => RushState(
-    graph: graph,
+    graphs: graphs,
     best: best ?? this.best,
     shift: clearShift ? null : shift ?? this.shift,
     paused: paused ?? this.paused,
@@ -55,6 +60,18 @@ class RushState extends Equatable {
   @override
   List<Object?> get props => [best, shift, paused, improved];
 }
+
+final rushGraphProvider = FutureProvider.family<RoadGraph, RushMap>((
+  ref,
+  map,
+) async {
+  final raw = await rootBundle.loadString(switch (map) {
+    RushMap.homeTown => Assets.delivery.residentialGraph,
+    RushMap.harbor => Assets.delivery.harborGraph,
+    RushMap.oldTown => Assets.delivery.oldTownGraph,
+  });
+  return RoadGraph.fromJson(jsonDecode(raw) as Map<String, dynamic>);
+});
 
 final rushProvider = AsyncNotifierProvider<RushNotifier, RushState>(
   RushNotifier.new,
@@ -66,10 +83,14 @@ class RushNotifier extends AsyncNotifier<RushState> {
 
   @override
   Future<RushState> build() async {
-    final graph = await ref.watch(residentialRoadGraphProvider.future);
+    final graphs = {
+      RushMap.homeTown: await ref.watch(residentialRoadGraphProvider.future),
+      for (final map in [RushMap.harbor, RushMap.oldTown])
+        map: await ref.watch(rushGraphProvider(map).future),
+    };
     final settings = await SharedPreferences.getInstance();
     return RushState(
-      graph: graph,
+      graphs: graphs,
       best: {
         for (final level in RushLevel.all)
           level.id: ?settings.getInt('$bestPrefix${level.id}'),
@@ -83,7 +104,11 @@ class RushNotifier extends AsyncNotifier<RushState> {
     if (current == null || !current.isOpen(level)) return;
     state = AsyncData(
       current.copyWith(
-        shift: RushShift.start(level, current.graph, RushState.vehicle.spec),
+        shift: RushShift.start(
+          level,
+          current.graphs[level.map]!,
+          RushState.vehicle.spec,
+        ),
         paused: false,
         improved: false,
       ),

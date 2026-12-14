@@ -9,11 +9,18 @@ typedef Bot = RushShift Function(RushShift shift);
 
 /// Plays every rush level with simple strategies and prints their scores.
 void main() {
-  final graph = RoadGraph.fromJson(
-    jsonDecode(
-      File('assets/delivery/residential_graph.json').readAsStringSync(),
-    ) as Map<String, dynamic>,
-  );
+  final graphs = {
+    for (final (map, file) in [
+      (RushMap.homeTown, 'residential'),
+      (RushMap.harbor, 'harbor'),
+      (RushMap.oldTown, 'old_town'),
+    ])
+      map: RoadGraph.fromJson(
+        jsonDecode(
+          File('assets/delivery/${file}_graph.json').readAsStringSync(),
+        ) as Map<String, dynamic>,
+      ),
+  };
   final bots = <String, Bot>{
     'idle': (shift) => shift,
     'all': (shift) {
@@ -55,7 +62,11 @@ void main() {
   for (final level in RushLevel.all) {
     final scores = <String, int>{};
     for (final MapEntry(key: name, value: bot) in bots.entries) {
-      var shift = RushShift.start(level, graph, FleetVehicle.scooter.spec);
+      var shift = RushShift.start(
+        level,
+        graphs[level.map]!,
+        FleetVehicle.scooter.spec,
+      );
       while (!shift.isOver) {
         shift = bot(shift).advance(.25);
       }

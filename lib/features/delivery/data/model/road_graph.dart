@@ -62,8 +62,24 @@ class RoadEdge extends Equatable {
   ];
 }
 
+/// Where a map's addresses and islands sit in the 3D city, in world units.
+class MapLayout {
+  const MapLayout(this.json);
+
+  final Map<String, dynamic> json;
+
+  /// Reads a layout from a graph file, or null when the map has none.
+  static MapLayout? fromJson(Object? json) {
+    if (json is! Map<String, dynamic>) return null;
+    if (json['positions'] is! Map || json['islands'] is! List) {
+      throw const FormatException('Invalid map layout.');
+    }
+    return MapLayout(json);
+  }
+}
+
 class RoadGraph {
-  RoadGraph(Iterable<RoadNode> nodes, Iterable<RoadEdge> edges)
+  RoadGraph(Iterable<RoadNode> nodes, Iterable<RoadEdge> edges, {this.layout})
     : nodes = Map.unmodifiable({for (final node in nodes) node.id: node}),
       edges = List.unmodifiable(edges) {
     if (this.nodes.length != nodes.length) {
@@ -135,11 +151,16 @@ class RoadGraph {
             (edge['allowedVehicleTags'] as List?)?.cast<String>().toSet() ?? {},
       ),
     );
-    return RoadGraph(nodes, edges);
+    return RoadGraph(nodes, edges, layout: MapLayout.fromJson(json['layout']));
   }
+
+  /// Returns this map with its roads replaced by [edges].
+  RoadGraph withEdges(Iterable<RoadEdge> edges) =>
+      RoadGraph(nodes.values, edges, layout: layout);
 
   final Map<String, RoadNode> nodes;
   final List<RoadEdge> edges;
+  final MapLayout? layout;
   final _outgoing = <String, List<RoadEdge>>{};
   late final RoadNode depot;
 

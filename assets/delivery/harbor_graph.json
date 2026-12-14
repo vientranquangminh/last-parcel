@@ -1,0 +1,466 @@
+{
+  "nodes": [
+    {
+      "id": "h_depot",
+      "x": 0.08,
+      "y": 0.92,
+      "districtId": "residential",
+      "kind": "depot"
+    },
+    {
+      "id": "h_cross",
+      "x": 0.26,
+      "y": 0.92,
+      "districtId": "residential",
+      "kind": "junction"
+    },
+    {
+      "id": "h_fish",
+      "x": 0.44,
+      "y": 0.92,
+      "districtId": "residential",
+      "kind": "delivery"
+    },
+    {
+      "id": "h_square",
+      "x": 0.08,
+      "y": 0.649,
+      "districtId": "residential",
+      "kind": "delivery"
+    },
+    {
+      "id": "h_cafe",
+      "x": 0.26,
+      "y": 0.649,
+      "districtId": "residential",
+      "kind": "delivery"
+    },
+    {
+      "id": "h_flower",
+      "x": 0.44,
+      "y": 0.649,
+      "districtId": "residential",
+      "kind": "delivery"
+    },
+    {
+      "id": "h_pier",
+      "x": 0.74,
+      "y": 0.92,
+      "districtId": "commercial",
+      "kind": "delivery"
+    },
+    {
+      "id": "h_ship",
+      "x": 0.74,
+      "y": 0.649,
+      "districtId": "commercial",
+      "kind": "delivery"
+    },
+    {
+      "id": "h_light",
+      "x": 0.92,
+      "y": 0.649,
+      "districtId": "commercial",
+      "kind": "delivery"
+    },
+    {
+      "id": "h_master",
+      "x": 0.92,
+      "y": 0.92,
+      "districtId": "commercial",
+      "kind": "delivery"
+    },
+    {
+      "id": "h_ware",
+      "x": 0.08,
+      "y": 0.08,
+      "districtId": "industrial",
+      "kind": "delivery"
+    },
+    {
+      "id": "h_school",
+      "x": 0.44,
+      "y": 0.08,
+      "districtId": "industrial",
+      "kind": "delivery"
+    }
+  ],
+  "edges": [
+    {
+      "id": "h_depot-h_cross",
+      "from": "h_depot",
+      "to": "h_cross",
+      "distanceMeters": 2150,
+      "baseSpeedKph": 45
+    },
+    {
+      "id": "h_cross-h_depot",
+      "from": "h_cross",
+      "to": "h_depot",
+      "distanceMeters": 2150,
+      "baseSpeedKph": 45
+    },
+    {
+      "id": "h_cross-h_fish",
+      "from": "h_cross",
+      "to": "h_fish",
+      "distanceMeters": 2150,
+      "baseSpeedKph": 45
+    },
+    {
+      "id": "h_fish-h_cross",
+      "from": "h_fish",
+      "to": "h_cross",
+      "distanceMeters": 2150,
+      "baseSpeedKph": 45
+    },
+    {
+      "id": "h_cross-h_cafe",
+      "from": "h_cross",
+      "to": "h_cafe",
+      "distanceMeters": 2400,
+      "baseSpeedKph": 25
+    },
+    {
+      "id": "h_cafe-h_cross",
+      "from": "h_cafe",
+      "to": "h_cross",
+      "distanceMeters": 2400,
+      "baseSpeedKph": 25
+    },
+    {
+      "id": "h_square-h_cafe",
+      "from": "h_square",
+      "to": "h_cafe",
+      "distanceMeters": 2150,
+      "baseSpeedKph": 25
+    },
+    {
+      "id": "h_cafe-h_square",
+      "from": "h_cafe",
+      "to": "h_square",
+      "distanceMeters": 2150,
+      "baseSpeedKph": 25
+    },
+    {
+      "id": "h_cafe-h_flower",
+      "from": "h_cafe",
+      "to": "h_flower",
+      "distanceMeters": 2150,
+      "baseSpeedKph": 25
+    },
+    {
+      "id": "h_flower-h_cafe",
+      "from": "h_flower",
+      "to": "h_cafe",
+      "distanceMeters": 2150,
+      "baseSpeedKph": 25
+    },
+    {
+      "id": "h_depot-h_square",
+      "from": "h_depot",
+      "to": "h_square",
+      "distanceMeters": 2400,
+      "baseSpeedKph": 25
+    },
+    {
+      "id": "h_square-h_depot",
+      "from": "h_square",
+      "to": "h_depot",
+      "distanceMeters": 2400,
+      "baseSpeedKph": 25
+    },
+    {
+      "id": "h_fish-h_flower",
+      "from": "h_fish",
+      "to": "h_flower",
+      "distanceMeters": 2400,
+      "baseSpeedKph": 25
+    },
+    {
+      "id": "h_flower-h_fish",
+      "from": "h_flower",
+      "to": "h_fish",
+      "distanceMeters": 2400,
+      "baseSpeedKph": 25
+    },
+    {
+      "id": "h_fish-h_pier",
+      "from": "h_fish",
+      "to": "h_pier",
+      "distanceMeters": 3600,
+      "baseSpeedKph": 45
+    },
+    {
+      "id": "h_pier-h_fish",
+      "from": "h_pier",
+      "to": "h_fish",
+      "distanceMeters": 3600,
+      "baseSpeedKph": 45
+    },
+    {
+      "id": "h_flower-h_ship",
+      "from": "h_flower",
+      "to": "h_ship",
+      "distanceMeters": 3600,
+      "baseSpeedKph": 30
+    },
+    {
+      "id": "h_ship-h_flower",
+      "from": "h_ship",
+      "to": "h_flower",
+      "distanceMeters": 3600,
+      "baseSpeedKph": 30
+    },
+    {
+      "id": "h_pier-h_ship",
+      "from": "h_pier",
+      "to": "h_ship",
+      "distanceMeters": 2400,
+      "baseSpeedKph": 25
+    },
+    {
+      "id": "h_ship-h_pier",
+      "from": "h_ship",
+      "to": "h_pier",
+      "distanceMeters": 2400,
+      "baseSpeedKph": 25
+    },
+    {
+      "id": "h_ship-h_light",
+      "from": "h_ship",
+      "to": "h_light",
+      "distanceMeters": 2150,
+      "baseSpeedKph": 25
+    },
+    {
+      "id": "h_light-h_ship",
+      "from": "h_light",
+      "to": "h_ship",
+      "distanceMeters": 2150,
+      "baseSpeedKph": 25
+    },
+    {
+      "id": "h_light-h_master",
+      "from": "h_light",
+      "to": "h_master",
+      "distanceMeters": 2400,
+      "baseSpeedKph": 25
+    },
+    {
+      "id": "h_master-h_light",
+      "from": "h_master",
+      "to": "h_light",
+      "distanceMeters": 2400,
+      "baseSpeedKph": 25
+    },
+    {
+      "id": "h_master-h_pier",
+      "from": "h_master",
+      "to": "h_pier",
+      "distanceMeters": 2150,
+      "baseSpeedKph": 25
+    },
+    {
+      "id": "h_pier-h_master",
+      "from": "h_pier",
+      "to": "h_master",
+      "distanceMeters": 2150,
+      "baseSpeedKph": 25
+    },
+    {
+      "id": "h_square-h_ware",
+      "from": "h_square",
+      "to": "h_ware",
+      "distanceMeters": 5050,
+      "baseSpeedKph": 30
+    },
+    {
+      "id": "h_ware-h_square",
+      "from": "h_ware",
+      "to": "h_square",
+      "distanceMeters": 5050,
+      "baseSpeedKph": 30
+    },
+    {
+      "id": "h_flower-h_school",
+      "from": "h_flower",
+      "to": "h_school",
+      "distanceMeters": 5050,
+      "baseSpeedKph": 30
+    },
+    {
+      "id": "h_school-h_flower",
+      "from": "h_school",
+      "to": "h_flower",
+      "distanceMeters": 5050,
+      "baseSpeedKph": 30
+    },
+    {
+      "id": "h_ware-h_school",
+      "from": "h_ware",
+      "to": "h_school",
+      "distanceMeters": 4300,
+      "baseSpeedKph": 25
+    },
+    {
+      "id": "h_school-h_ware",
+      "from": "h_school",
+      "to": "h_ware",
+      "distanceMeters": 4300,
+      "baseSpeedKph": 25
+    }
+  ],
+  "layout": {
+    "positions": {
+      "h_depot": [
+        -4.5,
+        5
+      ],
+      "h_cross": [
+        0,
+        5
+      ],
+      "h_fish": [
+        4.5,
+        5
+      ],
+      "h_square": [
+        -4.5,
+        0
+      ],
+      "h_cafe": [
+        0,
+        0
+      ],
+      "h_flower": [
+        4.5,
+        0
+      ],
+      "h_pier": [
+        12,
+        5
+      ],
+      "h_ship": [
+        12,
+        0
+      ],
+      "h_light": [
+        16.5,
+        0
+      ],
+      "h_master": [
+        16.5,
+        5
+      ],
+      "h_ware": [
+        -4.5,
+        -10.5
+      ],
+      "h_school": [
+        4.5,
+        -10.5
+      ]
+    },
+    "islands": [
+      {
+        "center": [
+          0,
+          2
+        ],
+        "size": [
+          14,
+          13
+        ],
+        "theme": 0,
+        "grass": 0,
+        "lots": [
+          [
+            -2.25,
+            2.5
+          ],
+          [
+            2.25,
+            2.5
+          ],
+          [
+            -2.25,
+            -2.6
+          ],
+          [
+            2.25,
+            -2.6
+          ],
+          [
+            -2.25,
+            7.1
+          ],
+          [
+            2.25,
+            7.1
+          ]
+        ]
+      },
+      {
+        "center": [
+          14.75,
+          2
+        ],
+        "size": [
+          11,
+          13
+        ],
+        "theme": 1,
+        "grass": 3,
+        "lots": [
+          [
+            14.25,
+            2.5
+          ],
+          [
+            18.6,
+            2.5
+          ],
+          [
+            14.25,
+            7.05
+          ],
+          [
+            14.25,
+            -2.7
+          ]
+        ]
+      },
+      {
+        "center": [
+          0,
+          -11.5
+        ],
+        "size": [
+          14,
+          9
+        ],
+        "theme": 2,
+        "grass": 2,
+        "lots": [
+          [
+            -2.25,
+            -8.5
+          ],
+          [
+            2.25,
+            -8.5
+          ],
+          [
+            -2.25,
+            -13.2
+          ],
+          [
+            2.25,
+            -13.2
+          ]
+        ]
+      }
+    ]
+  }
+}
