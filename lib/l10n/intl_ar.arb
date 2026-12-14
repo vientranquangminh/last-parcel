@@ -194,5 +194,12 @@
     "autoRoutePaused": "القاعدة التلقائية متوقفة",
     "autoRouteResult": "{vehicle} تلقائيًا: {count} في الموعد · +{profit} عملة",
     "decrease": "إنقاص",
-    "increase": "زيادة"
+    "increase": "زيادة",
+    "coachBestFound": "أفضل مسار! لا توجد خطة تربح أكثر اليوم.",
+    "coachMoreProfit": "أفضل مسار يربح {coins} عملة إضافية.",
+    "coachMoreStars": "خطة أخرى تصل إلى {stars}/3 أختام.",
+    "coachShowBest": "عرض أفضل مسار",
+    "coachBestRoute": "الأفضل: {stops} · {coins} عملة",
+    "coachStarsRoute": "أكثر الأختام: {stops} · {stars}/3",
+    "coachEarned": "+{coins} عملة"
 }

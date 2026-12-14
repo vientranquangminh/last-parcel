@@ -18,6 +18,7 @@ import '../model/delivery_reward.dart';
 import '../model/garage.dart';
 import '../model/prototype_day.dart';
 import '../model/road_graph.dart';
+import '../model/route_coach.dart';
 import '../model/shift_challenge.dart';
 import '../repository/account_profile.dart';
 import '../repository/cloud_snapshot.dart';
@@ -148,6 +149,38 @@ class DeliveryDayNotifier extends Notifier<DeliveryDayState> {
     shiftMinutes: prototypeShiftMinutes,
     pair: state.daily?.pair,
   );
+
+  Object? _benchmarkKey;
+  RouteBenchmark? _benchmark;
+
+  /// Returns the best routes the current offers allow for the active vehicle.
+  RouteBenchmark? benchmark(RoadGraph graph) {
+    final key = (
+      state.daily,
+      state.day,
+      state.garage.vehicle,
+      state.projects.length,
+      state.offers.length,
+      state.helperPlan?.stops.length,
+    );
+    if (key == _benchmarkKey) return _benchmark;
+    final reserved = {
+      for (final stop in state.helperPlan?.stops ?? const <DeliveryStop>[])
+        stop.order.id,
+    };
+    _benchmarkKey = key;
+    return _benchmark = benchmarkRoutes(
+      graph: graph,
+      vehicle: state.garage.vehicle,
+      offers: [
+        for (final order in state.offers)
+          if (!reserved.contains(order.id)) order,
+      ],
+      shiftMinutes: prototypeShiftMinutes,
+      pair: state.daily?.pair,
+      challenge: challenge,
+    );
+  }
 
   /// Plans the route the dispatch rule would launch beside the current plan.
   DeliveryPlan? helperPreview(RoadGraph graph) {

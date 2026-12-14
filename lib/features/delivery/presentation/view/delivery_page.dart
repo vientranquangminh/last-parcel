@@ -38,6 +38,7 @@ import '../../../../common/widgets/app_platform_modal_sheet.dart';
 import '../../../../common/widgets/app_platform_switch.dart';
 import '../../../../common/utils/game_diagnostics.dart';
 import '../widget/garage_panel.dart';
+import '../widget/shift_result.dart';
 import '../widget/delivery_order_list.dart';
 import '../widget/depot_plate.dart';
 import '../widget/shift_stamp_board.dart';
@@ -763,6 +764,8 @@ class _DeliveryPageState extends ConsumerState<DeliveryPage>
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final canAdvance = day.canAdvance(challenge);
+    final attempt = challenge?.earnedBy(plan) ?? const <ShiftStamp>{};
+    final benchmark = notifier.benchmark(graph);
     final nextVehicle = FleetVehicle.values
         .where((vehicle) => !day.garage.owned.contains(vehicle))
         .firstOrNull;
@@ -783,6 +786,23 @@ class _DeliveryPageState extends ConsumerState<DeliveryPage>
                 style: theme.textTheme.titleMedium?.copyWith(
                   fontWeight: FontWeight.w800,
                 ),
+              ),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  if (challenge?.canClear == true)
+                    ShiftResultStars(
+                      earned: attempt,
+                      kept: day.todayStamps.difference(attempt),
+                    ),
+                  CoinCountUp(
+                    coins: day.shiftProfit,
+                    style: theme.textTheme.titleLarge?.copyWith(
+                      color: colors.primary,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ],
               ),
               if (challenge?.canClear == true) ...[
                 Text(
@@ -826,6 +846,13 @@ class _DeliveryPageState extends ConsumerState<DeliveryPage>
                   style: theme.textTheme.titleSmall?.copyWith(
                     color: colors.primary,
                   ),
+                ),
+              if (benchmark != null)
+                RouteCoachCard(
+                  plan: plan,
+                  benchmark: benchmark,
+                  challenge: challenge,
+                  stamps: day.todayStamps,
                 ),
               if (nextVehicle != null)
                 Text(
