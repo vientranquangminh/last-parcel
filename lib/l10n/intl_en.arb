@@ -784,5 +784,52 @@
         }
     },
     "devShowAnswer": "Show the answer (testing only)",
-    "splashTagline": "Every parcel finds its door."
+    "splashTagline": "Every parcel finds its door.",
+    "leaderboardTitle": "Today's leaderboard",
+    "leaderboardPlayers": "{count, plural, =1{1 courier} other{{count} couriers}}",
+    "leaderboardRefresh": "Refresh the leaderboard",
+    "leaderboardOffline": "The leaderboard needs a connection.",
+    "leaderboardEmpty": "No scores yet. Be the first!",
+    "leaderboardCourier": "Courier {code}",
+    "leaderboardScore": "{coins} coins",
+    "@leaderboardPlayers": {
+        "placeholders": {
+            "count": {
+                "type": "int"
+            }
+        }
+    },
+    "@leaderboardCourier": {
+        "placeholders": {
+            "code": {
+                "type": "String"
+            }
+        }
+    },
+    "@leaderboardScore": {
+        "placeholders": {
+            "coins": {
+                "type": "int"
+            }
+        }
+    },
+    "leaderboardMe": "{name} (you)",
+    "leaderboardSignIn": "Sign in to put your name on the board",
+    "leaderboardNameAs": "Playing as {name} · change name",
+    "leaderboardNameTitle": "Your courier name",
+    "leaderboardNameSave": "Save",
+    "@leaderboardMe": {
+        "placeholders": {
+            "name": {
+                "type": "String"
+            }
+        }
+    },
+    "@leaderboardNameAs": {
+        "placeholders": {
+            "name": {
+                "type": "String"
+            }
+        }
+    }
 }

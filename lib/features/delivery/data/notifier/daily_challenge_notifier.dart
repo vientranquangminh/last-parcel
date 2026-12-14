@@ -1,14 +1,19 @@
+import 'dart:async';
+
 import 'package:equatable/equatable.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../../common/utils/game_diagnostics.dart';
 import '../model/daily_challenge.dart';
+import '../model/daily_leaderboard.dart';
 import '../model/delivery_plan.dart';
 import '../model/garage.dart';
 import '../model/prototype_day.dart';
 import '../model/road_graph.dart';
 import '../model/route_coach.dart';
+import '../repository/daily_leaderboard_repository.dart';
+import 'backup_account.dart';
 import 'delivery_day_notifier.dart';
 
 final challengeClockProvider = Provider<DateTime Function()>(
@@ -66,6 +71,24 @@ class DailyChallengeState extends Equatable {
   @override
   List<Object?> get props => [challenge.key, selected, result, best, streak];
 }
+
+final dailyLeaderboardProvider = FutureProvider.autoDispose
+    .family<DailyLeaderboard?, String>((ref, day) async {
+      final repository = ref.watch(dailyLeaderboardRepositoryProvider);
+      if (repository == null) return null;
+      ref.watch(backupUserProvider);
+      final board = await repository.load(day);
+      final local = ref.read(dailyChallengeProvider).value;
+      final best = local?.challenge.key == day ? local?.best : null;
+      if (board.me == null ||
+          best == null ||
+          best <= 0 ||
+          (board.score ?? 0) >= best) {
+        return board;
+      }
+      await repository.submit(day, best);
+      return repository.load(day);
+    });
 
 final dailyChallengeProvider =
     AsyncNotifierProvider<DailyChallengeNotifier, DailyChallengeState>(
@@ -158,17 +181,33 @@ class DailyChallengeNotifier extends AsyncNotifier<DailyChallengeState> {
     final best = current.best == null || plan.profit > current.best!
         ? plan.profit
         : current.best!;
+    final improved = current.best == null || best > current.best!;
     await settings.setInt('$_bestPrefix$key', best);
     await settings.setInt(_streakKey, streak);
     await settings.setString(_lastKey, key);
     state = AsyncData(
       current.copyWith(result: plan, best: best, streak: streak),
     );
+    if (improved && best > 0) unawaited(_submit(key, best));
     GameDiagnostics.event('daily_challenge_played', {
       'date': key,
       'profit': plan.profit,
       'streak': streak,
     });
+  }
+
+  /// Sends a new best [score] to the leaderboard and refreshes it.
+  Future<void> _submit(String day, int score) async {
+    final repository = ref.read(dailyLeaderboardRepositoryProvider);
+    if (repository == null) return;
+    try {
+      await repository.submit(day, score);
+    } on Object catch (error) {
+      GameDiagnostics.event('leaderboard_submit_failed', {
+        'error': error.runtimeType.toString(),
+      });
+    }
+    ref.invalidate(dailyLeaderboardProvider(day));
   }
 
   /// Clears the result so the player can plan again.

@@ -237,5 +237,17 @@
     "dailyRetry": "Thử lại",
     "dailyPlay": "Chơi thử thách hôm nay",
     "devShowAnswer": "Xem đáp án (chỉ để thử nghiệm)",
-    "splashTagline": "Gói hàng nào cũng tìm được cửa nhà."
+    "splashTagline": "Gói hàng nào cũng tìm được cửa nhà.",
+    "leaderboardTitle": "Bảng xếp hạng hôm nay",
+    "leaderboardPlayers": "{count} người giao hàng",
+    "leaderboardRefresh": "Tải lại bảng xếp hạng",
+    "leaderboardOffline": "Cần kết nối mạng để xem bảng xếp hạng.",
+    "leaderboardEmpty": "Chưa có điểm nào. Hãy là người đầu tiên!",
+    "leaderboardCourier": "Shipper {code}",
+    "leaderboardScore": "{coins} xu",
+    "leaderboardMe": "{name} (bạn)",
+    "leaderboardSignIn": "Đăng nhập để ghi tên lên bảng xếp hạng",
+    "leaderboardNameAs": "Đang chơi với tên {name} · đổi tên",
+    "leaderboardNameTitle": "Tên shipper của bạn",
+    "leaderboardNameSave": "Lưu"
 }
