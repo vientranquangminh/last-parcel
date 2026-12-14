@@ -59,6 +59,14 @@ lib/
 
 ## Delivery prototype
 
+The staging splash launches the landscape Delivery Trials prototype at `/trials`. `DeliveryTrial` defines five fixed
+road graphs and parcel deadlines. `TrialRun` uses the existing `RoadGraph.shortestPath` at each junction, advances in
+seconds, carries up to two orders, and awards stars from on-time deliveries in a single attempt. Graphs specify only
+horizontal and vertical links. The timed drawbridge swaps to a graph without the closed link, and fragile cargo can be
+damaged if the player permits rough roads. Trials shares the Android `GodotCityView` bridge with the campaign. The
+backend receives the active street for vehicle motion and a separate trail for the route preview. A fixed camera yaw
+keeps streets aligned with the screen. Best scores live in SharedPreferences separately from campaign checkpoints.
+
 The guest route at `/` opens `lib/features/delivery/presentation/view/delivery_page.dart`. The feature uses Riverpod for the day state and keeps pathfinding, timing and settlement calculations in pure Dart models. Its bundled graph and artwork are in `assets/delivery/`. The template login placeholder is at `/onboarding`.
 
 City projects (`data/model/city_project.dart`) are roads the player builds with coins from the garage sheet. `DeliveryDayState.roadsFor` adds built projects to the day's graph for planning, dispatch and the map; generated offers and their deadlines still use the unimproved roads. Checkpoint schema 5 stores the built projects, and the Godot map draws a project road as a greenway.

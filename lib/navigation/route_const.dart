@@ -4,6 +4,7 @@ abstract class AppRouteName {
   static const cosmeticShop = 'cosmeticShop';
   static const dailyChallenge = 'dailyChallenge';
   static const rush = 'rush';
+  static const trials = 'trials';
   static const splash = 'splash';
 }
 
@@ -13,5 +14,6 @@ abstract class AppRoutePath {
   static const cosmeticShop = '/shop';
   static const dailyChallenge = '/daily';
   static const rush = '/rush';
+  static const trials = '/trials';
   static const splash = '/splash';
 }

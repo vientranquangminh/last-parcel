@@ -222,6 +222,38 @@ func _run() -> void:
 	_expect(map_view.landmark_spots.size() == 2, "Each landmark of the new map gets a lot.")
 	_expect(map_view.landmark_spots.any(func(spot): return spot.name == "Lighthouse"),
 		"New landmark kinds are drawn and named.")
+
+	preview.size = Vector2i(620, 320)
+	snapshot.trial = true
+	snapshot.minutes = 1.0
+	snapshot.parked = "depot"
+	snapshot.segments = []
+	snapshot.trail = [{"from": "depot", "to": "center"}, {"from": "center", "to": "square"}]
+	snapshot.orders = [{"id": "delivery-1", "at": "center", "label": "Bakery", "number": 0,
+		"badge": "A", "late": false}]
+	map_view.progress = null
+	map_view.set_scene(snapshot)
+	await process_frame
+	await process_frame
+	var depot_screen: Vector2 = map_view.camera.unproject_position(map_view._point("depot"))
+	var center_screen: Vector2 = map_view.camera.unproject_position(map_view._point("center"))
+	var square_screen: Vector2 = map_view.camera.unproject_position(map_view._point("square"))
+	_expect(is_equal_approx(depot_screen.y, center_screen.y) and is_equal_approx(center_screen.x, square_screen.x),
+		"The landscape trial camera projects horizontal and vertical streets as a right angle.")
+	map_view.camera_command("right")
+	_expect(is_zero_approx(map_view.view_yaw), "Turning cannot skew the trial map.")
+	_expect(map_view.markers[1].control.text == "A", "Trial badges match the parcel list.")
+	_expect(map_view.route.get_child_count() > 0, "The selected trial route appears before departure.")
+	_expect(map_view.vehicle.position.is_equal_approx(map_view._point("depot")),
+		"Previewing a trial route does not move the van.")
+	snapshot.segments = [{"from": "depot", "to": "center", "start": 0.0, "end": 1.0}]
+	map_view.set_scene(snapshot)
+	map_view.progress = 0.5
+	await process_frame
+	_expect(map_view.vehicle.position.is_equal_approx(map_view._point("depot").lerp(map_view._point("center"), 0.5)),
+		"The live van position follows the active street, independently of the route preview.")
+
+	snapshot.erase("trial")
 	snapshot.erase("layout")
 	snapshot.district = 0
 	map_view.set_scene(snapshot)

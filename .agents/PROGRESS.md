@@ -5,7 +5,7 @@ Snapshot of where the project stands, for the next agent. The live tracker is
 pull requests before you start. Architecture and file locations are in [CONTEXT.md](CONTEXT.md); conventions are in
 [CLAUDE.md](../CLAUDE.md).
 
-Last updated 2026-12-14 for staging build 10 and the next playtest.
+Last updated 2026-12-14 for the landscape Delivery Trials playtest.
 
 ## Owner's working rules
 
@@ -42,12 +42,12 @@ Last updated 2026-12-14 for staging build 10 and the next playtest.
 
 | Check | Last result |
 | --- | --- |
-| `flutter analyze` | No issues for the staging 9 follow-up |
-| `flutter test` | 104 passed for the staging 9 follow-up |
-| Godot `campaign_map_test.gd`, `delivery_test.gd` | 0 failures for the staging 9 follow-up |
+| `flutter analyze` | No issues for Delivery Trials |
+| `flutter test` | 110 passed, including first launch, all five gold plans and drawbridge timing |
+| Godot `campaign_map_test.gd`, `delivery_test.gd` | 0 failures. The campaign checks cover the trial projection and route preview. |
 | Economy and rush simulators | Both pass for the staging 9 follow-up |
 | Firestore rules emulator | 32 of 32 passed. Rules deployed by workflow run 49259078180 |
-| Latest staging build | [Build 10](https://appdistribution.firebase.google.com/testerapps/1:257870871135:android:5ae5165fa4910d3d0079ea/releases/7pvj7ikfrf8k8) at `f4099dc` (PR #41), [workflow run 49319130322](https://github.com/vientranquangminh/last-parcel/actions/runs/49319130322). Analysis, tests, signed APK build and Firebase upload passed. Physical Android validation is pending. |
+| Latest staging build | See the current verified Firebase install link in [issue #22](https://github.com/vientranquangminh/last-parcel/issues/22). [Build 10](https://appdistribution.firebase.google.com/testerapps/1:257870871135:android:5ae5165fa4910d3d0079ea/releases/7pvj7ikfrf8k8) at `f4099dc` is the pre-Trials baseline. |
 | Physical Android device | Not verified by an agent for anything since PR #21. The owner tests the staging builds |
 
 ## What is on `main`
@@ -110,19 +110,26 @@ real-time dispatch with several maps).
     `deliveryLandmark` (`delivery_map.dart`).
   - `rush_maps_test.dart` checks that every landmark has a lot and that every lot fits on its island.
 
+## Delivery Trials
+
+- Staging opens `/trials` from the splash screen. A fresh install starts the first lesson directly. Returning players
+  see the level list and their local best stars. The warehouse button returns to the existing campaign. On a phone,
+  Trials requests landscape while active and restores portrait on exit. The layout also works in a tall window.
+- Five authored levels teach one delivery, choosing a load of two, a timed drawbridge, fragile cargo and a harbor run
+  combining the hazards. The clock starts with the first dispatch and keeps running while reloading. In transit, tap a
+  loaded parcel to prioritize it at the next junction. The van returns automatically after the load is delivered.
+- The HUD shows the number of on-time deliveries needed for each star. A star opens the next level and each replay
+  starts with the same deadlines. Best stars are stored in `trial_stars_<level>`; campaign checkpoints are separate.
+- Trial streets are orthogonal and the Godot camera is aligned with the street axes. The map gets the remaining width
+  after the order panel and is tested at 740 × 350. The browser preview uses the Flutter map fallback.
+
 ## Open work, roughly in priority order
 
-1. **First-session comprehension and retention.** The owner still finds the game hard to understand and sees little
-   reason to continue. Campaign guidance is text inside Settings. The starting planner exposes several decisions before
-   the first delivery. Prototype one guided delivery with a visible objective and one suggested action at a time.
-   Introduce a genuine trade-off next: a quick guaranteed delivery versus a paired route that earns more if both
-   parcels arrive on time. Show the trade-off before dispatch and link earnings to the next practical unlock, such as
-   the scooter or a helper that handles routine deliveries. In an unprompted playtest with new players, record time to
-   first dispatch, whether players can explain their choice, and whether they voluntarily start another shift. No
-   retention result has been measured.
-2. **Android playtest of build 10.** On a day divisible by three with two banked stars, retry for the solo stamp.
-   Inspect the built shortcut and bridge camera at phone width, compare consecutive featured districts, and clear
-   Rush shift 1 to load Harbor directly.
+1. **Android playtest of Delivery Trials.** Check first launch, landscape rotation and the map at phone size. In an
+   unprompted playtest, record time to first dispatch, whether players understand the Drawbridge trade-off and whether
+   they voluntarily retry for another star. No physical Android validation or retention measurement has been made.
+2. **Progression after the Trials playtest.** Consider a visible earnable tool such as a helper for routine deliveries
+   once the star chase works. The prototype's progression is the next level and improved local stars.
 3. Rush follow-ups include a guided first shift, campaign coin rewards and cloud backup of scores.
 4. **Anti-cheat** for leaderboard scores through Cloud Functions. This needs the Firebase Blaze plan; the owner has not
    upgraded yet.

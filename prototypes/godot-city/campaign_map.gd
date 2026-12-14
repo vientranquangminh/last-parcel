@@ -8,6 +8,7 @@ const NAME_REACH := 2.4
 const NAME_SECONDS := 2.5
 const CAMERA_OFFSET := Vector3(20.5, 42.0, 31.0)
 const PORTRAIT_OFFSET := Vector3(41.0, 44.0, 19.0)
+const TRIAL_OFFSET := Vector3(0.0, 34.0, 16.0)
 const WATER := Color("#b4dcd1")
 const HELPER := Color("#5fc7c0")
 const GREENWAY_RAMP := 0.29
@@ -144,6 +145,8 @@ func zoom_by(factor: float, focus: Variant = null) -> void:
 
 ## Turns the map by [param angle] radians around its centre.
 func rotate_by(angle: float) -> void:
+	if state.get("trial", false):
+		return
 	view_yaw = wrapf(view_yaw + angle, -PI, PI)
 	_fit_camera()
 
@@ -250,7 +253,7 @@ func _show_name(text: String, at: Vector3) -> void:
 
 func set_scene(snapshot: Dictionary) -> void:
 	state = snapshot
-	var shape := JSON.stringify(state.get("layout"))
+	var shape := JSON.stringify([state.get("layout"), state.get("trial", false)])
 	if shape != map_shape:
 		map_shape = shape
 		view_zoom = 1.0
@@ -531,7 +534,7 @@ func _helper_segments() -> Array:
 
 func _build_route() -> void:
 	_clear(route)
-	_draw_dashes(state.segments, ART.GOLD, 0.0)
+	_draw_dashes(state.get("trail", state.segments), ART.GOLD, 0.0)
 	_draw_dashes(_helper_segments(), HELPER, 0.12)
 
 
@@ -572,7 +575,7 @@ func _build_markers(roads: Array[Dictionary]) -> void:
 		var number := int(order.number)
 		var auto := int(order.get("auto", 0))
 		var fill := Color("#f0a799") if order.late else (STYLE.GOLD if number > 0 else (HELPER if auto > 0 else STYLE.CREAM))
-		var text := str(number) if number > 0 else ("A%d" % auto if auto > 0 else "+")
+		var text := str(order.get("badge", str(number) if number > 0 else ("A%d" % auto if auto > 0 else "+")))
 		var marker := _marker(text, order.label,
 			_point(order.at) + Vector3.UP * 1.28, fill, STYLE.INK)
 		marker.mouse_filter = Control.MOUSE_FILTER_STOP if state.interactive else Control.MOUSE_FILTER_IGNORE
@@ -625,6 +628,8 @@ func _fit_camera() -> void:
 		return
 	viewport_size = extent
 	var base := PORTRAIT_OFFSET if extent.x < extent.y else CAMERA_OFFSET
+	if state.get("trial", false):
+		base = TRIAL_OFFSET
 	var view_offset := base.rotated(Vector3.UP, view_yaw)
 	if not view_offset.is_equal_approx(camera_offset):
 		camera_offset = view_offset

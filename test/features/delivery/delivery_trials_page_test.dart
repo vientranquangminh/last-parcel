@@ -1,0 +1,46 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_template/features/delivery/presentation/view/delivery_trials_page.dart';
+import 'package:flutter_template/generated/l10n.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+void main() {
+  testWidgets(
+    'the landscape board teaches one delivery and unlocks the next level',
+    (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      tester.view.physicalSize = const Size(740, 350);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await tester.pumpWidget(
+        const MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: DeliveryTrialsPage(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final map = find.byKey(const ValueKey('trial-map'));
+      final board = tester.getSize(map);
+      expect(board.width, greaterThan(740 * .65));
+      expect(board.height, greaterThan(350 * .80));
+      expect(find.textContaining('First Delivery'), findsOneWidget);
+      expect(find.text('Tap the bakery parcel to load it.'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('trial-parcel-bakery')));
+      await tester.pump();
+      await tester.tap(find.byKey(const ValueKey('trial-dispatch')));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 11));
+      await tester.pumpAndSettle();
+      expect(find.text('Level cleared'), findsOneWidget);
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getInt('trial_stars_1'), 3);
+      await tester.tap(find.byKey(const ValueKey('trial-next')));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Two Parcels'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+}

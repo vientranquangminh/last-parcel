@@ -1,10 +1,6 @@
-import 'dart:async';
 import 'dart:convert';
-import 'dart:io';
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/gestures.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -16,6 +12,7 @@ import '../../data/model/garage.dart';
 import '../../data/model/road_graph.dart';
 import '../../data/repository/cosmetic_store.dart';
 import 'delivery_map.dart';
+import 'godot_city_view.dart';
 import 'map_camera_controls.dart';
 
 class CampaignMap extends StatefulWidget {
@@ -41,28 +38,18 @@ class CampaignMap extends StatefulWidget {
 }
 
 class _CampaignMapState extends State<CampaignMap> {
-  static const _channelName = 'last_parcel/godot_map';
-  static bool get _canEmbed => !kIsWeb && Platform.isAndroid;
-
-  MethodChannel? _channel;
-  Timer? _startup;
-  bool _ready = false;
-  bool _failed = false;
   String _scene = '';
-  final _frameClock = Stopwatch()..start();
-  int _lastFrame = -100;
-  double? _lastProgress;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (_canEmbed) _updateScene();
+    if (GodotCityView.supported) _updateScene();
   }
 
   @override
   void didUpdateWidget(CampaignMap oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (!_canEmbed || _failed) return;
+    if (!GodotCityView.supported) return;
     final before = oldWidget.map;
     final map = widget.map;
     if (oldWidget.district != widget.district ||
@@ -81,9 +68,6 @@ class _CampaignMapState extends State<CampaignMap> {
         !setEquals(before.cosmetics, map.cosmetics) ||
         (before.onToggle == null) != (map.onToggle == null)) {
       _updateScene();
-    }
-    if (before.journeyProgress != map.journeyProgress) {
-      _sendProgress(force: map.journeyProgress == null);
     }
   }
 
@@ -214,9 +198,7 @@ class _CampaignMapState extends State<CampaignMap> {
           },
       ],
     });
-    if (_scene == scene) return;
     _scene = scene;
-    if (_ready) unawaited(_send('scene', _scene));
   }
 
   /// Returns the planned stop for [order] and whether the auto courier makes it.
@@ -228,72 +210,6 @@ class _CampaignMapState extends State<CampaignMap> {
       if (stop.order == order) return (stop, true);
     }
     return null;
-  }
-
-  Future<void> _send(String method, Object? value) async {
-    try {
-      await _channel?.invokeMethod<void>(method, value);
-    } on PlatformException {
-      _fallback();
-    } on MissingPluginException {
-      _fallback();
-    }
-  }
-
-  void _sendProgress({bool force = false}) {
-    final value = widget.map.journeyProgress;
-    if (!_ready || _failed) return;
-    final elapsed = _frameClock.elapsedMilliseconds;
-    if (!force && (value == _lastProgress || elapsed - _lastFrame < 30)) return;
-    _lastFrame = elapsed;
-    _lastProgress = value;
-    unawaited(_send('progress', value));
-  }
-
-  void _viewCreated(int id) {
-    if (!mounted) return;
-    _channel = MethodChannel('$_channelName/$id');
-    _channel!.setMethodCallHandler((call) async {
-      if (!mounted || _failed) return;
-      switch (call.method) {
-        case 'ready':
-          _showScene();
-        case 'failed':
-          _fallback();
-        case 'toggle':
-          final map = widget.map;
-          for (final order in map.available) {
-            if (order.id == call.arguments) {
-              map.onToggle?.call(order);
-              break;
-            }
-          }
-      }
-    });
-    _startup = Timer(const Duration(seconds: 18), _fallback);
-    unawaited(_send('attach', null));
-  }
-
-  void _showScene() {
-    if (_ready) return;
-    _startup?.cancel();
-    setState(() => _ready = true);
-    unawaited(_send('scene', _scene));
-    _sendProgress(force: true);
-  }
-
-  void _fallback() {
-    if (!mounted || _failed) return;
-    _startup?.cancel();
-    setState(() => _failed = true);
-  }
-
-  @override
-  void dispose() {
-    _startup?.cancel();
-    _channel?.setMethodCallHandler(null);
-    _flatView.dispose();
-    super.dispose();
   }
 
   final _flatView = TransformationController();
@@ -346,54 +262,26 @@ class _CampaignMapState extends State<CampaignMap> {
 
   @override
   Widget build(BuildContext context) {
-    if (!_canEmbed) return _buildFlatMap();
-    final strings = context.localization;
-    if (_failed) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Expanded(child: widget.map),
-          Text(strings.deliveryMapUnavailable, textAlign: TextAlign.center),
-        ],
-      );
-    }
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        Semantics(
-          label: strings.deliveryMap3d,
-          child: AndroidView(
-            viewType: _channelName,
-            layoutDirection: Directionality.of(context),
-            creationParams: _scene,
-            creationParamsCodec: const StandardMessageCodec(),
-            onPlatformViewCreated: _viewCreated,
-            gestureRecognizers: {
-              Factory<OneSequenceGestureRecognizer>(EagerGestureRecognizer.new),
-            },
-          ),
-        ),
-        if (_ready)
-          PositionedDirectional(
-            end: 8.w,
-            top: 8.h,
-            child: MapCameraControls(
-              onCommand: (command) => unawaited(
-                _send('camera', switch (command) {
-                  MapCameraCommand.zoomIn => 'in',
-                  MapCameraCommand.zoomOut => 'out',
-                  MapCameraCommand.rotate => 'right',
-                  MapCameraCommand.reset => 'reset',
-                }),
-              ),
-            ),
-          ),
-        if (!_ready)
-          ColoredBox(
-            color: Theme.of(context).colorScheme.surfaceContainerHigh,
-            child: Center(child: Text(strings.deliveryMapLoading)),
-          ),
-      ],
+    final fallback = _buildFlatMap();
+    if (!GodotCityView.supported) return fallback;
+    return GodotCityView(
+      scene: _scene,
+      progress: widget.map.journeyProgress,
+      fallback: fallback,
+      onSelect: (id) {
+        for (final order in widget.map.available) {
+          if (order.id == id) {
+            widget.map.onToggle?.call(order);
+            break;
+          }
+        }
+      },
     );
+  }
+
+  @override
+  void dispose() {
+    _flatView.dispose();
+    super.dispose();
   }
 }

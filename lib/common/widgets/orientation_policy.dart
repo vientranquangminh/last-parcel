@@ -10,8 +10,25 @@ class OrientationPolicy extends StatefulWidget {
   final Widget child;
 
   /// Returns the orientations allowed on a large display or on a phone.
-  static List<DeviceOrientation> orientationsFor({required bool large}) =>
-      large ? const [] : const [DeviceOrientation.portraitUp];
+  static List<DeviceOrientation> orientationsFor({
+    required bool large,
+    bool landscape = false,
+  }) => large
+      ? const []
+      : landscape
+      ? const [
+          DeviceOrientation.landscapeLeft,
+          DeviceOrientation.landscapeRight,
+        ]
+      : const [DeviceOrientation.portraitUp];
+
+  static VoidCallback preferLandscape(BuildContext context) {
+    final policy = context
+        .getInheritedWidgetOfExactType<_OrientationScope>()
+        ?.policy;
+    policy?._setLandscape(true);
+    return () => policy?._setLandscape(false);
+  }
 
   @override
   State<OrientationPolicy> createState() => _OrientationPolicyState();
@@ -21,6 +38,7 @@ class OrientationPolicy extends StatefulWidget {
 class _OrientationPolicyState extends State<OrientationPolicy>
     with WidgetsBindingObserver {
   bool? _large;
+  bool _landscape = false;
 
   @override
   void initState() {
@@ -49,11 +67,33 @@ class _OrientationPolicyState extends State<OrientationPolicy>
     final large = View.of(context).display.isLargeScreen;
     if (large == _large) return;
     _large = large;
+    _applyPreference();
+  }
+
+  void _setLandscape(bool landscape) {
+    if (!mounted || landscape == _landscape) return;
+    _landscape = landscape;
+    _applyPreference();
+  }
+
+  void _applyPreference() {
+    final large = _large;
+    if (large == null) return;
     SystemChrome.setPreferredOrientations(
-      OrientationPolicy.orientationsFor(large: large),
+      OrientationPolicy.orientationsFor(large: large, landscape: _landscape),
     );
   }
 
   @override
-  Widget build(BuildContext context) => widget.child;
+  Widget build(BuildContext context) =>
+      _OrientationScope(policy: this, child: widget.child);
+}
+
+class _OrientationScope extends InheritedWidget {
+  const _OrientationScope({required this.policy, required super.child});
+
+  final _OrientationPolicyState policy;
+
+  @override
+  bool updateShouldNotify(_OrientationScope oldWidget) => false;
 }

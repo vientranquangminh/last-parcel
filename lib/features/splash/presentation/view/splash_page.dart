@@ -6,6 +6,7 @@ import '../../../../common/extensions/build_context_ext.dart';
 import '../../../../common/resources/app_params.dart';
 import '../../../../common/resources/app_theme.dart';
 import '../../../../common/widgets/app_scaffold.dart';
+import '../../../../flavor_config.dart';
 import '../../../../navigation/route_const.dart';
 import '../widget/parcel_delivery_scene.dart';
 
@@ -50,7 +51,9 @@ class _SplashPageState extends State<SplashPage>
   void _finish() {
     if (_done || !mounted) return;
     _done = true;
-    context.go(AppRoutePath.delivery);
+    context.go(
+      FlavorConfig.isStaging ? AppRoutePath.trials : AppRoutePath.delivery,
+    );
   }
 
   @override
