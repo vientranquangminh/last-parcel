@@ -235,5 +235,7 @@
     "dailyBest": "أفضل نتيجة اليوم · {coins} عملة",
     "dailyStreak": "السلسلة · {days} أيام",
     "dailyRetry": "حاول مجددًا",
-    "dailyPlay": "العب تحدي اليوم"
+    "dailyPlay": "العب تحدي اليوم",
+    "devShowAnswer": "اعرض الحل (للاختبار فقط)",
+    "splashTagline": "كل طرد يجد بابه."
 }

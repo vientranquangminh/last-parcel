@@ -73,6 +73,10 @@ Achievements (`data/model/achievement.dart`) pay coins once when first reached. 
 
 The daily challenge is a route at `/daily` (`presentation/view/daily_challenge_page.dart`), opened from the delivery header. `DailyChallenge` (`data/model/daily_challenge.dart`) generates the same all-districts puzzle for every player from the UTC date, played with the scooter. `dailyChallengeProvider` keeps the selection outside the campaign checkpoint and stores the day's best score and the play streak in SharedPreferences; `challengeClockProvider` lets tests fix the date. The result reuses `RouteCoachCard` to compare with the best route.
 
+Outside the production flavor (`FlavorConfig.isProduction`), a lightbulb button beside Dispatch shows the answer for testers. In the campaign it loads the route with the most stars (`DeliveryDayNotifier.showAnswer`), and in the daily challenge the most profitable route (`DailyChallengeNotifier.showAnswer`).
+
+The app opens on `/splash` (`features/splash/presentation/view/splash_page.dart`). It plays `ParcelDeliveryScene`, a painted van dropping a parcel at a door, for `AppParams.splashDuration`, then goes to `/`; a tap skips it. The Android launch background uses `orange_tide_whisper` so the hand-off has no flash.
+
 `ShiftChallenge` derives clearance, cargo and sprint goals from the saved day's roads and offers. The notifier banks stamps across attempts and checks clearance before advancing. Checkpoint schema 4 preserves the stamp record and whether the current shift uses the new clearance rules.
 
 ## Key Patterns

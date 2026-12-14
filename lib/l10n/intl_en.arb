@@ -782,5 +782,7 @@
                 "type": "int"
             }
         }
-    }
+    },
+    "devShowAnswer": "Show the answer (testing only)",
+    "splashTagline": "Every parcel finds its door."
 }
