@@ -29,3 +29,14 @@ python3 -m http.server 3000 --directory /tmp/last-parcel-web
 ```
 
 The HUD uses Nunito SemiBold and ExtraBold, static weights generated from the Nunito variable font. The SIL Open Font License is in `fonts/OFL.txt`.
+
+## Android preview
+
+Install the matching Godot export templates and point the editor at your Android SDK and JDK. From this directory, export the debug APK.
+
+```sh
+godot --headless --path . --editor --import
+godot --headless --path . --export-debug "Android Preview" /tmp/last-parcel-3d.apk
+```
+
+On an ARM64 phone the APK installs as **Last Parcel 3D** (`com.lastparcel.godotpreview`) alongside the Flutter staging app. Play sessions and the language preference are stored separately.
