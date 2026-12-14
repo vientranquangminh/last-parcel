@@ -1117,5 +1117,134 @@
                 "type": "int"
             }
         }
-    }
+    },
+    "trialTitle": "Delivery Trials",
+    "trialLevels": "Choose a level",
+    "trialCampaign": "Go to depot",
+    "trialLevel": "Level {number}",
+    "@trialLevel": {
+      "placeholders": {
+        "number": {
+          "type": "int"
+        }
+      }
+    },
+    "trialFirstName": "First Delivery",
+    "trialPairName": "Two Parcels",
+    "trialBridgeName": "Drawbridge",
+    "trialRoughName": "Fragile Freight",
+    "trialHarborName": "Harbor Run",
+    "trialFirstPick": "Tap the bakery parcel to load it.",
+    "trialFirstGo": "Tap Dispatch. The van will drive to the bakery.",
+    "trialPairHint": "The van holds two parcels. Take both early orders on the same trip.",
+    "trialBridgeHint": "The bridge closes shortly after dispatch. Which side should you serve first?",
+    "trialRoughHint": "A bumpy road can damage a fragile parcel. Take the paved route with delicate cargo.",
+    "trialHarborHint": "Plan around the bridge and the rough dock road. Two trips can serve all four stops.",
+    "trialReload": "Pick the next parcels at the depot. The clock is running.",
+    "trialDriving": "Tap a loaded parcel to send it first at the next turn.",
+    "trialDispatch": "Dispatch",
+    "trialReturn": "Return to depot",
+    "trialReturning": "Returning to depot",
+    "trialStart": "Play",
+    "trialReplay": "Retry",
+    "trialNext": "Next level",
+    "trialPause": "Pause",
+    "trialResume": "Resume",
+    "trialTime": "{seconds}s left",
+    "@trialTime": {
+      "placeholders": {
+        "seconds": {
+          "type": "int"
+        }
+      }
+    },
+    "trialClock": "{seconds}s to play",
+    "@trialClock": {
+      "placeholders": {
+        "seconds": {
+          "type": "int"
+        }
+      }
+    },
+    "trialBridgeCloses": "Bridge closes in {seconds}s",
+    "@trialBridgeCloses": {
+      "placeholders": {
+        "seconds": {
+          "type": "int"
+        }
+      }
+    },
+    "trialBridgeOpens": "Bridge closed · opens in {seconds}s",
+    "@trialBridgeOpens": {
+      "placeholders": {
+        "seconds": {
+          "type": "int"
+        }
+      }
+    },
+    "trialBridgeOpen": "Bridge open",
+    "trialBridge": "Drawbridge",
+    "trialSafe": "Avoid rough roads with fragile cargo",
+    "trialFragile": "Fragile",
+    "trialDue": "Due at {seconds}s",
+    "@trialDue": {
+      "placeholders": {
+        "seconds": {
+          "type": "int"
+        }
+      }
+    },
+    "trialCargo": "{count}/2 loaded",
+    "@trialCargo": {
+      "placeholders": {
+        "count": {
+          "type": "int"
+        }
+      }
+    },
+    "trialStars": "{count}/3 stars",
+    "@trialStars": {
+      "placeholders": {
+        "count": {
+          "type": "int"
+        }
+      }
+    },
+    "trialOnTime": "{count}/{total} on time",
+    "@trialOnTime": {
+      "placeholders": {
+        "count": {
+          "type": "int"
+        },
+        "total": {
+          "type": "int"
+        }
+      }
+    },
+    "trialClear": "Level cleared",
+    "trialMissed": "Try another route",
+    "trialDelivered": "On time at {seconds}s",
+    "@trialDelivered": {
+      "placeholders": {
+        "seconds": {
+          "type": "int"
+        }
+      }
+    },
+    "trialLate": "{seconds}s late",
+    "@trialLate": {
+      "placeholders": {
+        "seconds": {
+          "type": "int"
+        }
+      }
+    },
+    "trialDamaged": "Damaged on the rough road",
+    "trialUndelivered": "Not delivered",
+    "trialLocked": "Earn a star on the previous level",
+    "trialMap": "Delivery map",
+    "trialMapLayout": "Play in landscape to see more of the map.",
+    "trialStorageError": "Could not load level progress.",
+    "trialSaveError": "Could not save this result.",
+    "trialLevelsDone": "All five levels cleared"
 }
