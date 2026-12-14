@@ -326,7 +326,15 @@ func _process(delta: float) -> void:
 	for reaction in reactions:
 		var bubble: Control = reaction.control
 		var offset := Vector2(bubble.size.x / 2.0, bubble.size.y + bubble.rise()) * bubble.scale
-		bubble.position = camera.unproject_position(reaction.at) - offset
+		var at: Vector3 = reaction.at
+		if reaction.get("follow_vehicle", false) and is_instance_valid(vehicle):
+			at = vehicle.position + Vector3.UP * 1.6
+		var position := camera.unproject_position(at) - offset
+		if state.get("trial", false):
+			var inset := Vector2(7, 7) * bubble.scale
+			var limit := (viewport_size - bubble.size * bubble.scale - inset).max(inset)
+			position = position.clamp(inset, limit)
+		bubble.position = position
 	if is_instance_valid(name_chip):
 		name_age += delta
 		name_chip.modulate.a = clampf((NAME_SECONDS - name_age) / 0.4, 0.0, 1.0)
@@ -356,7 +364,7 @@ func _react() -> void:
 
 
 ## Shows a [param mood] bubble paying [param coins] above [param at].
-func react(mood: String, coins: int, at: Vector3) -> Control:
+func react(mood: String, coins: int, at: Vector3, follow_vehicle := false) -> Control:
 	var bubble: Control = REACTION.new()
 	if state.get("trial", false):
 		bubble.scale = Vector2.ONE * _trial_ui_scale()
@@ -364,7 +372,7 @@ func react(mood: String, coins: int, at: Vector3) -> Control:
 	bubble.coins = coins
 	bubble.font = STYLE.BOLD
 	bubble_layer.add_child(bubble)
-	reactions.append({"control": bubble, "at": at + Vector3.UP * 1.6})
+	reactions.append({"control": bubble, "at": at + Vector3.UP * 1.6, "follow_vehicle": follow_vehicle})
 	return bubble
 
 
@@ -731,7 +739,7 @@ func _trial_feedback() -> void:
 	if rough_event != trial_rough_event:
 		trial_rough_event = rough_event
 		if state.get("roughDamage", false):
-			react("damaged", 0, _point(state.get("parked", state.depot)))
+			react("damaged", 0, _point(state.get("parked", state.depot)), true)
 
 
 func _fit_camera() -> void:
