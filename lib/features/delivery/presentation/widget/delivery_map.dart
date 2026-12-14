@@ -59,7 +59,7 @@ class DeliveryMap extends StatelessWidget {
                     route: plan.segments,
                     road: colors.surface.withValues(alpha: .92),
                     edge: colors.onSurface.withValues(alpha: .48),
-                    routeColor: colors.primary,
+                    routeColor: colors.secondaryContainer,
                     junctionRadius: 3.r,
                     routeWidth: 5.r,
                   ),
@@ -159,12 +159,12 @@ class DeliveryMap extends StatelessWidget {
       icon: Icons.inventory_2_outlined,
       background: switch (stop?.isOnTime) {
         false => colors.error,
-        _ when index >= 0 => colors.primary,
+        _ when index >= 0 => colors.secondaryContainer,
         _ => colors.surface,
       },
       foreground: switch (stop?.isOnTime) {
         false => colors.onError,
-        _ when index >= 0 => colors.onPrimary,
+        _ when index >= 0 => colors.onSecondaryContainer,
         _ => colors.onSurface,
       },
       onTap: onToggle == null ? null : () => onToggle!(order),

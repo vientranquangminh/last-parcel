@@ -74,5 +74,6 @@ assert.equal((await write(verified.idToken, 3)).status, 403, 'skipped revision')
 assert.equal((await write(verified.idToken, 2, 'a'.repeat(65537))).status, 403, 'oversize payload');
 assert.equal((await write(verified.idToken, 2)).status, 200, 'owner update');
 assert.equal((await write(verified.idToken, 3, '{}', 2)).status, 200, 'schema two update');
-assert.equal((await write(verified.idToken, 4, '{}', 3)).status, 403, 'future schema denied');
-console.log('All 11 Firestore rules checks passed.');
+assert.equal((await write(verified.idToken, 4, '{}', 3)).status, 200, 'schema three update');
+assert.equal((await write(verified.idToken, 5, '{}', 4)).status, 403, 'future schema denied');
+console.log('All 12 Firestore rules checks passed.');

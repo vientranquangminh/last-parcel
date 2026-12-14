@@ -40,8 +40,8 @@
     "deliveryMoveEarlier": "Giao {destination} sớm hơn",
     "deliveryStopName": "{stop}. {destination}",
     "deliveryOrderDetails": "{kind} · Tải {size} · Hạn {deadline} phút · {reward} xu",
-    "deliveryArrives": "Giao xong phút {minute}",
-    "deliveryArrivesLate": "Trễ · giao xong phút {minute}",
+    "deliveryArrives": "Dự kiến · phút {minute}",
+    "deliveryArrivesLate": "Trễ · dự kiến phút {minute}",
     "deliveryPreview": "Về kho sau {minutes} phút · Lãi {profit} xu",
     "deliveryElapsed": "{minutes} / {total} phút",
     "deliverySpeed": "Tốc độ {speed}×",
@@ -140,5 +140,14 @@
     "shopScooterDescription": "Đổi diện mạo xe máy trên tuyến giao hàng.",
     "shopDepotDescription": "Thêm kho hàng cửa vàng vào bản đồ.",
     "shopBuy": "Mua · {price}",
-    "rewardUnavailable": "Chưa có video để xem lúc này."
+    "rewardUnavailable": "Chưa có video để xem lúc này.",
+    "deliveryBoard": "Bảng điều phối",
+    "deliveryPairGoal": "Thưởng cặp đơn · +{coins} xu",
+    "deliveryPairReady": "Tuyến này được thưởng · +{coins} xu",
+    "deliveryPairStops": "Giao {first} và {second} đúng hạn.",
+    "deliveryPairOrder": "Đơn ghép cặp",
+    "deliveryPairEarned": "Đã nhận thưởng cặp đơn · +{coins} xu",
+    "deliveryAddStop": "Thêm {destination}",
+    "deliveryRemoveStop": "Bỏ {destination}",
+    "tutorialPair": "So thời gian di chuyển với hạn của từng đơn. Giao cả hai đơn trong cặp đúng hạn để nhận thêm xu."
 }

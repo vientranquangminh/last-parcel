@@ -97,6 +97,28 @@ void main() {
       expect(find.text('135 coins'), findsOneWidget);
       expect(container.read(deliveryDayProvider).offers, hasLength(4));
       expect(container.read(deliveryDayProvider).selected, isEmpty);
+
+      final daily = container.read(deliveryDayProvider).daily!;
+      final pair = daily.pair!;
+      expect(find.text('Pair bonus · +${pair.reward} coins'), findsOneWidget);
+      await tapKey('toggle-${pair.firstId}');
+      await tapKey('toggle-${pair.secondId}');
+      final dayNotifier = container.read(deliveryDayProvider.notifier);
+      if (dayNotifier.preview(daily.graph).pairReward == 0) {
+        await tapKey('move-${pair.secondId}');
+      }
+      expect(
+        find.text('Pair bonus included · +${pair.reward} coins'),
+        findsOneWidget,
+      );
+      final payout = dayNotifier.preview(daily.graph).profit;
+      await tester.tap(find.text('Dispatch'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Pair bonus earned · +${pair.reward} coins'),
+        findsOneWidget,
+      );
+      expect(container.read(deliveryDayProvider).coins, 135 + payout);
     },
   );
   final fixture = RoadGraph.fromJson(

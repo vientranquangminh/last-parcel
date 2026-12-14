@@ -13,6 +13,7 @@ class UnsupportedCheckpoint implements Exception {}
 
 class LocalCheckpoint {
   LocalCheckpoint(this.directory);
+  static const latestSchema = 3;
   final Directory directory;
   File get _primary => File('${directory.path}/guest.json');
   File get _backup => File('${directory.path}/guest.backup');
@@ -45,8 +46,9 @@ class LocalCheckpoint {
 
   static String encode(DeliveryDayState state) {
     final garage = state.garage;
+    final pair = state.daily?.pair;
     return jsonEncode({
-      'schemaVersion': 2,
+      'schemaVersion': pair == null ? 2 : latestSchema,
       'contentVersion': 1,
       'mapVersion': 1,
       'day': state.day,
@@ -76,6 +78,7 @@ class LocalCheckpoint {
           ],
       ],
       'selected': state.selected.map((o) => o.id).toList(),
+      if (pair != null) 'pair': [pair.firstId, pair.secondId, pair.reward],
       'roads': {
         for (final edge in state.daily?.graph.edges ?? const <RoadEdge>[])
           if (edge.isClosed || edge.isRough || edge.trafficMultiplier != 1)
@@ -100,7 +103,7 @@ class LocalCheckpoint {
   static DeliveryDayState decode(String raw, RoadGraph base) {
     final data = jsonDecode(raw) as Map<String, dynamic>;
     final schema = data['schemaVersion'] as int;
-    if (schema > 2) throw UnsupportedCheckpoint();
+    if (schema > latestSchema) throw UnsupportedCheckpoint();
     if (schema < 1) throw const FormatException();
     for (final key in ['contentVersion', 'mapVersion']) {
       final version = data[key] as int;
@@ -190,6 +193,20 @@ class LocalCheckpoint {
     if (selected.toSet().length != selected.length) {
       throw const FormatException();
     }
+    DeliveryPair? pair;
+    if (schema == latestSchema) {
+      final offerIds = offers.map((order) => order.id).toSet();
+      final rawPair = data['pair'];
+      if (rawPair
+          case [final String first, final String second, final int reward]
+          when first != second &&
+              offerIds.containsAll([first, second]) &&
+              reward > 0) {
+        pair = (firstId: first, secondId: second, reward: reward);
+      } else {
+        throw const FormatException('Invalid delivery pair.');
+      }
+    }
     final plan = phase == DeliveryPhase.planning
         ? null
         : planDelivery(
@@ -197,6 +214,7 @@ class LocalCheckpoint {
             vehicle: garage.vehicle,
             orders: selected,
             shiftMinutes: prototypeShiftMinutes,
+            pair: pair,
           );
     if (plan != null && !plan.canDispatch) throw const FormatException();
     final expected = phase == DeliveryPhase.summary
@@ -215,7 +233,7 @@ class LocalCheckpoint {
       tutorialSkipped: data['tutorialSkipped'] as bool? ?? false,
       phase: phase,
       dispatchedPlan: plan,
-      daily: DailyOffers(graph, offers),
+      daily: DailyOffers(graph, offers, pair: pair),
     );
   }
 }

@@ -90,7 +90,7 @@
             }
         }
     },
-    "deliveryArrives": "Delivered at minute {minute}",
+    "deliveryArrives": "ETA · minute {minute}",
     "@deliveryArrives": {
         "placeholders": {
             "minute": {
@@ -98,7 +98,7 @@
             }
         }
     },
-    "deliveryArrivesLate": "Late · delivered at minute {minute}",
+    "deliveryArrivesLate": "Late · ETA minute {minute}",
     "@deliveryArrivesLate": {
         "placeholders": {
             "minute": {
@@ -352,5 +352,59 @@
                 "type": "String"
             }
         }
-    }
+    },
+    "deliveryBoard": "Dispatch board",
+    "deliveryPairGoal": "Pair bonus · +{coins} coins",
+    "@deliveryPairGoal": {
+        "placeholders": {
+            "coins": {
+                "type": "int"
+            }
+        }
+    },
+    "deliveryPairReady": "Pair bonus included · +{coins} coins",
+    "@deliveryPairReady": {
+        "placeholders": {
+            "coins": {
+                "type": "int"
+            }
+        }
+    },
+    "deliveryPairStops": "Deliver {first} and {second} on time.",
+    "@deliveryPairStops": {
+        "placeholders": {
+            "first": {
+                "type": "String"
+            },
+            "second": {
+                "type": "String"
+            }
+        }
+    },
+    "deliveryPairOrder": "Pair order",
+    "deliveryPairEarned": "Pair bonus earned · +{coins} coins",
+    "@deliveryPairEarned": {
+        "placeholders": {
+            "coins": {
+                "type": "int"
+            }
+        }
+    },
+    "deliveryAddStop": "Add {destination}",
+    "@deliveryAddStop": {
+        "placeholders": {
+            "destination": {
+                "type": "String"
+            }
+        }
+    },
+    "deliveryRemoveStop": "Remove {destination}",
+    "@deliveryRemoveStop": {
+        "placeholders": {
+            "destination": {
+                "type": "String"
+            }
+        }
+    },
+    "tutorialPair": "Compare travel time with both deadlines. Finishing a linked pair on time earns extra coins."
 }

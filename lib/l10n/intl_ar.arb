@@ -40,8 +40,8 @@
     "deliveryMoveEarlier": "تقديم {destination}",
     "deliveryStopName": "{stop}. {destination}",
     "deliveryOrderDetails": "{kind} · الحجم {size} · الموعد {deadline} د · {reward} عملة",
-    "deliveryArrives": "التسليم في الدقيقة {minute}",
-    "deliveryArrivesLate": "متأخر · التسليم في الدقيقة {minute}",
+    "deliveryArrives": "وقت التسليم المتوقع في الدقيقة {minute}",
+    "deliveryArrivesLate": "متأخر · وقت التسليم المتوقع في الدقيقة {minute}",
     "deliveryPreview": "العودة خلال {minutes} د · الربح {profit} عملة",
     "deliveryElapsed": "{minutes} / {total} دقيقة",
     "deliverySpeed": "السرعة {speed}×",
@@ -140,5 +140,14 @@
     "shopScooterDescription": "يغيّر مظهر دراجتك على مسارات التوصيل.",
     "shopDepotDescription": "يضيف مستودعًا بباب ذهبي إلى خريطتك.",
     "shopBuy": "شراء · {price}",
-    "rewardUnavailable": "الفيديو غير متاح الآن."
+    "rewardUnavailable": "الفيديو غير متاح الآن.",
+    "deliveryBoard": "لوحة التوصيل",
+    "deliveryPairGoal": "مكافأة الطلبين · +{coins} عملة",
+    "deliveryPairReady": "المكافأة ضمن الربح · +{coins} عملة",
+    "deliveryPairStops": "سلّم طلبَي {first} و{second} في الموعد.",
+    "deliveryPairOrder": "طلب مرتبط",
+    "deliveryPairEarned": "ربحت مكافأة الطلبين · +{coins} عملة",
+    "deliveryAddStop": "أضف {destination}",
+    "deliveryRemoveStop": "أزل {destination}",
+    "tutorialPair": "قارن وقت الرحلة بالموعدين. سلّم الطلبين المرتبطين في الموعد لتحصل على مكافأة."
 }

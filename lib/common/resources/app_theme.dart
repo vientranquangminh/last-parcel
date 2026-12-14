@@ -20,6 +20,38 @@ class AppTheme {
         ThemeData(colorScheme: colorScheme(brightness)),
       );
 
+  static ThemeData deliveryTheme(ThemeData base) {
+    final colors = ColorScheme.fromSeed(seedColor: ColorName.greenGalapagos)
+        .copyWith(
+          primary: ColorName.greenGalapagos,
+          onPrimary: ColorName.yellowVanillaShake,
+          primaryContainer: ColorName.greenJadeMist,
+          onPrimaryContainer: ColorName.cyanBayIslePointe,
+          secondaryContainer: ColorName.orangeBee,
+          onSecondaryContainer: ColorName.cyanBayIslePointe,
+          surface: ColorName.yellowVanillaShake,
+          surfaceContainerLow: ColorName.yellowVanillaShake,
+          surfaceContainer: ColorName.orangeTideWhisper,
+          surfaceContainerHigh: ColorName.greenBalmySeas,
+          onSurface: ColorName.cyanBayIslePointe,
+          onSurfaceVariant: ColorName.cyanIronCreek,
+          inverseSurface: ColorName.cyanBayIslePointe,
+          onInverseSurface: ColorName.yellowVanillaShake,
+          outline: ColorName.cyanIronCreek,
+          outlineVariant: ColorName.orangeSubtleSuede,
+          error: ColorName.redThunderbird,
+          errorContainer: ColorName.orangeWildMaple,
+          onErrorContainer: ColorName.redThunderbird,
+        );
+    final theme = ThemeData(colorScheme: colors, platform: base.platform);
+    return AppInteractionTheme.apply(
+      theme.copyWith(
+        scaffoldBackgroundColor: colors.surfaceContainer,
+        textTheme: theme.textTheme.apply(fontFamily: 'Nunito City'),
+      ),
+    );
+  }
+
   /// Returns the Cupertino theme for [brightness].
   static CupertinoThemeData cupertinoTheme(Brightness brightness) {
     final scheme = colorScheme(brightness);

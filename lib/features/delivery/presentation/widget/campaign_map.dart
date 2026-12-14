@@ -211,7 +211,7 @@ class _CampaignMapState extends State<CampaignMap> {
     return ClipRRect(
       borderRadius: BorderRadius.circular(24.r),
       child: AspectRatio(
-        aspectRatio: 1,
+        aspectRatio: 1.24,
         child: Stack(
           fit: StackFit.expand,
           children: [

@@ -7,6 +7,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../common/extensions/build_context_ext.dart';
 import '../../../../common/resources/app_language.dart';
+import '../../../../common/resources/app_params.dart';
+import '../../../../common/resources/app_theme.dart';
 import '../../../../common/widgets/app_circular_progress_indicator.dart';
 import '../../../../common/widgets/app_platform_elevated_button.dart';
 import '../../../../common/widgets/app_platform_outlined_button.dart';
@@ -45,6 +47,7 @@ class DeliveryPage extends ConsumerStatefulWidget {
 class _DeliveryPageState extends ConsumerState<DeliveryPage>
     with SingleTickerProviderStateMixin {
   late final AnimationController _journey;
+  final _dayScroll = ScrollController();
   late final AppLifecycleListener _lifecycle;
   bool _paused = false;
   RewardedVideo? _video;
@@ -94,6 +97,7 @@ class _DeliveryPageState extends ConsumerState<DeliveryPage>
   void dispose() {
     _lifecycle.dispose();
     _journey.dispose();
+    _dayScroll.dispose();
     _video?.dispose();
     super.dispose();
   }
@@ -105,6 +109,7 @@ class _DeliveryPageState extends ConsumerState<DeliveryPage>
 
   void _dispatch(RoadGraph graph) {
     if (!ref.read(deliveryDayProvider.notifier).dispatch(graph)) return;
+    if (_dayScroll.hasClients) _dayScroll.jumpTo(0);
     _journey.reset();
     setState(() {
       _paused = false;
@@ -164,7 +169,12 @@ class _DeliveryPageState extends ConsumerState<DeliveryPage>
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => Theme(
+    data: AppTheme.deliveryTheme(Theme.of(context)),
+    child: Consumer(builder: (context, ref, _) => _buildSession(context, ref)),
+  );
+
+  Widget _buildSession(BuildContext context, WidgetRef ref) {
     final strings = context.localization;
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
@@ -245,6 +255,7 @@ class _DeliveryPageState extends ConsumerState<DeliveryPage>
                         context,
                         day,
                         day.daily?.graph ?? session.graph,
+                        ref,
                       ),
               ),
             ],
@@ -287,6 +298,7 @@ class _DeliveryPageState extends ConsumerState<DeliveryPage>
     BuildContext context,
     DeliveryDayState day,
     RoadGraph graph,
+    WidgetRef ref,
   ) {
     final strings = context.localization;
     final theme = Theme.of(context);
@@ -318,7 +330,9 @@ class _DeliveryPageState extends ConsumerState<DeliveryPage>
               Expanded(
                 child: Text(
                   strings.deliveryTitle,
-                  style: theme.textTheme.headlineMedium,
+                  style: theme.textTheme.headlineMedium?.copyWith(
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
               ),
               Icon(Icons.toll_outlined, color: colors.primary, size: 20.r),
@@ -350,45 +364,10 @@ class _DeliveryPageState extends ConsumerState<DeliveryPage>
           SizedBox(height: 10.h),
           Expanded(
             child: SingleChildScrollView(
+              controller: _dayScroll,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  if (isPlanning && nextArea != null)
-                    Text(
-                      strings.nextDistrict(
-                        nextArea.firstDay,
-                        day.onTime,
-                        nextArea.goal,
-                      ),
-                      style: theme.textTheme.bodySmall,
-                    ),
-                  if (isPlanning)
-                    DeliveryTutorial(
-                      day: day.day,
-                      skipped: day.tutorialSkipped,
-                      onSkip: notifier.skipTutorial,
-                    ),
-                  if (isPlanning) const GaragePanel(),
-                  if (isPlanning && GameDiagnostics.available)
-                    ValueListenableBuilder<bool>(
-                      valueListenable: GameDiagnostics.optedIn,
-                      builder: (context, enabled, child) => Row(
-                        children: [
-                          Expanded(child: Text(strings.shareDiagnostics)),
-                          AppPlatformSwitch(
-                            value: enabled,
-                            onChanged: GameDiagnostics.setOptIn,
-                          ),
-                        ],
-                      ),
-                    ),
-                  if (_video case final video? when isPlanning)
-                    _rewardAction(
-                      video,
-                      DeliveryReward.vipContract,
-                      day,
-                      graph,
-                    ),
                   AnimatedBuilder(
                     animation: _journey,
                     builder: (context, child) => CampaignMap(
@@ -405,12 +384,26 @@ class _DeliveryPageState extends ConsumerState<DeliveryPage>
                       ),
                     ),
                   ),
-                  if (graph.edges.any((edge) => edge.isClosed))
-                    Text(strings.roadwork),
-                  if (graph.edges.any((edge) => edge.isRough))
-                    Text(strings.roughRoad),
-                  if (graph.edges.any((edge) => edge.trafficMultiplier > 1))
-                    Text(strings.congestion),
+                  Wrap(
+                    spacing: 12.w,
+                    children: [
+                      if (graph.edges.any((edge) => edge.isClosed))
+                        Text(
+                          strings.roadwork,
+                          style: theme.textTheme.bodySmall,
+                        ),
+                      if (graph.edges.any((edge) => edge.isRough))
+                        Text(
+                          strings.roughRoad,
+                          style: theme.textTheme.bodySmall,
+                        ),
+                      if (graph.edges.any((edge) => edge.trafficMultiplier > 1))
+                        Text(
+                          strings.congestion,
+                          style: theme.textTheme.bodySmall,
+                        ),
+                    ],
+                  ),
                   SizedBox(height: 12.h),
                   switch (day.phase) {
                     DeliveryPhase.planning => DeliveryOrderList(
@@ -418,6 +411,7 @@ class _DeliveryPageState extends ConsumerState<DeliveryPage>
                       available: day.offers,
                       selected: day.selected,
                       plan: plan,
+                      pair: day.daily?.pair,
                       onToggle: notifier.toggle,
                       onMoveEarlier: notifier.moveEarlier,
                     ),
@@ -476,9 +470,53 @@ class _DeliveryPageState extends ConsumerState<DeliveryPage>
                             plan.profit,
                           ),
                         ),
+                        if (plan.pairReward > 0)
+                          Text(
+                            strings.deliveryPairEarned(plan.pairReward),
+                            style: theme.textTheme.titleSmall?.copyWith(
+                              color: colors.primary,
+                            ),
+                          ),
                       ],
                     ),
                   },
+                  if (isPlanning) ...[
+                    const GaragePanel(),
+                    if (_video case final video?)
+                      _rewardAction(
+                        video,
+                        DeliveryReward.vipContract,
+                        day,
+                        graph,
+                      ),
+                    DeliveryTutorial(
+                      day: day.day,
+                      skipped: day.tutorialSkipped,
+                      onSkip: notifier.skipTutorial,
+                    ),
+                    if (nextArea != null)
+                      Text(
+                        strings.nextDistrict(
+                          nextArea.firstDay,
+                          day.onTime,
+                          nextArea.goal,
+                        ),
+                        style: theme.textTheme.bodySmall,
+                      ),
+                    if (GameDiagnostics.available)
+                      ValueListenableBuilder<bool>(
+                        valueListenable: GameDiagnostics.optedIn,
+                        builder: (context, enabled, child) => Row(
+                          children: [
+                            Expanded(child: Text(strings.shareDiagnostics)),
+                            AppPlatformSwitch(
+                              value: enabled,
+                              onChanged: GameDiagnostics.setOptIn,
+                            ),
+                          ],
+                        ),
+                      ),
+                  ],
                   if (_video case final video? when !isDelivering)
                     ListenableBuilder(
                       listenable: video,
@@ -496,21 +534,44 @@ class _DeliveryPageState extends ConsumerState<DeliveryPage>
             ),
           ),
           SizedBox(height: 8.h),
-          if (isPlanning) ...[
-            Text(
-              _planStatus(context, plan),
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: plan.issue != null && plan.issue != PlanIssue.empty
-                    ? colors.error
-                    : colors.onSurface,
+          if (isPlanning)
+            Container(
+              padding: EdgeInsets.all(AppParams.gutter12.r),
+              decoration: BoxDecoration(
+                color: colors.inverseSurface,
+                borderRadius: BorderRadius.circular(AppParams.radius18.r),
               ),
-            ),
-            SizedBox(height: 8.h),
-            AppPlatformElevatedButton(
-              onPressed: plan.canDispatch ? () => _dispatch(graph) : null,
-              text: strings.deliveryDispatch,
-            ),
-          ] else if (isDelivering)
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    _planStatus(context, plan),
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      color: plan.issue != null && plan.issue != PlanIssue.empty
+                          ? colors.errorContainer
+                          : colors.onInverseSurface,
+                    ),
+                  ),
+                  if (plan.canDispatch)
+                    Text(
+                      strings.deliveryOutcome(plan.onTimeCount, plan.lateCount),
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: colors.onInverseSurface,
+                      ),
+                    ),
+                  SizedBox(height: 8.h),
+                  AppPlatformElevatedButton(
+                    onPressed: plan.canDispatch ? () => _dispatch(graph) : null,
+                    text: strings.deliveryDispatch,
+                    icon: Icon(Icons.route_outlined, size: 19.r),
+                    color: colors.secondaryContainer,
+                    textColor: colors.onSecondaryContainer,
+                    borderRadius: AppParams.radius12.r,
+                  ),
+                ],
+              ),
+            )
+          else if (isDelivering)
             Wrap(
               alignment: WrapAlignment.center,
               spacing: 6.w,

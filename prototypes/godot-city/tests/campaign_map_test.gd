@@ -10,8 +10,11 @@ func _initialize() -> void:
 
 
 func _run() -> void:
+	var preview := SubViewport.new()
+	preview.size = Vector2i(360, 290)
+	root.add_child(preview)
 	var map_view := MAP.instantiate()
-	root.add_child(map_view)
+	preview.add_child(map_view)
 	var snapshot := {
 		"district": 0, "depot": "depot", "depotLabel": "Depot", "van": "bicycle",
 		"depotSkin": false, "scooterSkin": false, "interactive": true, "minutes": 20.0,
@@ -19,10 +22,13 @@ func _run() -> void:
 			"depot": {"x": 0.16, "y": 0.76, "district": 0},
 			"center": {"x": 0.66, "y": 0.48, "district": 0},
 			"square": {"x": 0.38, "y": 0.48, "district": 1},
+			"west": {"x": 0.16, "y": 0.48, "district": 1},
 		},
 		"roads": [
 			{"from": "depot", "to": "center", "closed": false, "label": ""},
 			{"from": "center", "to": "square", "closed": false, "label": ""},
+			{"from": "depot", "to": "west", "closed": false, "label": ""},
+			{"from": "square", "to": "west", "closed": false, "label": ""},
 		],
 		"orders": [
 			{"id": "delivery-1", "at": "center", "label": "Bakery", "number": 1, "late": false},
@@ -51,6 +57,30 @@ func _run() -> void:
 	_expect(map_view.land.get_child_count() > initial_meshes, "Unlocking a district adds geometry.")
 	_expect(map_view.markers.size() == 3, "The new offer has a map marker.")
 	_expect(map_view.markers[2].control.text == "2", "The new stop retains the campaign order.")
+
+	snapshot.district = 0
+	snapshot.orders.pop_back()
+	snapshot.segments = [
+		{"from": "depot", "to": "center", "start": 0.0, "end": 4.0},
+		{"from": "center", "to": "square", "start": 4.0, "end": 7.0},
+		{"from": "square", "to": "center", "start": 7.0, "end": 10.0},
+		{"from": "center", "to": "depot", "start": 10.0, "end": 13.0},
+		{"from": "depot", "to": "west", "start": 13.0, "end": 16.0},
+		{"from": "west", "to": "depot", "start": 16.0, "end": 20.0},
+	]
+	map_view.set_scene(snapshot)
+	var rendered_roads: Array = JSON.parse_string(map_view.layout_key)[2]
+	_expect(rendered_roads.size() == 3, "Locked transit shows only the streets used by the route.")
+	_expect(map_view.land.get_child_count() > initial_meshes,
+		"Locked transit has an island base and connected bridge geometry.")
+	for size in [Vector2i(320, 520), Vector2i(390, 290)]:
+		preview.size = size
+		await process_frame
+		await process_frame
+		var limits := Rect2(Vector2.ZERO, Vector2(size))
+		for point: Vector3 in map_view.bounds:
+			_expect(limits.has_point(map_view.camera.unproject_position(point)),
+				"Route and land bounds stay inside the map after resizing.")
 	print("Campaign map checks finished with %d failures." % failures)
 	quit(1 if failures else 0)
 

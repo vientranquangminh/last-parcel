@@ -95,7 +95,7 @@ The emulator flag applies to dev debug builds. These Android builds allow local 
 firebase emulators:exec --project demo-last-parcel --only auth,firestore 'node tool/check_firestore_rules.mjs demo-last-parcel'
 ```
 
-A live rollout requires the Firebase Email/Password provider, a Firestore database, and deployment of `firestore.rules` to the configured project.
+A live rollout requires the Firebase Email/Password provider and a Firestore database. Deploy the updated `firestore.rules` before distributing an app build that writes schema 3 for paired orders. Builds that support only schema 1 and 2 require an update to open newer cloud checkpoints.
 
 Players can delete a backup account from **Backup account** using their password. The app removes its Firestore save before deleting the Firebase Auth identity. If deletion is interrupted, the device suspends backups for that account and lets the player retry.
 
@@ -124,6 +124,6 @@ Set `REWARDED_ADS=true` to test Android rewarded videos. The default AdMob app I
 
 Set `GAME_DIAGNOSTICS=true` to show the diagnostics opt-in. Players choose whether to share gameplay events and crash reports. Event payloads include gameplay measurements and outcome categories.
 
-Rewarded deliveries use checkpoint schema 2 and can read schema 1. Deploy the updated Firestore Rules before rolling out a build that writes schema 2.
+Rewarded deliveries use checkpoint schema 2. Paired orders use schema 3 to persist the contract and reconstruct its payout. The app also reads checkpoints from schema 1 and 2.
 
 For Android listing assets and the closed-test matrix, see [Android closed test](docs/release/android.md).

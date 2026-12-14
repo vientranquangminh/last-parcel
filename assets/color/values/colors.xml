@@ -4,4 +4,15 @@
     <color name="black">#000000</color>
     <color name="black_a54">#8A000000</color>
     <color name="blue_seljuk">#2F7FEA</color>
+    <color name="orange_tide_whisper">#FFF6DF</color>
+    <color name="yellow_vanilla_shake">#FFFCF0</color>
+    <color name="green_galapagos">#27675C</color>
+    <color name="cyan_bay_isle_pointe">#233E46</color>
+    <color name="cyan_iron_creek">#4F696C</color>
+    <color name="orange_bee">#F4BD58</color>
+    <color name="orange_subtle_suede">#CEBB91</color>
+    <color name="green_jade_mist">#D8EAD9</color>
+    <color name="orange_wild_maple">#FFE0C5</color>
+    <color name="red_thunderbird">#973C32</color>
+    <color name="green_balmy_seas">#B4DCD1</color>
 </resources>

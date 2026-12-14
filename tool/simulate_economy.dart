@@ -38,6 +38,7 @@ DeliveryPlan choose(
     vehicle: vehicle,
     orders: selected,
     shiftMinutes: prototypeShiftMinutes,
+    pair: daily.pair,
   );
   var load = 0;
   while (remaining.isNotEmpty && load < vehicle.capacity) {

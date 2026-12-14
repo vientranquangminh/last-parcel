@@ -46,7 +46,7 @@ class DeliveryTutorial extends StatelessWidget {
                       strings.tutorialHelp,
                       style: Theme.of(context).textTheme.titleLarge,
                     ),
-                    for (final tip in tips) ...[
+                    for (final tip in [...tips, strings.tutorialPair]) ...[
                       SizedBox(height: 12.h),
                       Text(tip, style: Theme.of(context).textTheme.bodyMedium),
                     ],

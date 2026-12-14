@@ -66,6 +66,7 @@ class DeliveryStop extends Equatable {
 }
 
 typedef TimedRoadEdge = ({RoadEdge edge, double start, double end});
+typedef DeliveryPair = ({String firstId, String secondId, int reward});
 
 enum PlanIssue { empty, overCapacity, unreachable, overtime }
 
@@ -76,6 +77,7 @@ class DeliveryPlan extends Equatable {
     this.returnMinutes = 0,
     this.distanceMeters = 0,
     this.cost = 0,
+    this.pairReward = 0,
     List<DeliveryStop> stops = const [],
     List<TimedRoadEdge> segments = const [],
   }) : stops = List.unmodifiable(stops),
@@ -86,12 +88,14 @@ class DeliveryPlan extends Equatable {
   final double returnMinutes;
   final double distanceMeters;
   final int cost;
+  final int pairReward;
   final List<DeliveryStop> stops;
   final List<TimedRoadEdge> segments;
 
   int get onTimeCount => stops.where((stop) => stop.isOnTime).length;
   int get lateCount => stops.length - onTimeCount;
-  int get revenue => stops.fold(0, (total, stop) => total + stop.earned);
+  int get revenue =>
+      stops.fold(pairReward, (total, stop) => total + stop.earned);
   int get profit => revenue - cost;
   bool get canDispatch => issue == null;
 
@@ -102,6 +106,7 @@ class DeliveryPlan extends Equatable {
     returnMinutes,
     distanceMeters,
     cost,
+    pairReward,
     stops,
     segments,
   ];
@@ -112,6 +117,7 @@ DeliveryPlan planDelivery({
   required DeliveryVehicle vehicle,
   required List<DeliveryOrder> orders,
   required double shiftMinutes,
+  DeliveryPair? pair,
 }) {
   if (orders.isEmpty) return DeliveryPlan(issue: PlanIssue.empty);
   final load = orders.fold(0, (total, order) => total + order.size);
@@ -155,12 +161,20 @@ DeliveryPlan planDelivery({
     from = to;
   }
 
+  final overtime = minutes > shiftMinutes;
+  final earnsPair =
+      !overtime &&
+      pair != null &&
+      [pair.firstId, pair.secondId].every(
+        (id) => stops.any((stop) => stop.order.id == id && stop.isOnTime),
+      );
   return DeliveryPlan(
-    issue: minutes > shiftMinutes ? PlanIssue.overtime : null,
+    issue: overtime ? PlanIssue.overtime : null,
     load: load,
     returnMinutes: minutes,
     distanceMeters: meters,
     cost: (meters / 1000 * vehicle.costPerKm).round(),
+    pairReward: earnsPair ? pair.reward : 0,
     stops: stops,
     segments: segments,
   );

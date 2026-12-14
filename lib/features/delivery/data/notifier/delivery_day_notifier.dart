@@ -143,6 +143,7 @@ class DeliveryDayNotifier extends Notifier<DeliveryDayState> {
     vehicle: state.garage.vehicle,
     orders: state.selected,
     shiftMinutes: prototypeShiftMinutes,
+    pair: state.daily?.pair,
   );
 
   bool dispatch(RoadGraph graph) {
@@ -245,7 +246,7 @@ class DeliveryDayNotifier extends Notifier<DeliveryDayState> {
             daily: DailyOffers(graph, [
               ...state.offers,
               vipOffer(state.day, graph)!,
-            ]),
+            ], pair: state.daily?.pair),
           ),
         );
     }

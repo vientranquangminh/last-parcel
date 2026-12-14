@@ -34,6 +34,7 @@ var vehicle: Node3D
 var state: Dictionary = {}
 var layout_key := ""
 var vehicle_key := ""
+var viewport_size := Vector2.ZERO
 var progress: Variant
 var bridge: JavaScriptObject
 var callbacks: Array[JavaScriptObject] = []
@@ -68,21 +69,24 @@ func _receive_progress(args: Array) -> void:
 
 func set_scene(snapshot: Dictionary) -> void:
 	state = snapshot
-	var stops_along_route := {}
+	var route_roads := {}
+	var transit_zones := {}
 	for segment: Dictionary in state.segments:
-		stops_along_route[segment.from] = true
-		stops_along_route[segment.to] = true
+		route_roads[_road_key(segment.from, segment.to)] = true
+		transit_zones[int(state.nodes[segment.from].district)] = true
+		transit_zones[int(state.nodes[segment.to].district)] = true
 	var roads: Array[Dictionary] = []
 	for road: Dictionary in state.roads:
 		if (_is_open(road.from) and _is_open(road.to)) \
-				or (stops_along_route.has(road.from) and stops_along_route.has(road.to)):
+				or route_roads.has(_road_key(road.from, road.to)):
 			roads.append(road)
 	var key := JSON.stringify([state.district, state.nodes, roads, state.depotSkin])
 	if key != layout_key:
 		layout_key = key
-		_build_land(roads)
+		_build_land(roads, transit_zones)
 	_build_route()
 	_build_markers(roads)
+	_fit_camera()
 	var next_vehicle := "%s_%s" % [state.van, state.scooterSkin]
 	if next_vehicle != vehicle_key:
 		vehicle_key = next_vehicle
@@ -93,10 +97,11 @@ func set_scene(snapshot: Dictionary) -> void:
 	_move_vehicle()
 
 
-func _process(delta: float) -> void:
+func _process(_delta: float) -> void:
 	if bounds.is_empty():
 		return
-	_fit_camera(1.0 - exp(-12.0 * delta))
+	if get_viewport().get_visible_rect().size != viewport_size:
+		_fit_camera()
 	_move_vehicle()
 	for marker in markers:
 		var control: Control = marker.control
@@ -107,6 +112,10 @@ func _is_open(id: String) -> bool:
 	return int(state.nodes[id].district) <= int(state.district)
 
 
+func _road_key(from: String, to: String) -> Array:
+	return [from, to] if from < to else [to, from]
+
+
 func _point(id: String) -> Vector3:
 	var node: Dictionary = state.nodes[id]
 	var fallback := Vector2((node.x - 0.5) * 16.0, (node.y - 0.5) * 16.0)
@@ -114,7 +123,7 @@ func _point(id: String) -> Vector3:
 	return Vector3(at.x, 0.12, at.y)
 
 
-func _build_land(roads: Array[Dictionary]) -> void:
+func _build_land(roads: Array[Dictionary], transit_zones: Dictionary) -> void:
 	_clear(land)
 	bounds.clear()
 	for index in int(state.district) + 1:
@@ -129,11 +138,15 @@ func _build_land(roads: Array[Dictionary]) -> void:
 			art.box(land, at - Vector3.UP * 0.065, Vector3(3.0, 0.12, 2.85), island.grass.lightened(0.18))
 			art.lot(land, at, index, Vector2i(lot_index % 2, floori(lot_index / 2.0) % 2))
 	var next_zone := int(state.district) + 1
-	if next_zone < ISLANDS.size():
-		var next: Dictionary = ISLANDS[next_zone]
+	for index in range(next_zone, ISLANDS.size()):
+		if index != next_zone and not transit_zones.has(index):
+			continue
+		var next: Dictionary = ISLANDS[index]
 		var at: Vector3 = next.center
-		var locked_base := Vector2(4.0, 4.4)
-		art.island_base(land, at - Vector3.UP * 0.25, locked_base, next.grass.lerp(WATER, 0.5))
+		var used := transit_zones.has(index)
+		var locked_base: Vector2 = next.size if used else Vector2(4.0, 4.4)
+		var level := at if used else at - Vector3.UP * 0.25
+		art.island_base(land, level, locked_base, next.grass.lerp(WATER, 0.5))
 		_bound_island(at, locked_base, 0)
 
 	var junctions := {}
@@ -149,9 +162,8 @@ func _build_land(roads: Array[Dictionary]) -> void:
 		junctions[road.to] = b
 	for point: Vector3 in junctions.values():
 		art.junction(land, point)
-		bounds.append(point)
+		_bound_island(point, Vector2(1.8, 1.8), 1.1)
 	art.depot(land, _point(state.depot), state.depotSkin)
-	_fit_camera(1)
 
 
 func _bound_island(center: Vector3, size: Vector2, height: float) -> void:
@@ -167,7 +179,7 @@ func _build_route() -> void:
 	for segment: Dictionary in state.segments:
 		var from: String = segment.from
 		var to: String = segment.to
-		var key := [from, to] if from < to else [to, from]
+		var key := _road_key(from, to)
 		if drawn.has(key):
 			continue
 		drawn[key] = true
@@ -235,10 +247,11 @@ func _move_vehicle() -> void:
 	vehicle.rotation.y = angle
 
 
-func _fit_camera(weight: float) -> void:
+func _fit_camera() -> void:
 	var extent := get_viewport().get_visible_rect().size
 	if extent.x < 1 or extent.y < 1:
 		return
+	viewport_size = extent
 	var right := camera.basis.x
 	var up := camera.basis.y
 	var minimum := Vector2(INF, INF)
@@ -250,9 +263,16 @@ func _fit_camera(weight: float) -> void:
 	var center := (minimum + maximum) * 0.5
 	var span := maximum - minimum
 	var target := right * center.x + up * center.y + CAMERA_OFFSET
-	var size := maxf(span.y, span.x * extent.y / extent.x) * 1.10
-	camera.size = lerpf(camera.size, size, weight)
-	camera.position = camera.position.lerp(target, weight)
+	var size := maxf(span.y, span.x * extent.y / extent.x) * 1.06
+	for marker in markers:
+		var at: Vector3 = marker.at
+		var control: Control = marker.control
+		var offset := Vector2(right.dot(at), up.dot(at)) - center
+		var room := (extent - control.size - Vector2(8, 8)).max(Vector2.ONE)
+		size = maxf(size, 2.0 * absf(offset.x) * extent.y / room.x)
+		size = maxf(size, 2.0 * absf(offset.y) * extent.y / room.y)
+	camera.size = size
+	camera.position = target
 
 
 func _light_scene() -> void:
@@ -273,6 +293,7 @@ func _light_scene() -> void:
 	sun.directional_shadow_max_distance = 94
 	add_child(sun)
 	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
+	camera.keep_aspect = Camera3D.KEEP_HEIGHT
 	camera.position = CAMERA_OFFSET
 	add_child(camera)
 	camera.look_at(Vector3.ZERO)
