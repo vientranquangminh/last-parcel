@@ -93,6 +93,7 @@ The app opens on `/splash` (`features/splash/presentation/view/splash_page.dart`
 
 ## CI/CD
 - `.github/workflows/distribute-staging.yml`: on a push to `staging`, analyze, test, build the signed `staging` APK and send it to Firebase App Distribution. `main` runs nothing. Setup in `docs/ci-cd.md`.
+- `.github/workflows/deploy-firestore-rules.yml`: when `main` changes `firestore.rules` (or by hand), test the rules in the emulator and release them through the Firebase Rules API with `FIREBASE_SERVICE_ACCOUNT`.
 - `azure-pipelines.yml` with `ci/templates/flutter-setup.yml`: kept from the template, not connected.
 - Firebase: one project `last-parcel-flutter` for every flavor. `flutterfire-config.sh` writes `lib/firebase_options_<flavor>.dart` (each `main*.dart` initializes Firebase with its flavor's file), `google-services.json`, `GoogleService-Info.plist` and `firebase.json`.
 
@@ -108,7 +109,7 @@ The app opens on `/splash` (`features/splash/presentation/view/splash_page.dart`
 | `assets/color/values/colors.xml`, an asset or an `@injectable` class | `fvm dart run build_runner build --delete-conflicting-outputs` |
 | The app id or name | The flavors in `android/app/build.gradle`, `ios/Runner.xcodeproj/project.pbxproj`, `flutterfire-config.sh` and `.ps1`, `azure-pipelines.yml`, `.github/workflows/distribute-staging.yml` and `docs/ci-cd.md` |
 | A build-time key | `.env.sample`, `lib/env.dart`, the "Create .env.staging" step in `.github/workflows/distribute-staging.yml`, the table in `docs/ci-cd.md`, the `env.production` secure file and the "Check production env keys" step |
-| A Firestore collection or field | `firestore.rules`, `tool/check_firestore_rules.mjs`, then deploy the rules to `last-parcel-flutter` |
+| A Firestore collection or field | `firestore.rules`, `tool/check_firestore_rules.mjs`, the deploy workflow releases them on merge to `main` |
 | A shared widget or `AppParams` value | The tables in `CLAUDE.md` and this file |
 
 Account profile deletion uses a password reauthentication and a local marker to suspend cloud uploads during retries. App Check startup is opt-in in production and staging.

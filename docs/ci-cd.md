@@ -3,7 +3,10 @@
 The app has one environment: every flavor uses the Firebase project
 `last-parcel-flutter`. Work lands on two branches:
 
-- `main`: no workflow runs.
+- `main`: no build runs. `.github/workflows/deploy-firestore-rules.yml` tests and deploys
+  `firestore.rules` when a push to `main` changes it (or by hand from Actions → Deploy
+  Firestore rules → Run workflow). It uses the same `FIREBASE_SERVICE_ACCOUNT`, which then
+  also needs the role **Firebase Rules Admin**.
 - `staging`: `.github/workflows/distribute-staging.yml` runs on every push (and by hand from
   Actions → Build & Distribute Android (staging) → Run workflow). It analyzes, tests,
   builds the `staging` flavor as a signed release APK (`com.lastparcel.app.staging`, build
@@ -62,7 +65,8 @@ The workflow signs in with a service account key:
 
 1. Google Cloud console → IAM & Admin → Service Accounts, project `last-parcel-flutter`
    → Create service account (e.g. `github-app-distribution`).
-2. Grant it the role **Firebase App Distribution Admin**.
+2. Grant it the roles **Firebase App Distribution Admin** and **Firebase Rules Admin**
+   (the second deploys `firestore.rules`).
 3. Open it → Keys → Add key → Create new key → JSON. Download the file.
 
 ## 3. GitHub (Settings → Secrets and variables → Actions)

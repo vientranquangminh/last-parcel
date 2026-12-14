@@ -39,7 +39,9 @@
 ## CI/CD
 
 - Pushes to `staging` run `.github/workflows/distribute-staging.yml`, which builds the
-  `staging` flavor and sends it to Firebase App Distribution; pushes to `main` run nothing.
+  `staging` flavor and sends it to Firebase App Distribution. Pushes to `main` build nothing;
+  when they change `firestore.rules`, `.github/workflows/deploy-firestore-rules.yml` tests
+  and deploys the rules.
   Setup and the secrets it needs are in `docs/ci-cd.md`. When the app adds a key to
   `.env.sample`, add it to the workflow's "Create .env.staging" step and to that doc.
 - `azure-pipelines.yml` is kept from the template and is not connected; the rules below

@@ -1,0 +1,103 @@
+name: Deploy Firestore rules
+
+# Tests firestore.rules in the emulator, then releases it to the last-parcel-flutter
+# project through the Firebase Rules API. Runs when main changes the rules, and by hand.
+# Setup: docs/ci-cd.md.
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - firestore.rules
+      - tool/check_firestore_rules.mjs
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-firestore-rules
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  FIREBASE_PROJECT: last-parcel-flutter
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check the service account is set
+        id: check
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          if [ -z "$FIREBASE_SERVICE_ACCOUNT" ]; then
+            echo "::notice::FIREBASE_SERVICE_ACCOUNT is not set, so the rules are not deployed. Setup: docs/ci-cd.md"
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "configured=true" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@v4
+        if: steps.check.outputs.configured == 'true'
+
+      - uses: actions/setup-java@v4
+        if: steps.check.outputs.configured == 'true'
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: actions/setup-node@v4
+        if: steps.check.outputs.configured == 'true'
+        with:
+          node-version: '22'
+
+      - name: Test the rules in the emulator
+        if: steps.check.outputs.configured == 'true'
+        run: |
+          npm install --global firebase-tools
+          firebase emulators:exec --project demo-last-parcel --only auth,firestore \
+            'node tool/check_firestore_rules.mjs demo-last-parcel'
+
+      - name: Sign in to Google Cloud
+        if: steps.check.outputs.configured == 'true'
+        id: auth
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          token_format: access_token
+
+      - name: Release the rules
+        if: steps.check.outputs.configured == 'true'
+        env:
+          TOKEN: ${{ steps.auth.outputs.access_token }}
+        run: |
+          api="https://firebaserules.googleapis.com/v1/projects/$FIREBASE_PROJECT"
+          release="projects/$FIREBASE_PROJECT/releases/cloud.firestore"
+          call() {
+            curl --silent --show-error --output response.json --write-out '%{http_code}' \
+              -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' "$@"
+          }
+          body=$(jq -n --rawfile rules firestore.rules \
+            '{source: {files: [{name: "firestore.rules", content: $rules}]}}')
+          status=$(call -X POST "$api/rulesets" -d "$body")
+          if [ "$status" != 200 ]; then
+            echo "::error::Creating the ruleset failed ($status). The service account needs the Firebase Rules Admin role."
+            cat response.json
+            exit 1
+          fi
+          ruleset=$(jq -r .name response.json)
+          payload=$(jq -n --arg name "$release" --arg ruleset "$ruleset" \
+            '{name: $name, rulesetName: $ruleset}')
+          status=$(call -X PATCH "$api/releases/cloud.firestore" -d "{\"release\": $payload}")
+          if [ "$status" = 404 ]; then
+            status=$(call -X POST "$api/releases" -d "$payload")
+          fi
+          if [ "$status" != 200 ]; then
+            echo "::error::Releasing $ruleset failed ($status)."
+            cat response.json
+            exit 1
+          fi
+          echo "::notice::Released $ruleset to $release"
