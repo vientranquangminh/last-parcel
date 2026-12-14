@@ -2,6 +2,8 @@
 
 ## Read first
 
+- `.agents/PROGRESS.md`: what is done, what was verified, the owner's working rules and the
+  open work. Update it when you finish a piece of work.
 - `.agents/CONTEXT.md`: the code map. It shows the architecture, the folder layout and the
   patterns each layer follows. Read it before searching the tree, so you open only the
   files you need and don't miss related ones.
