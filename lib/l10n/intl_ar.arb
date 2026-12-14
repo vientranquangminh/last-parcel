@@ -249,5 +249,18 @@
     "leaderboardSignIn": "سجّل الدخول لتضع اسمك على اللوحة",
     "leaderboardNameAs": "تلعب باسم {name} · غيّر الاسم",
     "leaderboardNameTitle": "اسمك كمندوب",
-    "leaderboardNameSave": "حفظ"
+    "leaderboardNameSave": "حفظ",
+    "reminderTitle": "تحدي التوصيل لليوم مفتوح 📦",
+    "reminderBody": "خطط لأفضل مسار وتقدّم في لوحة الصدارة.",
+    "reminderStreak": "حافظ على سلسلة {days} أيام. مسار اليوم بانتظارك.",
+    "reminderChannel": "التحدي اليومي",
+    "reminderSetting": "ذكّرني بالتحدي اليومي الساعة 6 مساءً",
+    "reminderAsk": "ذكّرني غدًا",
+    "reminderOn": "التذكير مفعّل · 6 مساءً",
+    "reminderDenied": "الإشعارات متوقفة لتطبيق Last Parcel. فعّلها من إعدادات النظام.",
+    "dailyShare": "مشاركة",
+    "shareHeader": "Last Parcel · تحدي {day}",
+    "shareScore": "🚚 {coins} عملة · {percent}% من أفضل مسار",
+    "shareCoins": "🚚 {coins} عملة",
+    "shareStreak": "🔥 سلسلة {days} أيام"
 }
