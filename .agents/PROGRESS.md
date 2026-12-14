@@ -135,8 +135,9 @@ real-time dispatch with several maps).
 1. **Android playtest of Delivery Trials.** Staging 13 feedback identified an unanchored factory sign, small map text
    and weak delivery and road feedback. In the next build, open the 2D plan in level 4, verify the factory sign and
    completed cards, and try normal and fragile cargo on the rough street. Watch the gate animate in level 3.
-2. **Progression after the Trials playtest.** Consider a visible earnable tool such as a helper for routine deliveries
-   once the star chase works. The prototype's progression is the next level and improved local stars.
+2. **Next Trials experiment.** The [competitive research](../docs/delivery-trials-research.md) recommends one market
+   closing level that lets the player queue a late express pickup while driving. Test voluntary retries before
+   extending the mode or selling a themed level pack.
 3. Rush follow-ups include a guided first shift, campaign coin rewards and cloud backup of scores.
 4. **Anti-cheat** for leaderboard scores through Cloud Functions. This needs the Firebase Blaze plan; the owner has not
    upgraded yet.
