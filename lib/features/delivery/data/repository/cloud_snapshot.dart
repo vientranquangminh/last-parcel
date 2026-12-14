@@ -14,10 +14,11 @@ class CloudSnapshot {
   factory CloudSnapshot.fromData(Map<String, dynamic> data) {
     final schema = data['schemaVersion'];
     final content = data['contentVersion'];
-    if ((schema is int && schema > 2) || (content is int && content > 1)) {
+    if ((schema is int && schema > LocalCheckpoint.latestSchema) ||
+        (content is int && content > 1)) {
       throw UnsupportedCheckpoint();
     }
-    if ((schema != 1 && schema != 2) || data['contentVersion'] != 1) {
+    if (!_supportsSchema(schema) || data['contentVersion'] != 1) {
       throw const FormatException('Unsupported cloud snapshot version.');
     }
     return CloudSnapshot(
@@ -33,6 +34,9 @@ class CloudSnapshot {
   final String payload;
   final DateTime? updatedAt;
 }
+
+bool _supportsSchema(Object? schema) =>
+    schema is int && schema >= 1 && schema <= LocalCheckpoint.latestSchema;
 
 class CloudConflict implements Exception {
   const CloudConflict(this.remote);
@@ -62,7 +66,7 @@ class FirestoreSnapshots implements CloudSnapshots {
     final json = jsonDecode(payload) as Map<String, dynamic>;
     final schema = json['schemaVersion'];
     if (utf8.encode(payload).length > 64 * 1024 ||
-        (schema != 1 && schema != 2) ||
+        !_supportsSchema(schema) ||
         json['contentVersion'] != 1) {
       throw const FormatException('Invalid cloud snapshot.');
     }

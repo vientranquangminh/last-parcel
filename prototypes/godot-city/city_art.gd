@@ -77,6 +77,21 @@ func street(parent: Node3D, a: Vector3, b: Vector3, bridge: bool) -> void:
 				Vector3(0.115, 0.01, 0.25), Color("#e9e4cd"))
 
 
+func greenway(parent: Node3D, a: Vector3, b: Vector3) -> void:
+	var anchor := Node3D.new()
+	parent.add_child(anchor)
+	anchor.position = (a + b) / 2.0 - Vector3.UP * 0.064
+	anchor.rotation.y = atan2(b.x - a.x, b.z - a.z)
+	var span := maxf(a.distance_to(b) - 1.16, 0.16)
+	box(anchor, Vector3(0, -0.095, 0), Vector3(1.24, 0.13, span), Color("#a9d18e"))
+	box(anchor, Vector3(0, -0.082, 0), Vector3(0.92, 0.16, span + 0.04), Color("#d9b77c"))
+	var count := maxi(1, floori(span / 1.7))
+	for idx in count:
+		var z := -span / 2.0 + (idx + 0.5) * span / count
+		_tree(anchor, Vector3(-0.78 if idx % 2 == 0 else 0.78, 0, z), 0.42, Color("#4f9a5c"))
+		box(anchor, Vector3(0, 0.005, z), Vector3(0.05, 0.012, 0.36), CREAM)
+
+
 func closed_plot(parent: Node3D, origin: Vector2i, theme: int) -> void:
 	var plot := GRAPH.world(origin)
 	var ground := Color("#859f8e")

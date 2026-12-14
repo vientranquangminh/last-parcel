@@ -20,6 +20,7 @@ void main() {
       final a = generateDay(graph, day, onTime: day * 2, capacity: 5);
       final b = generateDay(graph, day, onTime: day * 2, capacity: 5);
       expect(a.orders, b.orders);
+      expect(a.pair, b.pair);
       expect(a.graph.edges, b.graph.edges);
       expect(
         a.orders.map((o) => o.destinationNodeId).toSet().length,
@@ -46,6 +47,41 @@ void main() {
     }
     expect(types, containsAll(OrderType.values));
     expect(closed && rough && slow, isTrue);
+  });
+
+  test('the pair bonus is feasible and can favor the later deadline first', () {
+    var reverseDeadlineDays = 0;
+    for (var day = 2; day <= 60; day++) {
+      final daily = generateDay(graph, day, capacity: 5, onTime: day * 2);
+      final pair = daily.pair;
+      if (pair == null) continue;
+      final first = daily.orders.singleWhere(
+        (order) => order.id == pair.firstId,
+      );
+      final second = daily.orders.singleWhere(
+        (order) => order.id == pair.secondId,
+      );
+      DeliveryPlan preview(List<DeliveryOrder> orders) => planDelivery(
+        graph: daily.graph,
+        vehicle: prototypeBicycle,
+        orders: orders,
+        shiftMinutes: prototypeShiftMinutes,
+        pair: pair,
+      );
+
+      final forward = preview([first, second]);
+      final reverse = preview([second, first]);
+      expect([forward.pairReward, reverse.pairReward], contains(pair.reward));
+      expect(preview([first]).pairReward, 0);
+      expect(preview([second]).pairReward, 0);
+      if (first.deadlineMinutes < second.deadlineMinutes &&
+          forward.pairReward == 0 &&
+          reverse.pairReward == pair.reward) {
+        reverseDeadlineDays++;
+        expect(reverse.revenue, first.reward + second.reward + pair.reward);
+      }
+    }
+    expect(reverseDeadlineDays, greaterThan(0));
   });
   test('districts require both milestones and endless days stay bounded', () {
     expect(District.current(5, 8), District.residential);

@@ -29,14 +29,27 @@ void main() {
           .select(FleetVehicle.scooter)
           .upgrade(Upgrade.capacity);
       final daily = generateDay(base, 16, capacity: 6, onTime: 30);
-      final selected = daily.orders.take(2).toList();
-      final plan = planDelivery(
+      final pair = daily.pair!;
+      final first = daily.orders.singleWhere(
+        (order) => order.id == pair.firstId,
+      );
+      final second = daily.orders.singleWhere(
+        (order) => order.id == pair.secondId,
+      );
+      final selected = [first, second];
+      DeliveryPlan preview() => planDelivery(
         graph: daily.graph,
         vehicle: garage.vehicle,
         orders: selected,
         shiftMinutes: 180,
+        pair: pair,
       );
+      if (preview().pairReward == 0) {
+        selected.setAll(0, [second, first]);
+      }
+      final plan = preview();
       expect(plan.canDispatch, isTrue);
+      expect(plan.pairReward, pair.reward);
       for (final phase in DeliveryPhase.values) {
         final state = DeliveryDayState(
           day: 16,
@@ -56,6 +69,7 @@ void main() {
         expect(restored.selected, selected);
         expect(restored.daily!.graph.edges, daily.graph.edges);
         expect(restored.offers, daily.orders);
+        expect(restored.daily!.pair, pair);
         expect(restored.dispatchedPlan, state.dispatchedPlan);
       }
     },
@@ -68,7 +82,7 @@ void main() {
     final recovered = store.load(base);
     expect(store.recovered, isTrue);
     store.save(recovered);
-    primary.writeAsStringSync('{"schemaVersion":3}');
+    primary.writeAsStringSync('{"schemaVersion":6}');
     expect(() => store.load(base), throwsA(isA<UnsupportedCheckpoint>()));
   });
   test('unrecoverable data never becomes a blank profile', () {

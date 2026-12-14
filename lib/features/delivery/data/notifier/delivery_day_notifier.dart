@@ -10,12 +10,14 @@ import 'package:path_provider/path_provider.dart';
 
 import '../../../../gen/assets.gen.dart';
 import '../../../../common/utils/game_diagnostics.dart';
+import '../model/city_project.dart';
 import '../model/daily_offers.dart';
 import '../model/delivery_plan.dart';
 import '../model/delivery_reward.dart';
 import '../model/garage.dart';
 import '../model/prototype_day.dart';
 import '../model/road_graph.dart';
+import '../model/shift_challenge.dart';
 import '../repository/account_profile.dart';
 import '../repository/cloud_snapshot.dart';
 import '../repository/local_checkpoint.dart';
@@ -143,6 +145,7 @@ class DeliveryDayNotifier extends Notifier<DeliveryDayState> {
     vehicle: state.garage.vehicle,
     orders: state.selected,
     shiftMinutes: prototypeShiftMinutes,
+    pair: state.daily?.pair,
   );
 
   bool dispatch(RoadGraph graph) {
@@ -166,11 +169,26 @@ class DeliveryDayNotifier extends Notifier<DeliveryDayState> {
     return true;
   }
 
+  ShiftChallenge? get challenge {
+    if (!state.rankedShift) return null;
+    final base = ref.read(gameSessionProvider).asData?.value.graph;
+    return state.daily?.challenge ??
+        (base == null
+            ? null
+            : ShiftChallenge.forOffers(base, state.offers, day: state.day));
+  }
+
   void settle() {
     final plan = state.dispatchedPlan;
     if (state.phase != DeliveryPhase.delivering || plan == null) return;
+    final earned = challenge?.earnedBy(plan) ?? const <ShiftStamp>{};
+    final stamps = {...state.stamps};
+    if (earned.isNotEmpty) {
+      stamps[state.day] = {...state.todayStamps, ...earned};
+    }
     _commit(
       state.update(
+        stamps: stamps,
         selected: state.selected,
         phase: DeliveryPhase.summary,
         dispatchedPlan: plan,
@@ -183,6 +201,7 @@ class DeliveryDayNotifier extends Notifier<DeliveryDayState> {
       'on_time': plan.onTimeCount,
       'late': plan.lateCount,
       'distance_m': plan.distanceMeters,
+      'shift_stamps': earned.length,
     });
   }
 
@@ -195,6 +214,26 @@ class DeliveryDayNotifier extends Notifier<DeliveryDayState> {
   void upgrade(Upgrade upgrade) {
     final price = state.garage.price(upgrade);
     if (price != null) _purchase(state.garage.upgrade(upgrade), price);
+  }
+
+  /// Builds [project] with earned coins while the shift is being planned.
+  void buildProject(CityProject project) {
+    if (state.phase != DeliveryPhase.planning ||
+        state.projects.contains(project) ||
+        project.price > state.coins) {
+      return;
+    }
+    _commit(
+      state.update(
+        projects: {...state.projects, project},
+        coins: state.coins - project.price,
+        openingCoins: state.openingCoins - project.price,
+      ),
+    );
+    GameDiagnostics.event('city_project_built', {
+      'project': project.name,
+      'day': state.day,
+    });
   }
 
   void _purchase(Garage garage, int cost) {
@@ -242,10 +281,12 @@ class DeliveryDayNotifier extends Notifier<DeliveryDayState> {
         _commit(
           state.update(
             vipClaimed: true,
-            daily: DailyOffers(graph, [
-              ...state.offers,
-              vipOffer(state.day, graph)!,
-            ]),
+            daily: DailyOffers(
+              graph,
+              [...state.offers, vipOffer(state.day, graph)!],
+              pair: state.daily?.pair,
+              day: state.day,
+            ),
           ),
         );
     }
@@ -263,9 +304,16 @@ class DeliveryDayNotifier extends Notifier<DeliveryDayState> {
 
   void replay() {
     if (state.phase != DeliveryPhase.summary) return;
+    GameDiagnostics.event('shift_retried', {
+      'day': state.day,
+      'earned_stamps': state.todayStamps.length,
+    });
     _commit(
       DeliveryDayState(
         day: state.day,
+        rankedShift: state.rankedShift,
+        stamps: state.stamps,
+        projects: state.projects,
         onTime: state.onTime,
         garage: state.garage,
         daily: state.daily,
@@ -279,7 +327,7 @@ class DeliveryDayNotifier extends Notifier<DeliveryDayState> {
   }
 
   void nextDay() {
-    if (state.phase != DeliveryPhase.summary) return;
+    if (!state.canAdvance(challenge)) return;
     final base = ref.read(residentialRoadGraphProvider).requireValue;
     final day = state.day + 1;
     if (day == 4 && !state.tutorialSkipped) {
@@ -289,6 +337,11 @@ class DeliveryDayNotifier extends Notifier<DeliveryDayState> {
     _commit(
       DeliveryDayState(
         day: day,
+        stamps: {
+          for (final entry in state.stamps.entries)
+            if (entry.key <= 30) entry.key: entry.value,
+        },
+        projects: state.projects,
         onTime: onTime,
         garage: state.garage,
         tutorialSkipped: state.tutorialSkipped,

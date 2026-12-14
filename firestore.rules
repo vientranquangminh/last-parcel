@@ -14,7 +14,7 @@ service cloud.firestore {
         let keys = ['schemaVersion', 'contentVersion', 'revision', 'commitId', 'updatedAt', 'payload', 'summary'];
         return save.keys().hasAll(keys)
           && save.keys().hasOnly(keys)
-          && save.schemaVersion in [1, 2]
+          && save.schemaVersion in [1, 2, 3, 4, 5]
           && save.contentVersion == 1
           && save.revision is int
           && save.commitId is string

@@ -5,8 +5,13 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../common/extensions/build_context_ext.dart';
 import '../../../../common/widgets/app_platform_text_button.dart';
 import '../../../../gen/assets.gen.dart';
+import '../../data/model/city_project.dart';
+import '../../data/model/daily_offers.dart';
 import '../../data/model/garage.dart';
+import '../../data/model/road_graph.dart';
 import '../../data/notifier/delivery_day_notifier.dart';
+import '../../data/state/delivery_day_state.dart';
+import 'delivery_map.dart';
 
 String vehicleName(BuildContext context, FleetVehicle vehicle) {
   final strings = context.localization;
@@ -30,7 +35,9 @@ Widget vehicleSprite(BuildContext context, FleetVehicle vehicle) {
 }
 
 class GaragePanel extends ConsumerWidget {
-  const GaragePanel({super.key});
+  const GaragePanel({super.key, this.initiallyExpanded = false});
+
+  final bool initiallyExpanded;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -39,6 +46,7 @@ class GaragePanel extends ConsumerWidget {
     final notifier = ref.read(deliveryDayProvider.notifier);
     final strings = context.localization;
     return ExpansionTile(
+      initiallyExpanded: initiallyExpanded,
       tilePadding: EdgeInsets.zero,
       leading: SizedBox.square(
         dimension: 40.r,
@@ -103,6 +111,93 @@ class GaragePanel extends ConsumerWidget {
                 );
               },
             ),
+        if (ref.watch(gameSessionProvider).asData?.value.graph
+            case final base?) ...[
+          Padding(
+            padding: EdgeInsets.only(top: 12.h, bottom: 4.h),
+            child: Text(
+              strings.cityWorksTitle,
+              style: Theme.of(context).textTheme.titleSmall,
+            ),
+          ),
+          for (final project in CityProject.values)
+            _ProjectRow(project: project, roads: day.roadsFor(base)),
+        ],
+      ],
+    );
+  }
+}
+
+/// A city project with its price and the trip it shortens.
+class _ProjectRow extends ConsumerWidget {
+  const _ProjectRow({required this.project, required this.roads});
+
+  final CityProject project;
+  final RoadGraph roads;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final day = ref.watch(deliveryDayProvider);
+    final strings = context.localization;
+    final built = day.projects.contains(project);
+    final vehicle = day.garage.vehicle;
+    final saving = bestProjectSaving(
+      withCityProjects(roads, {
+        for (final other in day.projects)
+          if (other != project) other,
+      }),
+      project,
+      vehicleSpeedKph: vehicle.speedKph,
+      vehicleTag: vehicle.tag,
+      destinations: roads.nodes.values
+          .where(
+            (node) =>
+                node.kind == RoadNodeKind.delivery &&
+                District.values.byName(node.districtId).index <=
+                    day.district.index,
+          )
+          .map((node) => node.id),
+    );
+    final name = switch (project) {
+      CityProject.greenway => strings.greenwayName,
+    };
+    final info = switch (project) {
+      CityProject.greenway => strings.greenwayInfo,
+    };
+    return Row(
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(name),
+              Text(info, style: Theme.of(context).textTheme.bodySmall),
+              Text(
+                saving == null
+                    ? strings.projectNoSaving
+                    : strings.projectSaving(
+                        deliveryStopName(context, saving.nodeId),
+                        saving.before.ceil(),
+                        saving.after.ceil(),
+                      ),
+                style: Theme.of(context).textTheme.labelMedium,
+              ),
+            ],
+          ),
+        ),
+        AppPlatformTextButton(
+          text: built
+              ? strings.projectBuilt
+              : strings.buildProject(project.price),
+          onPressed:
+              built ||
+                  project.price > day.coins ||
+                  day.phase != DeliveryPhase.planning
+              ? null
+              : () => ref
+                    .read(deliveryDayProvider.notifier)
+                    .buildProject(project),
+        ),
       ],
     );
   }

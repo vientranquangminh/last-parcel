@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_template/features/delivery/data/model/city_project.dart';
 import 'package:flutter_template/features/delivery/data/model/road_graph.dart';
 import 'package:flutter_template/common/widgets/app_platform_elevated_button.dart';
 import 'package:flutter_template/common/widgets/app_platform_text_button.dart';
@@ -38,6 +39,13 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Last Parcel'), findsOneWidget);
       expect(find.text('Pick orders to plan your route.'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('market')),
+          matching: find.text('30'),
+        ),
+        findsOneWidget,
+      );
 
       Future<void> tapKey(String key) async {
         final control = find.byKey(ValueKey(key));
@@ -78,6 +86,8 @@ void main() {
       await tester.tap(find.text('Skip animation'));
       await tester.pumpAndSettle();
       expect(find.text('2 on time · 0 late'), findsOneWidget);
+      expect(find.text('Shift cleared'), findsOneWidget);
+      expect(find.text('Scooter fund · 135/250 coins'), findsOneWidget);
       expect(find.text('135 coins'), findsOneWidget);
       container.read(deliveryDayProvider.notifier).settle();
       expect(container.read(deliveryDayProvider).coins, 135);
@@ -97,6 +107,28 @@ void main() {
       expect(find.text('135 coins'), findsOneWidget);
       expect(container.read(deliveryDayProvider).offers, hasLength(4));
       expect(container.read(deliveryDayProvider).selected, isEmpty);
+
+      final daily = container.read(deliveryDayProvider).daily!;
+      final pair = daily.pair!;
+      expect(find.text('Pair bonus · +${pair.reward} coins'), findsOneWidget);
+      await tapKey('toggle-${pair.firstId}');
+      await tapKey('toggle-${pair.secondId}');
+      final dayNotifier = container.read(deliveryDayProvider.notifier);
+      if (dayNotifier.preview(daily.graph).pairReward == 0) {
+        await tapKey('move-${pair.secondId}');
+      }
+      expect(
+        find.text('Pair bonus included · +${pair.reward} coins'),
+        findsOneWidget,
+      );
+      final payout = dayNotifier.preview(daily.graph).profit;
+      await tester.tap(find.text('Dispatch'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Pair bonus earned · +${pair.reward} coins'),
+        findsOneWidget,
+      );
+      expect(container.read(deliveryDayProvider).coins, 135 + payout);
     },
   );
   final fixture = RoadGraph.fromJson(
@@ -104,6 +136,43 @@ void main() {
       File('assets/delivery/residential_graph.json').readAsStringSync(),
     ),
   );
+  testWidgets('the garage builds the greenway and previews its saving', (
+    tester,
+  ) async {
+    final container = ProviderContainer(
+      overrides: [
+        gameSessionProvider.overrideWith(
+          (ref) async => (
+            graph: fixture,
+            store: null,
+            cloud: null,
+            initial: DeliveryDayState(coins: 200, openingCoins: 200),
+          ),
+        ),
+      ],
+    );
+    addTearDown(container.dispose);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(container: container, child: const MyApp()),
+    );
+    await tester.runAsync(() => container.read(gameSessionProvider.future));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Garage'));
+    await tester.pumpAndSettle();
+    final build = find.text('Build · 180 coins');
+    await tester.ensureVisible(build);
+    await tester.pumpAndSettle();
+    expect(find.text('City works'), findsOneWidget);
+    expect(find.text('Park greenway'), findsOneWidget);
+    expect(find.text('Riverside Bakery: 35 → 30 min'), findsOneWidget);
+    await tester.tap(build);
+    await tester.pumpAndSettle();
+    expect(find.text('Built'), findsOneWidget);
+    expect(container.read(deliveryDayProvider).coins, 20);
+    expect(container.read(deliveryDayProvider).projects, {
+      CityProject.greenway,
+    });
+  });
   testWidgets('defaults to English and remembers Vietnamese across launches', (
     tester,
   ) async {
@@ -131,6 +200,8 @@ void main() {
     }
 
     await launch();
+    await tester.tap(find.byTooltip('Depot menu'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Language'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Tiếng Việt'));
@@ -139,6 +210,8 @@ void main() {
 
     await tester.pumpWidget(const SizedBox.shrink());
     await launch();
+    await tester.tap(find.byTooltip('Menu trạm giao'));
+    await tester.pumpAndSettle();
     expect(find.text('Ngôn ngữ'), findsOneWidget);
   });
 
@@ -168,6 +241,8 @@ void main() {
       await tester.pumpWidget(
         UncontrolledProviderScope(container: container, child: const MyApp()),
       );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Depot menu'));
       await tester.pumpAndSettle();
       final skip = find.text('Skip tips');
       await tester.ensureVisible(skip);
@@ -206,6 +281,8 @@ void main() {
     await tester.pumpWidget(
       UncontrolledProviderScope(container: container, child: const MyApp()),
     );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Depot menu'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Shop'));
     await tester.pumpAndSettle();

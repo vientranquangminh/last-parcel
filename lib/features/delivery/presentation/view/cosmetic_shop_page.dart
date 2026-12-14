@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:purchases_flutter/purchases_flutter.dart';
 
 import '../../../../common/extensions/build_context_ext.dart';
+import '../../../../common/resources/app_theme.dart';
 import '../../../../common/widgets/app_circular_progress_indicator.dart';
 import '../../../../common/widgets/app_platform_app_bar.dart';
 import '../../../../common/widgets/app_platform_confirm_dialog.dart';
@@ -18,6 +19,7 @@ import '../../../../navigation/route_const.dart';
 import '../../data/notifier/backup_account.dart';
 import '../../data/notifier/cosmetics.dart';
 import '../../data/repository/cosmetic_store.dart';
+import '../widget/depot_plate.dart';
 
 class CosmeticShopPage extends ConsumerStatefulWidget {
   const CosmeticShopPage({super.key});
@@ -81,7 +83,7 @@ class _CosmeticShopPageState extends ConsumerState<CosmeticShopPage> {
   @override
   Widget build(BuildContext context) {
     final strings = context.localization;
-    final theme = Theme.of(context);
+    final theme = AppTheme.deliveryTheme(Theme.of(context));
     final configured = CosmeticStore.key.isNotEmpty;
     final catalog = configured ? ref.watch(cosmeticCatalogProvider) : null;
     final account = configured ? ref.watch(backupUserProvider) : null;
@@ -94,82 +96,87 @@ class _CosmeticShopPageState extends ConsumerState<CosmeticShopPage> {
     final allowTransactions =
         configured && !_busy && !loading && account?.asData != null;
 
-    return AppPlatformScaffold(
-      constrainBody: true,
-      appBar: AppPlatformAppBar(
-        title: Text(strings.shopTitle),
-        leading: AppPlatformIconButton(
-          icon: Icons.arrow_back,
-          tooltip: MaterialLocalizations.of(context).backButtonTooltip,
-          onPressed: _busy
-              ? null
-              : () {
-                  if (context.canPop()) {
-                    context.pop();
-                  } else {
-                    context.goNamed(AppRouteName.delivery);
-                  }
-                },
+    return Theme(
+      data: theme,
+      child: AppPlatformScaffold(
+        backgroundColor: theme.colorScheme.surfaceContainerHigh,
+        constrainBody: true,
+        appBar: AppPlatformAppBar(
+          title: Text(strings.shopTitle),
+          leading: AppPlatformIconButton(
+            icon: Icons.arrow_back,
+            tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+            onPressed: _busy
+                ? null
+                : () {
+                    if (context.canPop()) {
+                      context.pop();
+                    } else {
+                      context.goNamed(AppRouteName.delivery);
+                    }
+                  },
+          ),
         ),
-      ),
-      body: PopScope(
-        canPop: !_busy,
-        child: SafeArea(
-          top: false,
-          child: ListView(
-            padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 24.h),
-            children: [
-              if (configured && account?.asData != null && uid == null)
-                Text(strings.shopGuest, style: theme.textTheme.bodySmall),
-              if (!configured ||
-                  catalog?.hasError == true ||
-                  account?.hasError == true)
-                Text(strings.shopOffline, style: theme.textTheme.bodyMedium),
-              if (loading)
-                Padding(
-                  padding: EdgeInsets.symmetric(vertical: 8.h),
-                  child: Center(
-                    child: AppCircularProgressIndicator(
-                      color: theme.colorScheme.primary,
+        body: PopScope(
+          canPop: !_busy,
+          child: SafeArea(
+            top: false,
+            child: ListView(
+              padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 24.h),
+              children: [
+                if (configured && account?.asData != null && uid == null)
+                  Text(strings.shopGuest, style: theme.textTheme.bodySmall),
+                if (!configured ||
+                    catalog?.hasError == true ||
+                    account?.hasError == true)
+                  Text(strings.shopOffline, style: theme.textTheme.bodyMedium),
+                if (loading)
+                  Padding(
+                    padding: EdgeInsets.symmetric(vertical: 8.h),
+                    child: Center(
+                      child: AppCircularProgressIndicator(
+                        color: theme.colorScheme.primary,
+                      ),
                     ),
                   ),
-                ),
-              for (final cosmetic in Cosmetic.values) ...[
+                for (final cosmetic in Cosmetic.values) ...[
+                  SizedBox(height: 12.h),
+                  _ProductCard(
+                    cosmetic: cosmetic,
+                    owned: items?.owned.contains(cosmetic) ?? false,
+                    price: items?.packages[cosmetic]?.storeProduct.priceString,
+                    onBuy:
+                        !allowTransactions || items?.packages[cosmetic] == null
+                        ? null
+                        : () => _run(() async {
+                            final bought = await ref
+                                .read(cosmeticStoreProvider)
+                                .buy(uid, cosmetic, items!.packages[cosmetic]!);
+                            return bought
+                                ? strings.shopOwned
+                                : strings.shopPending;
+                          }),
+                  ),
+                ],
                 SizedBox(height: 12.h),
-                _ProductCard(
-                  cosmetic: cosmetic,
-                  owned: items?.owned.contains(cosmetic) ?? false,
-                  price: items?.packages[cosmetic]?.storeProduct.priceString,
-                  onBuy: !allowTransactions || items?.packages[cosmetic] == null
-                      ? null
-                      : () => _run(() async {
-                          final bought = await ref
-                              .read(cosmeticStoreProvider)
-                              .buy(uid, cosmetic, items!.packages[cosmetic]!);
-                          return bought
-                              ? strings.shopOwned
-                              : strings.shopPending;
-                        }),
-                ),
-              ],
-              SizedBox(height: 12.h),
-              AppPlatformTextButton(
-                text: strings.shopRestore,
-                onPressed: allowTransactions ? () => _restore(uid) : null,
-              ),
-              if (configured && catalog?.hasError == true)
                 AppPlatformTextButton(
-                  text: strings.deliveryRetry,
-                  onPressed: _busy
-                      ? null
-                      : () => ref.invalidate(cosmeticCatalogProvider),
+                  text: strings.shopRestore,
+                  onPressed: allowTransactions ? () => _restore(uid) : null,
                 ),
-              if (_status != null)
-                Semantics(
-                  liveRegion: true,
-                  child: Text(_status!, textAlign: TextAlign.center),
-                ),
-            ],
+                if (configured && catalog?.hasError == true)
+                  AppPlatformTextButton(
+                    text: strings.deliveryRetry,
+                    onPressed: _busy
+                        ? null
+                        : () => ref.invalidate(cosmeticCatalogProvider),
+                  ),
+                if (_status != null)
+                  Semantics(
+                    liveRegion: true,
+                    child: Text(_status!, textAlign: TextAlign.center),
+                  ),
+              ],
+            ),
           ),
         ),
       ),
@@ -195,47 +202,42 @@ class _ProductCard extends StatelessWidget {
     final strings = context.localization;
     final theme = Theme.of(context);
     final scooter = cosmetic == Cosmetic.scooter;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surfaceContainerLow,
-        border: Border.all(color: theme.colorScheme.outlineVariant),
-        borderRadius: BorderRadius.circular(16.r),
-      ),
-      child: Padding(
-        padding: EdgeInsets.all(16.r),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            (scooter
-                    ? Assets.delivery.scooterSkin
-                    : Assets.delivery.supporterDepot)
-                .image(
-                  height: 118.h,
-                  fit: BoxFit.contain,
-                  excludeFromSemantics: true,
-                ),
-            SizedBox(height: 8.h),
-            Text(
-              scooter ? strings.shopScooter : strings.shopDepot,
-              style: theme.textTheme.titleMedium,
-            ),
-            Text(
-              scooter
-                  ? strings.shopScooterDescription
-                  : strings.shopDepotDescription,
-              style: theme.textTheme.bodySmall,
-            ),
-            SizedBox(height: 12.h),
-            AppPlatformElevatedButton(
-              text: owned
-                  ? strings.shopOwned
-                  : price == null
-                  ? strings.shopUnavailable
-                  : strings.shopBuy(price!),
-              onPressed: owned ? null : onBuy,
-            ),
-          ],
-        ),
+    return DepotPlate(
+      face: theme.colorScheme.surfaceContainerLow,
+      edge: theme.colorScheme.inverseSurface,
+      padding: EdgeInsets.all(14.r),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          (scooter
+                  ? Assets.delivery.scooterSkin
+                  : Assets.delivery.supporterDepot)
+              .image(
+                height: 118.h,
+                fit: BoxFit.contain,
+                excludeFromSemantics: true,
+              ),
+          SizedBox(height: 8.h),
+          Text(
+            scooter ? strings.shopScooter : strings.shopDepot,
+            style: theme.textTheme.titleMedium,
+          ),
+          Text(
+            scooter
+                ? strings.shopScooterDescription
+                : strings.shopDepotDescription,
+            style: theme.textTheme.bodySmall,
+          ),
+          SizedBox(height: 12.h),
+          AppPlatformElevatedButton(
+            text: owned
+                ? strings.shopOwned
+                : price == null
+                ? strings.shopUnavailable
+                : strings.shopBuy(price!),
+            onPressed: owned ? null : onBuy,
+          ),
+        ],
       ),
     );
   }

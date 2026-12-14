@@ -4,20 +4,53 @@ import 'delivery_plan.dart';
 import 'delivery_reward.dart';
 import 'prototype_day.dart';
 import 'road_graph.dart';
+import 'shift_challenge.dart';
 
 class DailyOffers {
-  DailyOffers(this.graph, Iterable<DeliveryOrder> offers)
-    : orders = List.unmodifiable(offers);
+  DailyOffers(
+    this.graph,
+    Iterable<DeliveryOrder> offers, {
+    this.pair,
+    this.day = 1,
+  }) : orders = List.unmodifiable(offers);
 
   final RoadGraph graph;
   final List<DeliveryOrder> orders;
+  final DeliveryPair? pair;
+  final int day;
+  late final challenge = ShiftChallenge.forOffers(
+    graph,
+    orders,
+    pair: pair,
+    day: day,
+  );
 }
 
 const _ranges = {
-  OrderType.standard: (reward: (20, 40), deadline: (90, 160), size: (1, 1)),
-  OrderType.express: (reward: (40, 65), deadline: (30, 75), size: (1, 1)),
-  OrderType.fragile: (reward: (50, 80), deadline: (80, 130), size: (2, 2)),
-  OrderType.oversized: (reward: (75, 130), deadline: (100, 170), size: (3, 5)),
+  OrderType.standard: (
+    reward: (20, 40),
+    slack: (12, 29),
+    size: (1, 1),
+    service: 2,
+  ),
+  OrderType.express: (
+    reward: (40, 65),
+    slack: (4, 11),
+    size: (1, 1),
+    service: 2,
+  ),
+  OrderType.fragile: (
+    reward: (50, 80),
+    slack: (12, 25),
+    size: (2, 2),
+    service: 4,
+  ),
+  OrderType.oversized: (
+    reward: (75, 130),
+    slack: (19, 34),
+    size: (3, 5),
+    service: 6,
+  ),
 };
 
 enum District {
@@ -56,6 +89,7 @@ DailyOffers generateDay(
       .toList();
   int pick((int, int) range) =>
       range.$1 + random.nextInt(range.$2 - range.$1 + 1);
+  DailyOffers? unpaired;
   for (var attempt = 0; attempt < attempts; attempt++) {
     final graph = day < 4 ? base : _traffic(base, random);
     final connected = District.values
@@ -83,6 +117,18 @@ DailyOffers generateDay(
     for (final node in targets.take(types.length)) {
       final type = types[orders.length];
       final range = _ranges[type]!;
+      final path = graph.shortestPath(
+        graph.depot.id,
+        node.id,
+        vehicleSpeedKph: prototypeBicycle.speedKph,
+        vehicleTag: prototypeBicycle.tag,
+        avoidRough: type == OrderType.fragile,
+      );
+      if (path == null) break;
+      final travel = path.fold<double>(
+        0,
+        (minutes, edge) => minutes + edge.minutesAt(prototypeBicycle.speedKph),
+      );
       orders.add(
         DeliveryOrder(
           id: '$contentVersion-$day-${node.id}',
@@ -90,27 +136,20 @@ DailyOffers generateDay(
           type: type,
           size: min(capacity, pick(range.size)),
           reward: pick(range.reward),
-          deadlineMinutes: pick(range.deadline),
+          deadlineMinutes: travel.ceil() + range.service + pick(range.slack),
+          serviceMinutes: range.service,
         ),
       );
     }
-    if (orders.length >= 4 &&
-        orders.every(
-          (order) =>
-              order.type != OrderType.fragile ||
-              graph.shortestPath(
-                    graph.depot.id,
-                    order.destinationNodeId,
-                    vehicleSpeedKph: 15,
-                    vehicleTag: 'bicycle',
-                    avoidRough: true,
-                  ) !=
-                  null,
-        ) &&
+    if (orders.length == min(targets.length, types.length) &&
+        orders.length >= 4 &&
         orders.any((order) => _profitable(graph, order))) {
-      return DailyOffers(graph, orders);
+      final pair = _choosePair(graph, orders, random);
+      if (pair != null) return DailyOffers(graph, orders, pair: pair, day: day);
+      unpaired ??= DailyOffers(graph, orders, day: day);
     }
   }
+  if (unpaired != null) return unpaired;
   final safe = <DeliveryOrder>[];
   for (final node in targets) {
     final order = DeliveryOrder(
@@ -127,7 +166,50 @@ DailyOffers generateDay(
   if (safe.isEmpty) {
     throw const FormatException('No feasible delivery from the depot.');
   }
-  return DailyOffers(base, safe);
+  return DailyOffers(base, safe, day: day);
+}
+
+DeliveryPair? _choosePair(
+  RoadGraph graph,
+  List<DeliveryOrder> orders,
+  Random random,
+) {
+  final small = orders.where((order) => order.size == 1).toList()
+    ..sort((a, b) => a.deadlineMinutes.compareTo(b.deadlineMinutes));
+  final pairs = <(DeliveryOrder, DeliveryOrder)>[];
+  final reverseDeadlinePairs = <(DeliveryOrder, DeliveryOrder)>[];
+  for (var first = 0; first < small.length; first++) {
+    for (var second = first + 1; second < small.length; second++) {
+      final a = small[first];
+      final b = small[second];
+      final chronological = _bothOnTime(graph, [a, b]);
+      if (chronological) {
+        pairs.add((a, b));
+      } else if (_bothOnTime(graph, [b, a])) {
+        reverseDeadlinePairs.add((a, b));
+      }
+    }
+  }
+  final candidates = reverseDeadlinePairs.isEmpty
+      ? pairs
+      : reverseDeadlinePairs;
+  if (candidates.isEmpty) return null;
+  final (first, second) = candidates[random.nextInt(candidates.length)];
+  return (
+    firstId: first.id,
+    secondId: second.id,
+    reward: 20 + random.nextInt(11),
+  );
+}
+
+bool _bothOnTime(RoadGraph graph, List<DeliveryOrder> orders) {
+  final plan = planDelivery(
+    graph: graph,
+    vehicle: prototypeBicycle,
+    orders: orders,
+    shiftMinutes: prototypeShiftMinutes,
+  );
+  return plan.canDispatch && plan.onTimeCount == orders.length;
 }
 
 bool _profitable(RoadGraph graph, DeliveryOrder order) {

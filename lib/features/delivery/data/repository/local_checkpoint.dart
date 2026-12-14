@@ -2,17 +2,23 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 
+import '../model/city_project.dart';
 import '../model/daily_offers.dart';
 import '../model/delivery_plan.dart';
 import '../model/garage.dart';
 import '../model/road_graph.dart';
 import '../model/prototype_day.dart';
+import '../model/shift_challenge.dart';
 import '../state/delivery_day_state.dart';
 
 class UnsupportedCheckpoint implements Exception {}
 
 class LocalCheckpoint {
   LocalCheckpoint(this.directory);
+  static const latestSchema = 5;
+  static const _pairSchema = 3;
+  static const _stampSchema = 4;
+  static const _projectSchema = 5;
   final Directory directory;
   File get _primary => File('${directory.path}/guest.json');
   File get _backup => File('${directory.path}/guest.backup');
@@ -45,18 +51,28 @@ class LocalCheckpoint {
 
   static String encode(DeliveryDayState state) {
     final garage = state.garage;
+    final pair = state.daily?.pair;
     return jsonEncode({
-      'schemaVersion': 2,
+      'schemaVersion': latestSchema,
       'contentVersion': 1,
       'mapVersion': 1,
       'day': state.day,
       'onTime': state.onTime,
       'phase': state.phase.name,
+      'rankedShift': state.rankedShift,
+      'stamps': {
+        for (final entry in state.stamps.entries)
+          entry.key.toString(): entry.value.map((stamp) => stamp.name).toList(),
+      },
       'openingCoins': state.openingCoins,
       'coins': state.coins,
       'doubledProfit': state.doubledProfit,
       'vipClaimed': state.vipClaimed,
       'tutorialSkipped': state.tutorialSkipped,
+      'projects': [
+        for (final project in CityProject.values)
+          if (state.projects.contains(project)) project.name,
+      ],
       'active': garage.active.name,
       'owned': garage.owned.map((v) => v.name).toList(),
       'levels': [
@@ -76,6 +92,7 @@ class LocalCheckpoint {
           ],
       ],
       'selected': state.selected.map((o) => o.id).toList(),
+      if (pair != null) 'pair': [pair.firstId, pair.secondId, pair.reward],
       'roads': {
         for (final edge in state.daily?.graph.edges ?? const <RoadEdge>[])
           if (edge.isClosed || edge.isRough || edge.trafficMultiplier != 1)
@@ -100,7 +117,7 @@ class LocalCheckpoint {
   static DeliveryDayState decode(String raw, RoadGraph base) {
     final data = jsonDecode(raw) as Map<String, dynamic>;
     final schema = data['schemaVersion'] as int;
-    if (schema > 2) throw UnsupportedCheckpoint();
+    if (schema > latestSchema) throw UnsupportedCheckpoint();
     if (schema < 1) throw const FormatException();
     for (final key in ['contentVersion', 'mapVersion']) {
       final version = data[key] as int;
@@ -190,21 +207,68 @@ class LocalCheckpoint {
     if (selected.toSet().length != selected.length) {
       throw const FormatException();
     }
+    DeliveryPair? pair;
+    if (schema == _pairSchema ||
+        (schema > _pairSchema && data.containsKey('pair'))) {
+      final offerIds = offers.map((order) => order.id).toSet();
+      final rawPair = data['pair'];
+      if (rawPair
+          case [final String first, final String second, final int reward]
+          when first != second &&
+              offerIds.containsAll([first, second]) &&
+              reward > 0) {
+        pair = (firstId: first, secondId: second, reward: reward);
+      } else {
+        throw const FormatException('Invalid delivery pair.');
+      }
+    }
+    final projectNames = schema >= _projectSchema
+        ? (data['projects'] as List).cast<String>()
+        : const <String>[];
+    final projects = projectNames.map(CityProject.values.byName).toSet();
+    if (projects.length != projectNames.length) {
+      throw const FormatException('Invalid city projects.');
+    }
     final plan = phase == DeliveryPhase.planning
         ? null
         : planDelivery(
-            graph: graph,
+            graph: withCityProjects(graph, projects),
             vehicle: garage.vehicle,
             orders: selected,
             shiftMinutes: prototypeShiftMinutes,
+            pair: pair,
           );
     if (plan != null && !plan.canDispatch) throw const FormatException();
     final expected = phase == DeliveryPhase.summary
         ? max(0, opening + plan!.profit)
         : opening;
     if (expected != coins) throw const FormatException();
+    final stamps = <int, Set<ShiftStamp>>{};
+    final rankedShift = schema >= _stampSchema && data['rankedShift'] as bool;
+    if (schema >= _stampSchema) {
+      final rawStamps = data['stamps'] as Map<String, dynamic>;
+      for (final entry in rawStamps.entries) {
+        final shift = int.tryParse(entry.key);
+        if (shift == null ||
+            shift.toString() != entry.key ||
+            shift < 1 ||
+            shift > day ||
+            (shift > 30 && shift != day)) {
+          throw const FormatException('Invalid stamped shift.');
+        }
+        final names = (entry.value as List).cast<String>();
+        final record = names.map(ShiftStamp.values.byName).toSet();
+        if (record.length != names.length || record.isEmpty) {
+          throw const FormatException('Invalid shift stamps.');
+        }
+        stamps[shift] = record;
+      }
+    }
     return DeliveryDayState(
       day: day,
+      rankedShift: rankedShift,
+      stamps: stamps,
+      projects: projects,
       onTime: onTime,
       garage: garage,
       openingCoins: opening,
@@ -215,7 +279,7 @@ class LocalCheckpoint {
       tutorialSkipped: data['tutorialSkipped'] as bool? ?? false,
       phase: phase,
       dispatchedPlan: plan,
-      daily: DailyOffers(graph, offers),
+      daily: DailyOffers(graph, offers, pair: pair, day: day),
     );
   }
 }
