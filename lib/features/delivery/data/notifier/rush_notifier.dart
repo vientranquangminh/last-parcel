@@ -17,14 +17,17 @@ class RushState extends Equatable {
   RushState({
     required Map<RushMap, RoadGraph> graphs,
     Map<String, int> best = const {},
+    Set<String> legacyUnlocks = const {},
     this.shift,
     this.paused = false,
     this.improved = false,
   }) : graphs = Map.unmodifiable(graphs),
-       best = Map.unmodifiable(best);
+       best = Map.unmodifiable(best),
+       legacyUnlocks = Set.unmodifiable(legacyUnlocks);
 
   final Map<RushMap, RoadGraph> graphs;
   final Map<String, int> best;
+  final Set<String> legacyUnlocks;
   final RushShift? shift;
   final bool paused;
   final bool improved;
@@ -38,8 +41,12 @@ class RushState extends Equatable {
 
   /// Whether [level] can be played: the first, or after a star on the one before.
   bool isOpen(RushLevel level) {
-    final index = RushLevel.all.indexOf(level);
-    return index <= 0 || starsOf(RushLevel.all[index - 1]) > 0;
+    final index = RushLevel.tour.indexOf(level);
+    if (index < 0) return false;
+    return index == 0 ||
+        starsOf(level) > 0 ||
+        starsOf(RushLevel.tour[index - 1]) > 0 ||
+        legacyUnlocks.contains(level.id);
   }
 
   /// Returns a copy with the given fields replaced.
@@ -52,13 +59,14 @@ class RushState extends Equatable {
   }) => RushState(
     graphs: graphs,
     best: best ?? this.best,
+    legacyUnlocks: legacyUnlocks,
     shift: clearShift ? null : shift ?? this.shift,
     paused: paused ?? this.paused,
     improved: improved ?? this.improved,
   );
 
   @override
-  List<Object?> get props => [best, shift, paused, improved];
+  List<Object?> get props => [best, legacyUnlocks, shift, paused, improved];
 }
 
 final rushGraphProvider = FutureProvider.family<RoadGraph, RushMap>((
@@ -80,6 +88,7 @@ final rushProvider = AsyncNotifierProvider<RushNotifier, RushState>(
 /// Runs real-time rush shifts and keeps each level's best score.
 class RushNotifier extends AsyncNotifier<RushState> {
   static const bestPrefix = 'rush_best_';
+  static const _legacyUnlocksKey = 'rush_legacy_unlocks';
 
   @override
   Future<RushState> build() async {
@@ -89,12 +98,26 @@ class RushNotifier extends AsyncNotifier<RushState> {
         map: await ref.watch(rushGraphProvider(map).future),
     };
     final settings = await SharedPreferences.getInstance();
+    final best = {
+      for (final level in RushLevel.all)
+        level.id: ?settings.getInt('$bestPrefix${level.id}'),
+    };
+    var legacyUnlocks = settings.getStringList(_legacyUnlocksKey);
+    if (legacyUnlocks == null) {
+      legacyUnlocks = [
+        for (var index = 1; index < RushLevel.all.length; index++)
+          if (RushLevel.all[index - 1].starsFor(
+                best[RushLevel.all[index - 1].id] ?? 0,
+              ) >
+              0)
+            RushLevel.all[index].id,
+      ];
+      await settings.setStringList(_legacyUnlocksKey, legacyUnlocks);
+    }
     return RushState(
       graphs: graphs,
-      best: {
-        for (final level in RushLevel.all)
-          level.id: ?settings.getInt('$bestPrefix${level.id}'),
-      },
+      best: best,
+      legacyUnlocks: legacyUnlocks.toSet(),
     );
   }
 

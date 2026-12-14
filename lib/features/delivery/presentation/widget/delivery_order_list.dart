@@ -40,7 +40,7 @@ class DeliveryOrderList extends StatelessWidget {
     final contract = pair;
     final remaining = available.where((order) => !selected.contains(order));
     final orderHeight =
-        147.r +
+        157.r +
         (MediaQuery.textScalerOf(context).scale(13.sp) - 13.sp).clamp(0, 16.r) *
             3;
     return Column(
@@ -340,30 +340,19 @@ class DeliveryOrderList extends StatelessWidget {
                               ),
                               FittedBox(
                                 fit: BoxFit.scaleDown,
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    _stat(
-                                      context,
-                                      Icons.inventory_2_outlined,
-                                      order.size.toString(),
-                                    ),
-                                    SizedBox(width: 7.r),
-                                    _stat(
-                                      context,
-                                      Icons.timer_outlined,
-                                      strings.deliveryParcelMinutes(
-                                        order.deadlineMinutes,
-                                      ),
-                                    ),
-                                    SizedBox(width: 7.r),
-                                    _stat(
-                                      context,
-                                      Icons.toll,
-                                      order.reward.toString(),
-                                    ),
-                                  ],
+                                child: Text(
+                                  strings.parcelLoadAndPay(
+                                    order.size,
+                                    order.reward,
+                                  ),
+                                  style: theme.textTheme.labelSmall,
                                 ),
+                              ),
+                              Text(
+                                strings.parcelDue(order.deadlineMinutes),
+                                style: theme.textTheme.labelSmall,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
                               ),
                               if (arrival != null)
                                 Text(
@@ -402,13 +391,4 @@ class DeliveryOrderList extends StatelessWidget {
       ),
     );
   }
-
-  Widget _stat(BuildContext context, IconData icon, String value) => Row(
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      Icon(icon, size: 11.r),
-      SizedBox(width: 2.r),
-      Text(value, style: Theme.of(context).textTheme.labelSmall),
-    ],
-  );
 }

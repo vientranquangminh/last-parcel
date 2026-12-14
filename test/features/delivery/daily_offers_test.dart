@@ -96,6 +96,17 @@ void main() {
     expect(generateDay(graph, 31, onTime: 30).orders.length, 8);
     expect(generateDay(graph, 100, onTime: 0).orders.length, 4);
   });
+
+  test('an unlocked city rotates the district of its featured offer', () {
+    expect(
+      [
+        for (var day = 24; day <= 26; day++)
+          generateDay(graph, day, onTime: 48, capacity: 5).featuredDistrict,
+      ],
+      [District.commercial, District.industrial, District.residential],
+    );
+  });
+
   test('retry limit falls back to feasible standard orders', () {
     final fallback = generateDay(graph, 7, attempts: 0);
     expect(fallback.orders.length, 4);

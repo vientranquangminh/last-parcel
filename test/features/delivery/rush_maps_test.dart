@@ -114,10 +114,12 @@ void main() {
     });
   }
 
-  test('later levels move to the new cities', () {
-    expect(
-      RushLevel.all.map((level) => level.map).toSet(),
-      RushMap.values.toSet(),
-    );
+  test('the tour moves to a different city after every shift', () {
+    expect(RushLevel.tour, unorderedEquals(RushLevel.all));
+    expect(RushLevel.tour[1].map, RushMap.harbor);
+    expect(RushLevel.tour[2].map, RushMap.oldTown);
+    for (final level in RushLevel.tour.take(RushLevel.tour.length - 1)) {
+      expect(level.nextInTour!.map, isNot(level.map));
+    }
   });
 }

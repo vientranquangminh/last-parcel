@@ -64,4 +64,22 @@ void main() {
       isNull,
     );
   });
+
+  test('a replay targets the sprint after keeping the other two stamps', () {
+    final challenge = ShiftChallenge.forOffers(base, prototypeOffers, day: 24);
+    final benchmark = benchmarkRoutes(
+      graph: base,
+      vehicle: prototypeBicycle,
+      offers: prototypeOffers,
+      shiftMinutes: prototypeShiftMinutes,
+      challenge: challenge,
+    )!;
+    const kept = {ShiftStamp.cleared, ShiftStamp.cargo};
+
+    expect(challenge.earnedBy(benchmark.mostProfit), kept);
+    final retry = benchmark.forMissingStamps(kept)!;
+    expect(retry.stops, hasLength(1));
+    expect(challenge.earnedBy(retry).difference(kept), {ShiftStamp.sprint});
+    expect(benchmark.forMissingStamps({...kept, ShiftStamp.sprint}), isNull);
+  });
 }

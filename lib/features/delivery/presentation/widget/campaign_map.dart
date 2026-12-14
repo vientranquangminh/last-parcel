@@ -25,12 +25,16 @@ class CampaignMap extends StatefulWidget {
     required this.district,
     this.helper,
     this.helperVehicle,
+    this.day,
+    this.featuredDistrict,
   });
 
   final DeliveryMap map;
   final District district;
   final DeliveryPlan? helper;
   final FleetVehicle? helperVehicle;
+  final int? day;
+  final District? featuredDistrict;
 
   @override
   State<CampaignMap> createState() => _CampaignMapState();
@@ -62,6 +66,8 @@ class _CampaignMapState extends State<CampaignMap> {
     final before = oldWidget.map;
     final map = widget.map;
     if (oldWidget.district != widget.district ||
+        oldWidget.day != widget.day ||
+        oldWidget.featuredDistrict != widget.featuredDistrict ||
         oldWidget.helper != widget.helper ||
         oldWidget.helperVehicle != widget.helperVehicle ||
         before.graph != map.graph ||
@@ -99,6 +105,8 @@ class _CampaignMapState extends State<CampaignMap> {
     ];
     final scene = jsonEncode({
       'district': widget.district.index,
+      'day': ?widget.day,
+      'focus': ?widget.featuredDistrict?.index,
       'event': map.event?.name ?? '',
       'depot': graph.depot.id,
       'depotLabel': strings.deliveryDepot,
@@ -125,6 +133,16 @@ class _CampaignMapState extends State<CampaignMap> {
                 ? strings.roughRoad
                 : roads.any((edge) => DayEvent.isJammed(edge, map.event))
                 ? strings.congestion
+                : '',
+            'surface': roads.any((edge) => edge.isRough)
+                ? 'rough'
+                : roads.any(
+                    (edge) =>
+                        DayEvent.isJammed(edge, map.event) ||
+                        (map.event == DayEvent.rushHour &&
+                            edge.baseSpeedKph >= DayEvent.mainRoadKph),
+                  )
+                ? 'traffic'
                 : '',
             'closed': roads.every((edge) => edge.isClosed),
             'project': roads.any(

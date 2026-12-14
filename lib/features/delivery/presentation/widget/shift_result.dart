@@ -8,6 +8,7 @@ import '../../data/model/delivery_plan.dart';
 import '../../data/model/route_coach.dart';
 import '../../data/model/shift_challenge.dart';
 import 'delivery_map.dart';
+import 'shift_stamp_board.dart';
 
 /// Three shift stamps that pop in one after another when the result opens.
 class ShiftResultStars extends StatefulWidget {
@@ -104,12 +105,14 @@ class RouteCoachCard extends StatefulWidget {
     required this.benchmark,
     required this.challenge,
     required this.stamps,
+    this.onRetryForStamps,
   });
 
   final DeliveryPlan plan;
   final RouteBenchmark benchmark;
   final ShiftChallenge? challenge;
   final Set<ShiftStamp> stamps;
+  final ValueChanged<DeliveryPlan>? onRetryForStamps;
 
   @override
   State<RouteCoachCard> createState() => _RouteCoachCardState();
@@ -124,31 +127,49 @@ class _RouteCoachCardState extends State<RouteCoachCard> {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final best = widget.benchmark.mostProfit;
-    final starRoute = widget.benchmark.mostStars;
     final gap = best.profit - widget.plan.profit;
-    final bestStars = {
-      ...widget.stamps,
-      ...widget.benchmark.starsOf(widget.challenge),
-    }.length;
-    final missingStars = bestStars > widget.stamps.length;
+    final challenge = widget.challenge;
+    final missing = challenge != null
+        ? ShiftStamp.values.toSet().difference(widget.stamps)
+        : const <ShiftStamp>{};
+    final starRoute = missing.isEmpty
+        ? null
+        : widget.benchmark.forMissingStamps(widget.stamps);
+    final retry = widget.onRetryForStamps;
+    final bestStars = starRoute == null
+        ? widget.stamps.length
+        : {...widget.stamps, ...challenge!.earnedBy(starRoute)}.length;
     String stops(DeliveryPlan route) => route.stops
         .map((stop) => deliveryDestination(context, stop.order))
         .join(' → ');
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        if (challenge != null && missing.isNotEmpty) ...[
+          Text(
+            strings.coachMissingStamps(missing.length),
+            style: theme.textTheme.titleSmall,
+          ),
+          for (final stamp in missing)
+            Text(
+              shiftStampGoal(context, challenge, stamp),
+              style: theme.textTheme.bodySmall,
+            ),
+          if (starRoute != null && retry != null)
+            AppPlatformTextButton(
+              text: strings.coachRetryForStars(bestStars),
+              onPressed: () => retry(starRoute),
+            )
+          else if (starRoute == null)
+            Text(strings.coachNoStampRoute, style: theme.textTheme.bodySmall),
+        ],
         Text(
           gap <= 0 ? strings.coachBestFound : strings.coachMoreProfit(gap),
           style: theme.textTheme.titleSmall?.copyWith(
             color: gap <= 0 ? colors.primary : colors.error,
           ),
         ),
-        if (missingStars)
-          Text(
-            strings.coachMoreStars(bestStars),
-            style: theme.textTheme.bodySmall,
-          ),
-        if (gap > 0 || missingStars)
+        if (gap > 0 || (starRoute != null && retry == null))
           _revealed
               ? Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -159,7 +180,7 @@ class _RouteCoachCardState extends State<RouteCoachCard> {
                         strings.coachBestRoute(stops(best), best.profit),
                         style: theme.textTheme.bodyMedium,
                       ),
-                    if (missingStars)
+                    if (starRoute != null && retry == null)
                       Text(
                         strings.coachStarsRoute(stops(starRoute), bestStars),
                         style: theme.textTheme.bodyMedium,

@@ -44,7 +44,7 @@ void main() {
       expect(
         find.descendant(
           of: find.byKey(const ValueKey('market')),
-          matching: find.text('30'),
+          matching: find.text('Load 1 · 30 coins'),
         ),
         findsOneWidget,
       );
@@ -178,8 +178,11 @@ void main() {
     await tester.tap(find.text('Skip animation'));
     await tester.pumpAndSettle();
     expect(find.text('+36 coins'), findsOneWidget);
-    expect(find.text('The best route earns 55 more coins.'), findsOneWidget);
-    final reveal = find.text('Show best route');
+    expect(
+      find.text('Your vehicle could earn 55 more on another route.'),
+      findsOneWidget,
+    );
+    final reveal = find.text('Compare routes');
     await tester.ensureVisible(reveal);
     await tester.pumpAndSettle();
     await tester.tap(reveal);
@@ -188,6 +191,15 @@ void main() {
       find.text('Best: Riverside Bakery → Corner Market · 91 coins'),
       findsOneWidget,
     );
+    final retry = find.text('Retry with a route for 3/3 stars');
+    await tester.ensureVisible(retry);
+    await tester.pumpAndSettle();
+    await tester.tap(retry);
+    await tester.pumpAndSettle();
+    expect(container.read(deliveryDayProvider).selected.map((o) => o.id), [
+      'bakery',
+      'market',
+    ]);
   });
   testWidgets('a garage rule sends the second vehicle beside the route', (
     tester,

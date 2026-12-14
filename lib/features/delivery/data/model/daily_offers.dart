@@ -86,6 +86,13 @@ class DailyOffers {
   final List<DeliveryOrder> orders;
   final DeliveryPair? pair;
   final int day;
+
+  District? get featuredDistrict {
+    final first = orders.firstOrNull;
+    final node = first == null ? null : graph.nodes[first.destinationNodeId];
+    return node == null ? null : District.values.byName(node.districtId);
+  }
+
   late final challenge = ShiftChallenge.forOffers(
     graph,
     orders,
@@ -152,6 +159,9 @@ DailyOffers generateDay(
     seed: seed,
   );
   final district = District.current(day, onTime);
+  final featured =
+      District.values[(day - district.firstDay + district.index) %
+          (district.index + 1)];
   final targets = base.nodes.values
       .where(
         (node) =>
@@ -190,7 +200,15 @@ DailyOffers generateDay(
       if (event == DayEvent.marketDay) OrderType.standard,
     ];
     final orders = <DeliveryOrder>[];
-    for (final node in targets.take(types.length)) {
+    final featuredTarget = district.index == 0
+        ? null
+        : targets.where((node) => node.districtId == featured.name).firstOrNull;
+    final orderedTargets = [
+      ?featuredTarget,
+      for (final node in targets)
+        if (node != featuredTarget) node,
+    ];
+    for (final node in orderedTargets.take(types.length)) {
       final type = types[orders.length];
       final range = _ranges[type]!;
       final path = dry.shortestPath(

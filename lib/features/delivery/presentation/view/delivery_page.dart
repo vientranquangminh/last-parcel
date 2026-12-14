@@ -307,11 +307,14 @@ class _DeliveryPageState extends ConsumerState<DeliveryPage>
         ? (day.helperPlan == null ? null : day.rule?.vehicle)
         : day.activeRule?.vehicle;
     final challenge = notifier.challenge;
-    final districtName = switch (day.district) {
+    String districtName(District district) => switch (district) {
       District.residential => strings.deliveryDistrict,
       District.commercial => strings.commercialArea,
       District.industrial => strings.industrialArea,
     };
+    final focus = day.district == District.residential
+        ? null
+        : day.daily?.featuredDistrict;
     final nextArea = District.values.elementAtOrNull(day.district.index + 1);
     final isPlanning = day.phase == DeliveryPhase.planning;
     final isDelivering = day.phase == DeliveryPhase.delivering;
@@ -325,6 +328,8 @@ class _DeliveryPageState extends ConsumerState<DeliveryPage>
       animation: _journey,
       builder: (context, child) => CampaignMap(
         district: day.district,
+        day: day.day,
+        featuredDistrict: focus,
         helper: helper,
         helperVehicle: helperVehicle,
         map: DeliveryMap(
@@ -471,7 +476,7 @@ class _DeliveryPageState extends ConsumerState<DeliveryPage>
           child: Align(
             alignment: AlignmentDirectional.centerStart,
             child: Text(
-              '${strings.gameDay(day.day)} · $districtName${day.day > 30 ? ' · ${strings.endlessMode}' : ''}',
+              '${strings.gameDay(day.day)} · ${districtName(day.district)}${day.day > 30 ? ' · ${strings.endlessMode}' : ''}',
               style: theme.textTheme.labelLarge?.copyWith(
                 color: colors.onSurface,
                 fontWeight: FontWeight.w800,
@@ -479,6 +484,19 @@ class _DeliveryPageState extends ConsumerState<DeliveryPage>
             ),
           ),
         ),
+        if (isPlanning && focus != null)
+          Padding(
+            padding: EdgeInsetsDirectional.only(start: 12.w, end: 12.w),
+            child: Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: Text(
+                strings.featuredDistrict(districtName(focus)),
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: colors.primary,
+                ),
+              ),
+            ),
+          ),
         if (isPlanning && challenge?.canClear == true)
           Padding(
             padding: EdgeInsets.fromLTRB(9.w, 2.h, 9.w, 1.h),
@@ -901,7 +919,7 @@ class _DeliveryPageState extends ConsumerState<DeliveryPage>
     final colors = theme.colorScheme;
     final canAdvance = day.canAdvance(challenge);
     final attempt = challenge?.earnedBy(plan) ?? const <ShiftStamp>{};
-    final benchmark = notifier.benchmark(graph);
+    final benchmark = notifier.benchmark(graph, reserveHelper: false);
     final nextVehicle = FleetVehicle.values
         .where((vehicle) => !day.garage.owned.contains(vehicle))
         .firstOrNull;
@@ -961,6 +979,15 @@ class _DeliveryPageState extends ConsumerState<DeliveryPage>
                       plan: plan,
                     ),
                   ],
+                  if (benchmark != null)
+                    RouteCoachCard(
+                      plan: plan,
+                      benchmark: benchmark,
+                      challenge: challenge,
+                      stamps: day.todayStamps,
+                      onRetryForStamps: (route) =>
+                          notifier.replay(suggestion: route),
+                    ),
                   Text(
                     strings.deliveryOutcome(plan.onTimeCount, plan.lateCount),
                   ),
@@ -996,13 +1023,6 @@ class _DeliveryPageState extends ConsumerState<DeliveryPage>
                     ),
                   if (day.fresh.isNotEmpty)
                     FreshAchievements(achievements: day.fresh),
-                  if (benchmark != null)
-                    RouteCoachCard(
-                      plan: plan,
-                      benchmark: benchmark,
-                      challenge: challenge,
-                      stamps: day.todayStamps,
-                    ),
                   if (nextVehicle != null)
                     Text(
                       day.coins >= nextVehicle.price

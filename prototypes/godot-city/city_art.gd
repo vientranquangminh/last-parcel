@@ -55,41 +55,81 @@ func junction(parent: Node3D, point: Vector3) -> void:
 	box(parent, point + Vector3(0, -0.12, 0), Vector3(1.38, 0.12, 1.38), ASPHALT)
 
 
-func street(parent: Node3D, a: Vector3, b: Vector3, bridge: bool) -> void:
+func street(parent: Node3D, a: Vector3, b: Vector3, bridge: bool, water_span := Vector2(0, 1), closed := false, condition := "") -> void:
 	var anchor := Node3D.new()
 	parent.add_child(anchor)
 	anchor.position = (a + b) / 2.0 - Vector3.UP * 0.064
 	anchor.rotation.y = atan2(b.x - a.x, b.z - a.z)
 	var span := maxf(a.distance_to(b) - 1.16, 0.16)
 	box(anchor, Vector3(0, -0.095, 0), Vector3(1.62, 0.13, span), CURB)
-	box(anchor, Vector3(0, -0.086, 0), Vector3(1.38, 0.16, span + 0.04), ASPHALT)
-	for step in [-1, 0, 1]:
-		box(anchor, Vector3(0, 0.005, step * 0.75), Vector3(0.045, 0.012, 0.32), Color("#f1d8a2"))
-	if bridge:
-		box(anchor, Vector3(0, -0.24, 0), Vector3(1.68, 0.20, span), Color("#b1b8aa"))
-		for side in [-1, 1]:
-			box(anchor, Vector3(side * 0.79, 0.27, 0), Vector3(0.08, 0.085, span), CREAM)
-			for step in [-1, 0, 1]:
-				box(anchor, Vector3(side * 0.79, 0.10, step * 1.55), Vector3(0.10, 0.30, 0.10), Color("#589993"))
-	else:
+	var surface := ASPHALT
+	if closed:
+		surface = ASPHALT.lerp(Color("#9a765d"), 0.64)
+	elif condition == "rough":
+		surface = ASPHALT.lerp(Color("#a18b71"), 0.48)
+	elif condition == "traffic":
+		surface = ASPHALT.lerp(Color("#a55b52"), 0.37)
+	box(anchor, Vector3(0, -0.086, 0), Vector3(1.38, 0.16, span + 0.04), surface)
+	if not closed:
+		var lines := maxi(1, floori(span / 0.75))
+		for step in lines:
+			var z := -span / 2.0 + (step + 0.5) * span / lines
+			box(anchor, Vector3(0, 0.005, z), Vector3(0.045, 0.012, minf(0.32, span)), Color("#f1d8a2"))
+	if bridge and water_span.y > water_span.x:
+		var half := a.distance_to(b) * 0.5
+		var start := clampf(lerpf(-half, half, water_span.x), -span / 2, span / 2)
+		var end := clampf(lerpf(-half, half, water_span.y), -span / 2, span / 2)
+		var deck := maxf(0.0, end - start)
+		if deck > 0.01:
+			var mid := (start + end) * 0.5
+			box(anchor, Vector3(0, -0.24, mid), Vector3(1.68, 0.20, deck), Color("#b1b8aa"))
+			for side in [-1, 1]:
+				box(anchor, Vector3(side * 0.76, 0.20, mid), Vector3(0.08, 0.085, deck), CREAM)
+				for fraction in [0.12, 0.88]:
+					box(anchor, Vector3(side * 0.76, 0.08, lerpf(start, end, fraction)),
+						Vector3(0.10, 0.26, 0.10), Color("#589993"))
+	elif not closed and span > 0.8:
 		for idx in 4:
 			box(anchor, Vector3(-0.42 + idx * 0.28, 0.004, span / 2 - 0.35),
 				Vector3(0.115, 0.01, 0.25), Color("#e9e4cd"))
 
 
-func greenway(parent: Node3D, a: Vector3, b: Vector3) -> void:
+func greenway(parent: Node3D, a: Vector3, b: Vector3, start_trim: float, end_trim: float, elevated: bool) -> void:
+	var direction := (b - a).normalized()
+	var length := a.distance_to(b)
+	if length <= start_trim + end_trim:
+		return
 	var anchor := Node3D.new()
 	parent.add_child(anchor)
-	anchor.position = (a + b) / 2.0 - Vector3.UP * 0.064
-	anchor.rotation.y = atan2(b.x - a.x, b.z - a.z)
-	var span := maxf(a.distance_to(b) - 1.16, 0.16)
-	box(anchor, Vector3(0, -0.095, 0), Vector3(1.24, 0.13, span), Color("#a9d18e"))
-	box(anchor, Vector3(0, -0.082, 0), Vector3(0.92, 0.16, span + 0.04), Color("#d9b77c"))
-	var count := maxi(1, floori(span / 1.7))
-	for idx in count:
-		var z := -span / 2.0 + (idx + 0.5) * span / count
-		_tree(anchor, Vector3(-0.78 if idx % 2 == 0 else 0.78, 0, z), 0.42, Color("#4f9a5c"))
-		box(anchor, Vector3(0, 0.005, z), Vector3(0.05, 0.012, 0.36), CREAM)
+	var right := Vector3.UP.cross(direction).normalized()
+	var up := direction.cross(right)
+	var span := length - start_trim - end_trim
+	anchor.transform = Transform3D(Basis(right, up, direction),
+		a + direction * (start_trim + span / 2.0) - Vector3.UP * 0.064)
+	box(anchor, Vector3(0, -0.09, 0), Vector3(1.18, 0.13, span), Color("#a9d18e"))
+	box(anchor, Vector3(0, -0.08, 0), Vector3(0.94, 0.16, span), Color("#d9b77c"))
+	if elevated:
+		for side in [-1, 1]:
+			box(anchor, Vector3(side * 0.54, 0.22, 0), Vector3(0.08, 0.09, span), Color("#589993"))
+	else:
+		var count := maxi(1, floori(span / 1.7))
+		for idx in count:
+			var z := -span / 2.0 + (idx + 0.5) * span / count
+			_tree(anchor, Vector3(-0.78 if idx % 2 == 0 else 0.78, 0, z), 0.42, Color("#4f9a5c"))
+			box(anchor, Vector3(0, 0.005, z), Vector3(0.05, 0.012, 0.36), CREAM)
+
+
+func market_stall(parent: Node3D, at: Vector3, style: int) -> void:
+	var canopy := Color("#e88160") if style % 2 == 0 else Color("#5ebbaa")
+	box(parent, at + Vector3(0, 0.23, 0), Vector3(1.58, 0.43, 0.87), Color("#b37d50"))
+	for x in [-0.72, 0.72]:
+		for z in [-0.43, 0.43]:
+			box(parent, at + Vector3(x, 0.64, z), Vector3(0.08, 1.28, 0.08), INK)
+	for stripe in 7:
+		box(parent, at + Vector3((stripe - 3) * 0.26, 1.3, 0),
+			Vector3(0.26, 0.10, 1.15), canopy if stripe % 2 == 0 else CREAM)
+	for crate in [-1, 0, 1]:
+		_parcel(parent, at + Vector3(crate * 0.4, 0.59, 0.18), 0.25)
 
 
 func closed_plot(parent: Node3D, origin: Vector2i, theme: int) -> void:
