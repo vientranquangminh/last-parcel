@@ -272,7 +272,9 @@ void main() {
     );
     await tester.runAsync(() => container.read(gameSessionProvider.future));
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip("Play today's challenge"));
+    await tester.tap(find.byTooltip('Game modes'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text("Play today's challenge"));
     await tester.runAsync(() => container.read(dailyChallengeProvider.future));
     await tester.pumpAndSettle();
     expect(find.text('Daily challenge · 2026-12-14'), findsOneWidget);

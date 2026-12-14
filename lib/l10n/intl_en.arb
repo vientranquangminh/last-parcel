@@ -889,5 +889,142 @@
     "mapReset": "Show the whole map",
     "customerHappy": "Happy customer",
     "customerSatisfied": "Satisfied customer",
-    "customerAngry": "Angry customer"
+    "customerAngry": "Angry customer",
+    "rushTitle": "Rush shifts",
+    "rushIntro": "Orders keep coming in. Accept them, load at the depot, tap Go, and reroute as roads close.",
+    "rushLevel": "Shift {number}",
+    "@rushLevel": {
+        "placeholders": {
+            "number": {
+                "type": "int"
+            }
+        }
+    },
+    "rushLevelInfo": "{minutes} min · {roadblocks} road closures",
+    "@rushLevelInfo": {
+        "placeholders": {
+            "minutes": {
+                "type": "int"
+            },
+            "roadblocks": {
+                "type": "int"
+            }
+        }
+    },
+    "rushLocked": "Win a star on the shift before to unlock",
+    "rushPlay": "Start shift",
+    "rushBest": "Best {coins} coins",
+    "@rushBest": {
+        "placeholders": {
+            "coins": {
+                "type": "int"
+            }
+        }
+    },
+    "rushTimeLeft": "{minutes} min left",
+    "@rushTimeLeft": {
+        "placeholders": {
+            "minutes": {
+                "type": "int"
+            }
+        }
+    },
+    "rushOffers": "New orders",
+    "rushNoOffers": "Waiting for orders…",
+    "rushOffer": "{destination} · +{coins} · due in {minutes} min",
+    "@rushOffer": {
+        "placeholders": {
+            "destination": {
+                "type": "String"
+            },
+            "coins": {
+                "type": "int"
+            },
+            "minutes": {
+                "type": "int"
+            }
+        }
+    },
+    "rushOfferGone": "Gone in {minutes} min",
+    "@rushOfferGone": {
+        "placeholders": {
+            "minutes": {
+                "type": "int"
+            }
+        }
+    },
+    "rushAccept": "Accept",
+    "rushOnBoard": "On board",
+    "rushWaiting": "{count} at the depot",
+    "@rushWaiting": {
+        "placeholders": {
+            "count": {
+                "type": "int"
+            }
+        }
+    },
+    "rushNext": "Next",
+    "rushDue": "{destination} · due in {minutes} min",
+    "@rushDue": {
+        "placeholders": {
+            "destination": {
+                "type": "String"
+            },
+            "minutes": {
+                "type": "int"
+            }
+        }
+    },
+    "rushOverdue": "{destination} · late",
+    "@rushOverdue": {
+        "placeholders": {
+            "destination": {
+                "type": "String"
+            }
+        }
+    },
+    "rushGoFirst": "Deliver {destination} next",
+    "@rushGoFirst": {
+        "placeholders": {
+            "destination": {
+                "type": "String"
+            }
+        }
+    },
+    "rushGo": "Go",
+    "rushReturn": "Back to depot",
+    "rushPause": "Pause",
+    "rushResume": "Resume",
+    "rushPaused": "Paused",
+    "rushRoadClosed": "Road closed! Your courier takes another way.",
+    "rushOver": "Shift over",
+    "rushSummary": "{delivered} delivered · {late} late · {missed} missed",
+    "@rushSummary": {
+        "placeholders": {
+            "delivered": {
+                "type": "int"
+            },
+            "late": {
+                "type": "int"
+            },
+            "missed": {
+                "type": "int"
+            }
+        }
+    },
+    "rushOwed": "{count} never delivered · -{coins} coins",
+    "@rushOwed": {
+        "placeholders": {
+            "count": {
+                "type": "int"
+            },
+            "coins": {
+                "type": "int"
+            }
+        }
+    },
+    "rushNewBest": "New best!",
+    "rushReplay": "Play again",
+    "rushAllShifts": "All shifts",
+    "playModes": "Game modes"
 }

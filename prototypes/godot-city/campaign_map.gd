@@ -37,6 +37,7 @@ var land := Node3D.new()
 var route := Node3D.new()
 var camera := Camera3D.new()
 var marker_layer := CanvasLayer.new()
+var bubble_layer := CanvasLayer.new()
 var markers: Array[Dictionary] = []
 var landmark_spots: Array[Dictionary] = []
 var reactions: Array[Dictionary] = []
@@ -74,6 +75,7 @@ func _ready() -> void:
 	add_child(land)
 	add_child(route)
 	add_child(marker_layer)
+	add_child(bubble_layer)
 	_light_scene()
 	if OS.has_feature("web"):
 		bridge = JavaScriptBridge.get_interface("lastParcel")
@@ -235,7 +237,7 @@ func _show_name(text: String, at: Vector3) -> void:
 	margin.add_child(label)
 	name_chip.add_child(margin)
 	name_chip.set_meta("at", at + Vector3.UP * 2.6)
-	marker_layer.add_child(name_chip)
+	bubble_layer.add_child(name_chip)
 	name_age = 0.0
 
 
@@ -289,11 +291,11 @@ func _process(delta: float) -> void:
 	for marker in markers:
 		var control: Control = marker.control
 		control.position = camera.unproject_position(marker.at) - control.size / 2.0
+	reactions = reactions.filter(func(reaction: Dictionary) -> bool:
+		return is_instance_valid(reaction.control) and not reaction.control.is_queued_for_deletion())
 	for reaction in reactions:
 		var bubble: Control = reaction.control
-		if is_instance_valid(bubble):
-			bubble.position = camera.unproject_position(reaction.at) - Vector2(bubble.size.x / 2.0, bubble.size.y + bubble.rise())
-	reactions = reactions.filter(func(reaction: Dictionary) -> bool: return is_instance_valid(reaction.control))
+		bubble.position = camera.unproject_position(reaction.at) - Vector2(bubble.size.x / 2.0, bubble.size.y + bubble.rise())
 	if is_instance_valid(name_chip):
 		name_age += delta
 		name_chip.modulate.a = clampf((NAME_SECONDS - name_age) / 0.4, 0.0, 1.0)
@@ -328,7 +330,7 @@ func react(mood: String, coins: int, at: Vector3) -> Control:
 	bubble.mood = mood
 	bubble.coins = coins
 	bubble.font = STYLE.BOLD
-	marker_layer.add_child(bubble)
+	bubble_layer.add_child(bubble)
 	reactions.append({"control": bubble, "at": at + Vector3.UP * 1.6})
 	return bubble
 
@@ -475,6 +477,8 @@ func _build_markers(roads: Array[Dictionary]) -> void:
 			var midpoint := (_point(road.from) + _point(road.to)) * 0.5
 			_marker("!", road.label, midpoint + Vector3.UP * 0.68, STYLE.GOLD, STYLE.INK)
 	for order: Dictionary in state.orders:
+		if order.get("done", false):
+			continue
 		var number := int(order.number)
 		var auto := int(order.get("auto", 0))
 		var fill := Color("#f0a799") if order.late else (STYLE.GOLD if number > 0 else (HELPER if auto > 0 else STYLE.CREAM))
@@ -507,7 +511,7 @@ func _move_vehicle() -> void:
 
 
 func _drive(courier: Node3D, segments: Array, minutes: float, parked: Vector3) -> void:
-	var at := _point(state.depot) + parked
+	var at := _point(str(state.get("parked", state.depot))) + parked
 	var angle := PI / 2.0
 	if progress != null:
 		var time := clampf(float(progress), 0.0, 1.0) * minutes

@@ -6,6 +6,7 @@ import '../features/authentication/presentation/view/login_page.dart';
 import '../features/delivery/presentation/view/delivery_page.dart';
 import '../features/delivery/presentation/view/cosmetic_shop_page.dart';
 import '../features/delivery/presentation/view/daily_challenge_page.dart';
+import '../features/delivery/presentation/view/rush_page.dart';
 import '../features/splash/presentation/view/splash_page.dart';
 import 'route_const.dart';
 
@@ -37,6 +38,11 @@ final goRouterProvider = Provider((ref) {
         name: AppRouteName.dailyChallenge,
         path: AppRoutePath.dailyChallenge,
         builder: (context, state) => const DailyChallengePage(),
+      ),
+      GoRoute(
+        name: AppRouteName.rush,
+        path: AppRoutePath.rush,
+        builder: (context, state) => const RushPage(),
       ),
       GoRoute(
         name: AppRouteName.onboarding,
