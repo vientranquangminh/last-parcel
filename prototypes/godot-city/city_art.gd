@@ -1,0 +1,256 @@
+extends RefCounted
+## Parametric models for the city and its delivery van. Units match the street graph.
+
+const GRAPH := preload("res://delivery.gd")
+const ASPHALT := Color("#526477")
+const CURB := Color("#ece0bc")
+const CREAM := Color("#fff1cc")
+const INK := Color("#294653")
+const GLASS := Color("#91d1db")
+const GOLD := Color("#ffbf54")
+
+var _materials: Dictionary = {}
+var _box := BoxMesh.new()
+var _roof := PrismMesh.new()
+var _ball := SphereMesh.new()
+var _cylinder := CylinderMesh.new()
+
+
+func _init() -> void:
+	_ball.radius = 0.5
+	_ball.height = 1
+	_ball.radial_segments = 12
+	_ball.rings = 5
+	_cylinder.top_radius = 0.5
+	_cylinder.bottom_radius = 0.5
+	_cylinder.height = 1
+	_cylinder.radial_segments = 16
+	_cylinder.rings = 0
+
+
+func island(parent: Node3D, origin: Vector2i, theme: int) -> void:
+	var center := GRAPH.world(origin + Vector2i.ONE)
+	var width := GRAPH.BLOCK * 2.0 + 2.65
+	var grass: Color = GRAPH.DISTRICTS[theme].color
+	box(parent, center + Vector3(0, -0.93, 0), Vector3(width - 0.15, 0.62, width - 0.15), Color("#628e8b"))
+	box(parent, center + Vector3(0, -0.49, 0), Vector3(width, 0.38, width), grass.darkened(0.25))
+	box(parent, center + Vector3(0, -0.22, 0), Vector3(width, 0.22, width), grass)
+	for y in 3:
+		for x in 3:
+			var junction := GRAPH.world(origin + Vector2i(x, y))
+			box(parent, junction + Vector3(0, -0.17, 0), Vector3(1.6, 0.12, 1.6), CURB)
+			box(parent, junction + Vector3(0, -0.12, 0), Vector3(1.38, 0.12, 1.38), ASPHALT)
+	for y in 2:
+		for x in 2:
+			var block := Vector2i(x, y)
+			var tile := GRAPH.world(origin + block) + Vector3(GRAPH.BLOCK / 2, -0.15, GRAPH.BLOCK / 2)
+			box(parent, tile, Vector3(3.66, 0.15, 3.66), grass.lightened(0.17))
+			_lot(parent, tile + Vector3(0, 0.1, 0), theme, block)
+
+
+func street(parent: Node3D, a: Vector3, b: Vector3, bridge: bool) -> void:
+	var anchor := Node3D.new()
+	parent.add_child(anchor)
+	anchor.position = (a + b) / 2.0 - Vector3.UP * 0.064
+	if absf(a.x - b.x) > 0.1:
+		anchor.rotation.y = PI / 2
+	var span := a.distance_to(b) - 1.36
+	box(anchor, Vector3(0, -0.095, 0), Vector3(1.62, 0.13, span), CURB)
+	box(anchor, Vector3(0, -0.086, 0), Vector3(1.38, 0.16, span + 0.04), ASPHALT)
+	for step in [-1, 0, 1]:
+		box(anchor, Vector3(0, 0.005, step * 0.75), Vector3(0.045, 0.012, 0.32), Color("#f1d8a2"))
+	if bridge:
+		box(anchor, Vector3(0, -0.24, 0), Vector3(1.68, 0.20, span), Color("#b1b8aa"))
+		for side in [-1, 1]:
+			box(anchor, Vector3(side * 0.79, 0.27, 0), Vector3(0.08, 0.085, span), CREAM)
+			for step in [-1, 0, 1]:
+				box(anchor, Vector3(side * 0.79, 0.10, step * 1.55), Vector3(0.10, 0.30, 0.10), Color("#589993"))
+	else:
+		for idx in 4:
+			box(anchor, Vector3(-0.42 + idx * 0.28, 0.004, span / 2 - 0.35),
+				Vector3(0.115, 0.01, 0.25), Color("#e9e4cd"))
+
+
+func closed_plot(parent: Node3D, origin: Vector2i, theme: int) -> void:
+	var plot := GRAPH.world(origin)
+	var ground := Color("#859f8e")
+	var color: Color = GRAPH.DISTRICTS[theme].color
+	box(parent, plot + Vector3(1.8, -0.83, 1.8), Vector3(5.1, 0.45, 5.1), ground.darkened(0.25))
+	box(parent, plot + Vector3(1.8, -0.55, 1.8), Vector3(5.18, 0.20, 5.18), ground)
+	box(parent, plot + Vector3(1.7, -0.43, 1.8), Vector3(2.5, 0.05, 2.3), ground.lightened(0.12))
+	_tree(parent, plot + Vector3(3.5, -0.42, 0.1), 0.8, color)
+	_tree(parent, plot + Vector3(3.66, -0.42, 2.8), 1.1, color)
+	_tree(parent, plot + Vector3(0.02, -0.42, 3.57), 0.92, color)
+	var barrier := Node3D.new()
+	parent.add_child(barrier)
+	barrier.position = plot + Vector3(-0.5, -0.41, 1.7)
+	barrier.rotation.y = -PI / 2 if theme == 1 else PI
+	_barrier(barrier, Vector3.ZERO)
+
+
+func depot(parent: Node3D) -> void:
+	var at := GRAPH.world(GRAPH.DEPOT) + Vector3(-0.25, -0.24, 2.1)
+	box(parent, at + Vector3(0, 0.45, 0), Vector3(1.46, 1.04, 1.38), Color("#f2ca79"))
+	box(parent, at + Vector3(0, 1.02, 0), Vector3(1.7, 0.21, 1.56), Color("#dc7158"))
+	box(parent, at + Vector3(0, 1.15, 0), Vector3(1.65, 0.13, 1.52), Color("#f79768"))
+	box(parent, at + Vector3(0, 0.30, 0.70), Vector3(0.87, 0.69, 0.06), INK)
+	for stripe in 4:
+		box(parent, at + Vector3(0, 0.11 + stripe * 0.14, 0.738), Vector3(0.8, 0.042, 0.03), Color("#587983"))
+	box(parent, at + Vector3(0.75, 0.58, 0.10), Vector3(0.045, 0.45, 0.60), GLASS)
+	_parcel(parent, at + Vector3(0.54, 0.14, 0.98), 0.31)
+	_parcel(parent, at + Vector3(0.30, 0.10, 1.19), 0.22)
+
+
+func van() -> Node3D:
+	# The local forward axis is +Z.
+	var car := Node3D.new()
+	box(car, Vector3(0, 0.31, 0), Vector3(0.73, 0.35, 1.27), Color("#ed9f38"))
+	box(car, Vector3(0, 0.69, -0.23), Vector3(0.76, 0.55, 0.74), Color("#ffcb62"))
+	box(car, Vector3(0, 0.965, -0.23), Vector3(0.71, 0.08, 0.71), Color("#ffe19a"))
+	box(car, Vector3(0, 0.62, 0.31), Vector3(0.67, 0.40, 0.39), Color("#ffdb75"))
+	box(car, Vector3(0, 0.67, 0.516), Vector3(0.56, 0.20, 0.035), Color("#375d6f"))
+	box(car, Vector3(0, 0.39, 0.626), Vector3(0.68, 0.15, 0.16), GOLD)
+	for side in [-1, 1]:
+		box(car, Vector3(0.342 * side, 0.67, 0.32), Vector3(0.035, 0.21, 0.32), Color("#4b7582"))
+		box(car, Vector3(0.23 * side, 0.41, 0.711), Vector3(0.135, 0.095, 0.027), CREAM)
+		box(car, Vector3(0.383 * side, 0.70, -0.25), Vector3(0.025, 0.22, 0.26), Color("#f6eace"))
+		for axle in [-0.42, 0.41]:
+			var tire := shape(car, _cylinder, Vector3(0.363 * side, 0.185, axle),
+				Vector3(0.32, 0.15, 0.32), INK)
+			tire.rotation.z = PI / 2
+			var hub := shape(car, _cylinder, Vector3(0.448 * side, 0.185, axle),
+				Vector3(0.15, 0.03, 0.15), CREAM)
+			hub.rotation.z = PI / 2
+	return car
+
+
+func box(parent: Node3D, at: Vector3, size: Vector3, color: Color) -> MeshInstance3D:
+	return shape(parent, _box, at, size, color)
+
+
+func shape(parent: Node3D, mesh: Mesh, at: Vector3, size: Vector3, color: Color) -> MeshInstance3D:
+	var item := MeshInstance3D.new()
+	item.mesh = mesh
+	item.position = at
+	item.scale = size
+	if not _materials.has(color):
+		var material := StandardMaterial3D.new()
+		material.albedo_color = color
+		material.roughness = 0.86
+		_materials[color] = material
+	item.material_override = _materials[color]
+	parent.add_child(item)
+	return item
+
+
+func _lot(parent: Node3D, center: Vector3, theme: int, block: Vector2i) -> void:
+	var lot := Node3D.new()
+	parent.add_child(lot)
+	lot.position = center
+	lot.rotation.y = PI / 2 if block == Vector2i(1, 0) else 0.0
+	match theme:
+		0:
+			if block == Vector2i(1, 0):
+				_park(lot)
+			elif block == Vector2i(1, 1):
+				_shop(lot, Color("#f3b87a"), Color("#e78952"), 1.35)
+			else:
+				_house(lot, Color("#f2b48e") if block.x == block.y else Color("#f2e29e"),
+					Color("#d66d6b") if block.x == block.y else Color("#64a8a4"))
+		1:
+			var wall := Color("#8cd3bd") if block.x == block.y else Color("#f3ce87")
+			_shop(lot, wall, Color("#429d90") if block.y == 0 else Color("#e68569"),
+				1.54 if block.x == block.y else 2.20)
+		2:
+			_factory(lot, Color("#aaaad4") if block.x == block.y else Color("#a6c1d8"),
+				Color("#757dac") if block.y == 0 else Color("#689ba9"))
+	if not (theme == 0 and block == Vector2i(1, 0)):
+		_tree(lot, Vector3(-1.24, 0, 1.26), 0.80, Color("#159b77"))
+		_tree(lot, Vector3(1.22, 0, -1.04), 0.66, Color("#69a953"))
+
+
+func _house(lot: Node3D, wall: Color, roof: Color) -> void:
+	box(lot, Vector3(0, 0.57, -0.17), Vector3(1.85, 1.16, 1.63), wall)
+	shape(lot, _roof, Vector3(0, 1.48, -0.17), Vector3(2.15, 0.82, 1.96), roof)
+	box(lot, Vector3(-0.55, 1.69, -0.45), Vector3(0.25, 0.48, 0.27), roof.darkened(0.27))
+	box(lot, Vector3(0.08, 0.35, 0.65), Vector3(0.34, 0.68, 0.062), roof.darkened(0.42))
+	for x in [-0.57, 0.58]:
+		_window(lot, Vector3(x, 0.72, 0.663), 0.46, 0.40)
+	_window(lot, Vector3(0.93, 0.70, -0.24), 0.46, 0.40).rotation.y = PI / 2
+	box(lot, Vector3(0.08, 0.04, 1.10), Vector3(0.46, 0.08, 0.88), CURB)
+	_parcel(lot, Vector3(0.60, 0.15, 1.29), 0.29)
+
+
+func _shop(lot: Node3D, wall: Color, trim: Color, height: float) -> void:
+	box(lot, Vector3(0, height / 2, -0.15), Vector3(2.29, height, 1.68), wall)
+	box(lot, Vector3(0, height + 0.05, -0.15), Vector3(2.47, 0.20, 1.84), trim)
+	box(lot, Vector3(0, height + 0.16, -0.15), Vector3(2.2, 0.07, 1.58), trim.lightened(0.24))
+	for stripe in 8:
+		box(lot, Vector3(-1.02 + stripe * 0.29, 0.94, 0.90),
+			Vector3(0.29, 0.11, 0.58), trim if stripe % 2 == 0 else CREAM).rotation.x = 0.19
+	_window(lot, Vector3(-0.49, 0.50, 0.70), 0.88, 0.51)
+	box(lot, Vector3(0.62, 0.37, 0.70), Vector3(0.45, 0.73, 0.055), INK)
+	box(lot, Vector3(1.156, 0.67, -0.20), Vector3(0.035, 0.47, 1.05), INK)
+	box(lot, Vector3(1.18, 0.67, -0.20), Vector3(0.03, 0.35, 0.90), GLASS)
+	box(lot, Vector3(0, 1.24, 0.70), Vector3(1.15, 0.27, 0.072), trim.darkened(0.26))
+	box(lot, Vector3(0, 1.24, 0.744), Vector3(0.56, 0.057, 0.013), CREAM)
+	if height > 2:
+		for x in [-0.54, 0.54]:
+			_window(lot, Vector3(x, 1.73, 0.70), 0.62, 0.42)
+	_parcel(lot, Vector3(0.99, 0.14, 1.14), 0.28)
+
+
+func _factory(lot: Node3D, wall: Color, roof: Color) -> void:
+	box(lot, Vector3(0, 0.52, -0.15), Vector3(2.60, 1.05, 1.82), wall)
+	for bay in [-0.66, 0.66]:
+		shape(lot, _roof, Vector3(bay, 1.26, -0.13), Vector3(1.33, 0.46, 2.02), roof)
+		_window(lot, Vector3(bay, 0.83, 0.78), 0.87, 0.23)
+		box(lot, Vector3(bay, 0.32, 0.78), Vector3(0.90, 0.59, 0.042), roof.darkened(0.39))
+		for stripe in 3:
+			box(lot, Vector3(bay, 0.18 + stripe * 0.14, 0.81), Vector3(0.82, 0.035, 0.03), roof)
+	shape(lot, _cylinder, Vector3(-0.92, 1.47, -0.71), Vector3(0.35, 1.03, 0.35), Color("#ccd4d6"))
+	shape(lot, _cylinder, Vector3(-0.92, 1.99, -0.71), Vector3(0.42, 0.12, 0.42), roof)
+	_parcel(lot, Vector3(0.24, 0.20, 1.26), 0.40)
+	_parcel(lot, Vector3(0.59, 0.13, 1.50), 0.25)
+
+
+func _park(lot: Node3D) -> void:
+	shape(lot, _cylinder, Vector3(0.09, 0.08, 0.06), Vector3(1.72, 0.16, 1.72), CURB)
+	shape(lot, _cylinder, Vector3(0.09, 0.17, 0.06), Vector3(1.49, 0.09, 1.49), GLASS)
+	shape(lot, _cylinder, Vector3(0.09, 0.31, 0.06), Vector3(0.22, 0.25, 0.22), CREAM)
+	for place in [Vector3(-1.19, 0, -1.13), Vector3(1.17, 0, -1.08), Vector3(-1.13, 0, 1.13)]:
+		_tree(lot, place, 1.05, Color("#5da757"))
+	box(lot, Vector3(0.99, 0.29, 1.01), Vector3(0.80, 0.10, 0.30), Color("#c48557"))
+	box(lot, Vector3(0.99, 0.42, 0.88), Vector3(0.80, 0.25, 0.07), Color("#c48557"))
+	for x in [0.71, 1.28]:
+		box(lot, Vector3(x, 0.13, 1.01), Vector3(0.09, 0.26, 0.22), INK)
+
+
+func _window(lot: Node3D, at: Vector3, width: float, height: float) -> Node3D:
+	var panel := Node3D.new()
+	lot.add_child(panel)
+	panel.position = at
+	box(panel, Vector3.ZERO, Vector3(width, height, 0.065), CREAM)
+	box(panel, Vector3(0, 0, 0.038), Vector3(width - 0.08, height - 0.08, 0.026), INK)
+	box(panel, Vector3(0.03, 0.02, 0.057), Vector3(width - 0.16, height - 0.14, 0.014), GLASS)
+	return panel
+
+
+func _tree(parent: Node3D, at: Vector3, size: float, leaf: Color) -> void:
+	shape(parent, _cylinder, at + Vector3(0, 0.28, 0) * size, Vector3(0.16, 0.58, 0.16) * size, Color("#9c7454"))
+	shape(parent, _ball, at + Vector3(0, 0.85, 0) * size, Vector3(0.90, 1, 0.88) * size, leaf)
+	shape(parent, _ball, at + Vector3(0.26, 0.64, 0.04) * size, Vector3(0.59, 0.63, 0.57) * size, leaf.lightened(0.20))
+	shape(parent, _ball, at + Vector3(-0.24, 0.71, 0.11) * size, Vector3(0.63, 0.67, 0.63) * size, leaf.darkened(0.1))
+
+
+func _parcel(parent: Node3D, at: Vector3, size: float) -> void:
+	box(parent, at, Vector3.ONE * size, GOLD)
+	box(parent, at + Vector3(0, size / 2, 0), Vector3(0.23, 0.027, 1.0) * size, CREAM)
+
+
+func _barrier(parent: Node3D, at: Vector3) -> void:
+	for side in [-1, 1]:
+		box(parent, at + Vector3(side * 0.56, 0.30, 0), Vector3(0.14, 0.65, 0.15), Color("#809887"))
+	box(parent, at + Vector3(0, 0.47, 0), Vector3(1.31, 0.23, 0.13), CREAM)
+	for stripe in [-1, 0, 1]:
+		box(parent, at + Vector3(0.39 * stripe, 0.47, 0.067), Vector3(0.20, 0.19, 0.02), Color("#ecb361"))
