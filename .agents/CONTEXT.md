@@ -69,6 +69,8 @@ The shift result (`presentation/widget/shift_result.dart`) pops in the attempt's
 
 From day 4, `DayEvent.forDay` can make a day Rain (every road slower, fragile pays more), Rush hour (main roads jam, an extra express order that pays more) or Market day (an extra order, double pair bonus). `generateDay` applies the event to the day's roads but sets deadlines from the roads before the event. `DayEvent.isJammed` keeps the event's city-wide slowdown out of the local congestion alerts. Checkpoint schema 7 stores the event; the Godot map darkens and rains on rainy days.
 
+Achievements (`data/model/achievement.dart`) pay coins once when first reached. `achievementsForShift` checks a settled shift and `achievementsForProgress` checks a new day; the notifier adds the reward to both `coins` and `openingCoins`, so replays and the checkpoint coin check stay consistent. `DeliveryDayState.fresh` holds the ones the last action unlocked for the result and planner banners, and the settings sheet opens `AchievementList`. Checkpoint schema 8 stores unlocked achievements.
+
 `ShiftChallenge` derives clearance, cargo and sprint goals from the saved day's roads and offers. The notifier banks stamps across attempts and checks clearance before advancing. Checkpoint schema 4 preserves the stamp record and whether the current shift uses the new clearance rules.
 
 ## Key Patterns

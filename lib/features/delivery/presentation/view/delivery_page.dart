@@ -37,6 +37,7 @@ import '../../data/repository/cosmetic_store.dart';
 import '../../../../common/widgets/app_platform_modal_sheet.dart';
 import '../../../../common/widgets/app_platform_switch.dart';
 import '../../../../common/utils/game_diagnostics.dart';
+import '../widget/achievement_list.dart';
 import '../widget/garage_panel.dart';
 import '../widget/shift_result.dart';
 import '../widget/delivery_order_list.dart';
@@ -469,6 +470,11 @@ class _DeliveryPageState extends ConsumerState<DeliveryPage>
             padding: EdgeInsets.fromLTRB(9.w, 2.h, 9.w, 1.h),
             child: ShiftStampBoard(day: day, challenge: challenge!, plan: plan),
           ),
+        if (isPlanning && day.fresh.isNotEmpty)
+          Padding(
+            padding: EdgeInsets.fromLTRB(12.w, 2.h, 12.w, 1.h),
+            child: FreshAchievements(achievements: day.fresh),
+          ),
         if (day.daily?.event case final event? when !isDelivering)
           Padding(
             padding: EdgeInsets.fromLTRB(12.w, 2.h, 12.w, 1.h),
@@ -584,6 +590,14 @@ class _DeliveryPageState extends ConsumerState<DeliveryPage>
                 icon: Icons.language,
                 text: strings.language,
                 onPressed: () => _chooseLanguage(sheetContext),
+              ),
+              AppPlatformTextButton(
+                icon: Icons.emoji_events_outlined,
+                text: strings.achievementsTitle,
+                onPressed: () => showAppModalSheet<void>(
+                  sheetContext,
+                  builder: (_) => const AchievementList(),
+                ),
               ),
               AppPlatformTextButton(
                 icon: Icons.cloud_outlined,
@@ -879,6 +893,8 @@ class _DeliveryPageState extends ConsumerState<DeliveryPage>
                     color: colors.primary,
                   ),
                 ),
+              if (day.fresh.isNotEmpty)
+                FreshAchievements(achievements: day.fresh),
               if (benchmark != null)
                 RouteCoachCard(
                   plan: plan,

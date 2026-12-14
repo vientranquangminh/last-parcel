@@ -700,5 +700,56 @@
     },
     "eventRain": "Rain · every road is slower and fragile parcels pay 40% more",
     "eventRushHour": "Rush hour · main roads jam, one more express order and express pays 50% more",
-    "eventMarketDay": "Market day · one more order and the pair bonus is doubled"
+    "eventMarketDay": "Market day · one more order and the pair bonus is doubled",
+    "achievementFirstClear": "First clear",
+    "achievementFirstClearGoal": "Clear a shift.",
+    "achievementFullStamps": "Full house",
+    "achievementFullStampsGoal": "Earn all three stamps in one attempt.",
+    "achievementPerfectRoute": "Perfect route",
+    "achievementPerfectRouteGoal": "Dispatch the most profitable route of the day.",
+    "achievementRainRunner": "Rain runner",
+    "achievementRainRunnerGoal": "Finish a rainy shift with every stop on time.",
+    "achievementRushHourExpress": "Through the jam",
+    "achievementRushHourExpressGoal": "Deliver an express parcel on time in rush hour.",
+    "achievementGreenwayBuilt": "City builder",
+    "achievementGreenwayBuiltGoal": "Build the park greenway.",
+    "achievementFleetRoute": "Fleet manager",
+    "achievementFleetRouteGoal": "Complete an auto-dispatched route on time.",
+    "achievementCommercialOpen": "Downtown",
+    "achievementCommercialOpenGoal": "Open the commercial district.",
+    "achievementIndustrialOpen": "Heavy haul",
+    "achievementIndustrialOpenGoal": "Open the industrial district.",
+    "achievementCampaignDay30": "Last parcel",
+    "achievementCampaignDay30Goal": "Reach day 30.",
+    "achievementsTitle": "Achievements",
+    "achievementsCount": "{count}/{total} unlocked",
+    "achievementUnlocked": "{name} · +{coins} coins",
+    "achievementReward": "+{coins} coins",
+    "@achievementsCount": {
+        "placeholders": {
+            "count": {
+                "type": "int"
+            },
+            "total": {
+                "type": "int"
+            }
+        }
+    },
+    "@achievementUnlocked": {
+        "placeholders": {
+            "name": {
+                "type": "String"
+            },
+            "coins": {
+                "type": "int"
+            }
+        }
+    },
+    "@achievementReward": {
+        "placeholders": {
+            "coins": {
+                "type": "int"
+            }
+        }
+    }
 }

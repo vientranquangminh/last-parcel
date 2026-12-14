@@ -10,6 +10,7 @@ import 'package:path_provider/path_provider.dart';
 
 import '../../../../gen/assets.gen.dart';
 import '../../../../common/utils/game_diagnostics.dart';
+import '../model/achievement.dart';
 import '../model/city_project.dart';
 import '../model/daily_offers.dart';
 import '../model/delivery_plan.dart';
@@ -121,6 +122,38 @@ class DeliveryDayNotifier extends Notifier<DeliveryDayState> {
   }
 
   void retrySave() => _commit(state.update());
+
+  /// Returns the achievements in [reached] that are not yet unlocked.
+  List<Achievement> _newly(Set<Achievement> reached) => [
+    for (final achievement in Achievement.values)
+      if (reached.contains(achievement) &&
+          !state.achievements.contains(achievement))
+        achievement,
+  ];
+
+  /// Returns [next] with the newly reached achievements paid out once.
+  DeliveryDayState _grant(DeliveryDayState next, Set<Achievement> reached) {
+    final fresh = _newly(reached);
+    if (fresh.isEmpty) return next;
+    final reward = fresh.fold(0, (total, item) => total + item.reward);
+    _logAchievements(fresh);
+    return next.update(
+      selected: next.selected,
+      achievements: {...next.achievements, ...fresh},
+      fresh: fresh,
+      coins: next.coins + reward,
+      openingCoins: next.openingCoins + reward,
+    );
+  }
+
+  void _logAchievements(List<Achievement> fresh) {
+    for (final achievement in fresh) {
+      GameDiagnostics.event('achievement_unlocked', {
+        'achievement': achievement.name,
+        'day': state.day,
+      });
+    }
+  }
 
   void toggle(DeliveryOrder order) {
     if (state.phase != DeliveryPhase.planning ||
@@ -253,13 +286,28 @@ class DeliveryDayNotifier extends Notifier<DeliveryDayState> {
     if (earned.isNotEmpty) {
       stamps[state.day] = {...state.todayStamps, ...earned};
     }
+    final base = ref.read(gameSessionProvider).asData?.value.graph;
+    final best = base == null ? null : benchmark(state.roadsFor(base));
+    final reached = achievementsForShift((
+      plan: plan,
+      helper: state.helperPlan,
+      stamps: earned,
+      bestProfit: best?.mostProfit.profit,
+      event: state.daily?.event,
+    ));
+    final fresh = _newly(reached);
+    final reward = fresh.fold(0, (total, item) => total + item.reward);
+    _logAchievements(fresh);
     _commit(
       state.update(
         stamps: stamps,
         selected: state.selected,
         phase: DeliveryPhase.summary,
         dispatchedPlan: plan,
-        coins: math.max(0, state.coins + state.shiftProfit),
+        achievements: {...state.achievements, ...fresh},
+        fresh: fresh,
+        openingCoins: state.openingCoins + reward,
+        coins: math.max(0, state.openingCoins + reward + state.shiftProfit),
       ),
     );
     GameDiagnostics.event('day_completed', {
@@ -291,10 +339,13 @@ class DeliveryDayNotifier extends Notifier<DeliveryDayState> {
       return;
     }
     _commit(
-      state.update(
-        projects: {...state.projects, project},
-        coins: state.coins - project.price,
-        openingCoins: state.openingCoins - project.price,
+      _grant(
+        state.update(
+          projects: {...state.projects, project},
+          coins: state.coins - project.price,
+          openingCoins: state.openingCoins - project.price,
+        ),
+        {Achievement.greenwayBuilt},
       ),
     );
     GameDiagnostics.event('city_project_built', {
@@ -382,6 +433,7 @@ class DeliveryDayNotifier extends Notifier<DeliveryDayState> {
         rankedShift: state.rankedShift,
         stamps: state.stamps,
         projects: state.projects,
+        achievements: state.achievements,
         rule: state.rule,
         onTime: state.onTime,
         garage: state.garage,
@@ -403,27 +455,27 @@ class DeliveryDayNotifier extends Notifier<DeliveryDayState> {
       GameDiagnostics.event('tutorial_completed', {'day': state.day});
     }
     final onTime = state.onTime + state.shiftOnTime;
-    _commit(
-      DeliveryDayState(
-        day: day,
-        stamps: {
-          for (final entry in state.stamps.entries)
-            if (entry.key <= 30) entry.key: entry.value,
-        },
-        projects: state.projects,
-        rule: state.rule,
+    final next = DeliveryDayState(
+      day: day,
+      stamps: {
+        for (final entry in state.stamps.entries)
+          if (entry.key <= 30) entry.key: entry.value,
+      },
+      projects: state.projects,
+      achievements: state.achievements,
+      rule: state.rule,
+      onTime: onTime,
+      garage: state.garage,
+      tutorialSkipped: state.tutorialSkipped,
+      daily: generateDay(
+        base,
+        day,
         onTime: onTime,
-        garage: state.garage,
-        tutorialSkipped: state.tutorialSkipped,
-        daily: generateDay(
-          base,
-          day,
-          onTime: onTime,
-          capacity: state.garage.maxCapacity,
-        ),
-        openingCoins: state.coins,
-        coins: state.coins,
+        capacity: state.garage.maxCapacity,
       ),
+      openingCoins: state.coins,
+      coins: state.coins,
     );
+    _commit(_grant(next, achievementsForProgress(day, next.district)));
   }
 }

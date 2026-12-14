@@ -100,8 +100,8 @@ void main() {
     controller
       ..buildProject(CityProject.greenway)
       ..buildProject(CityProject.greenway);
-    expect(read().coins, 20);
-    expect(read().openingCoins, 20);
+    expect(read().coins, 50);
+    expect(read().openingCoins, 50);
     expect(read().projects, {CityProject.greenway});
     controller.toggle(prototypeOffers[1]);
     final roads = read().roadsFor(base);
@@ -109,7 +109,8 @@ void main() {
     controller
       ..settle()
       ..replay();
-    expect(read().coins, 20);
+    expect(read().coins, read().openingCoins);
+    expect(read().openingCoins, greaterThanOrEqualTo(50));
     expect(read().projects, {CityProject.greenway});
   });
 

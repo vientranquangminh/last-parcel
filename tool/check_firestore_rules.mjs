@@ -79,5 +79,6 @@ assert.equal((await write(verified.idToken, 5, '{}', 4)).status, 200, 'schema fo
 assert.equal((await write(verified.idToken, 6, '{}', 5)).status, 200, 'schema five update');
 assert.equal((await write(verified.idToken, 7, '{}', 6)).status, 200, 'schema six update');
 assert.equal((await write(verified.idToken, 8, '{}', 7)).status, 200, 'schema seven update');
-assert.equal((await write(verified.idToken, 9, '{}', 8)).status, 403, 'future schema denied');
-console.log('All 16 Firestore rules checks passed.');
+assert.equal((await write(verified.idToken, 9, '{}', 8)).status, 200, 'schema eight update');
+assert.equal((await write(verified.idToken, 10, '{}', 9)).status, 403, 'future schema denied');
+console.log('All 17 Firestore rules checks passed.');
