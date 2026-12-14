@@ -20,6 +20,7 @@ import '../../data/model/road_graph.dart';
 import '../../data/repository/local_checkpoint.dart';
 import '../../data/notifier/delivery_day_notifier.dart';
 import '../../data/state/delivery_day_state.dart';
+import '../widget/campaign_map.dart';
 import '../widget/delivery_map.dart';
 import '../widget/delivery_tutorial.dart';
 import '../widget/backup_account_sheet.dart';
@@ -390,15 +391,18 @@ class _DeliveryPageState extends ConsumerState<DeliveryPage>
                     ),
                   AnimatedBuilder(
                     animation: _journey,
-                    builder: (context, child) => DeliveryMap(
-                      vehicle: day.garage.active,
-                      cosmetics: cosmetics,
-                      available: day.offers,
-                      graph: graph,
-                      orders: day.selected,
-                      plan: plan,
-                      onToggle: isPlanning ? notifier.toggle : null,
-                      journeyProgress: isDelivering ? _journey.value : null,
+                    builder: (context, child) => CampaignMap(
+                      district: day.district,
+                      map: DeliveryMap(
+                        vehicle: day.garage.active,
+                        cosmetics: cosmetics,
+                        available: day.offers,
+                        graph: graph,
+                        orders: day.selected,
+                        plan: plan,
+                        onToggle: isPlanning ? notifier.toggle : null,
+                        journeyProgress: isDelivering ? _journey.value : null,
+                      ),
                     ),
                   ),
                   if (graph.edges.any((edge) => edge.isClosed))

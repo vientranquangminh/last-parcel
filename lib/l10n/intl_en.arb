@@ -1,5 +1,8 @@
 {
     "@@locale": "en",
+    "deliveryMap3d": "3D delivery map",
+    "deliveryMapLoading": "Loading the 3D map…",
+    "deliveryMapUnavailable": "3D map unavailable on this device.",
     "language": "Language",
     "login": "Login",
     "showPassword": "Show password",

@@ -32,29 +32,35 @@ func island(parent: Node3D, origin: Vector2i, theme: int) -> void:
 	var center := GRAPH.world(origin + Vector2i.ONE)
 	var width := GRAPH.BLOCK * 2.0 + 2.65
 	var grass: Color = GRAPH.DISTRICTS[theme].color
-	box(parent, center + Vector3(0, -0.93, 0), Vector3(width - 0.15, 0.62, width - 0.15), Color("#628e8b"))
-	box(parent, center + Vector3(0, -0.49, 0), Vector3(width, 0.38, width), grass.darkened(0.25))
-	box(parent, center + Vector3(0, -0.22, 0), Vector3(width, 0.22, width), grass)
+	island_base(parent, center, Vector2(width, width), grass)
 	for y in 3:
 		for x in 3:
-			var junction := GRAPH.world(origin + Vector2i(x, y))
-			box(parent, junction + Vector3(0, -0.17, 0), Vector3(1.6, 0.12, 1.6), CURB)
-			box(parent, junction + Vector3(0, -0.12, 0), Vector3(1.38, 0.12, 1.38), ASPHALT)
+			junction(parent, GRAPH.world(origin + Vector2i(x, y)))
 	for y in 2:
 		for x in 2:
 			var block := Vector2i(x, y)
 			var tile := GRAPH.world(origin + block) + Vector3(GRAPH.BLOCK / 2, -0.15, GRAPH.BLOCK / 2)
 			box(parent, tile, Vector3(3.66, 0.15, 3.66), grass.lightened(0.17))
-			_lot(parent, tile + Vector3(0, 0.1, 0), theme, block)
+			lot(parent, tile + Vector3(0, 0.1, 0), theme, block)
+
+
+func island_base(parent: Node3D, center: Vector3, size: Vector2, grass: Color) -> void:
+	box(parent, center + Vector3(0, -0.93, 0), Vector3(size.x - 0.15, 0.62, size.y - 0.15), Color("#628e8b"))
+	box(parent, center + Vector3(0, -0.49, 0), Vector3(size.x, 0.38, size.y), grass.darkened(0.25))
+	box(parent, center + Vector3(0, -0.22, 0), Vector3(size.x, 0.22, size.y), grass)
+
+
+func junction(parent: Node3D, point: Vector3) -> void:
+	box(parent, point + Vector3(0, -0.17, 0), Vector3(1.6, 0.12, 1.6), CURB)
+	box(parent, point + Vector3(0, -0.12, 0), Vector3(1.38, 0.12, 1.38), ASPHALT)
 
 
 func street(parent: Node3D, a: Vector3, b: Vector3, bridge: bool) -> void:
 	var anchor := Node3D.new()
 	parent.add_child(anchor)
 	anchor.position = (a + b) / 2.0 - Vector3.UP * 0.064
-	if absf(a.x - b.x) > 0.1:
-		anchor.rotation.y = PI / 2
-	var span := a.distance_to(b) - 1.36
+	anchor.rotation.y = atan2(b.x - a.x, b.z - a.z)
+	var span := maxf(a.distance_to(b) - 1.16, 0.16)
 	box(anchor, Vector3(0, -0.095, 0), Vector3(1.62, 0.13, span), CURB)
 	box(anchor, Vector3(0, -0.086, 0), Vector3(1.38, 0.16, span + 0.04), ASPHALT)
 	for step in [-1, 0, 1]:
@@ -88,14 +94,15 @@ func closed_plot(parent: Node3D, origin: Vector2i, theme: int) -> void:
 	_barrier(barrier, Vector3.ZERO)
 
 
-func depot(parent: Node3D) -> void:
-	var at := GRAPH.world(GRAPH.DEPOT) + Vector3(-0.25, -0.24, 2.1)
+func depot(parent: Node3D, point: Vector3 = Vector3.INF, supporter := false) -> void:
+	var origin := GRAPH.world(GRAPH.DEPOT) if point == Vector3.INF else point
+	var at := origin + Vector3(-0.25, -0.24, 2.1)
 	box(parent, at + Vector3(0, 0.45, 0), Vector3(1.46, 1.04, 1.38), Color("#f2ca79"))
 	box(parent, at + Vector3(0, 1.02, 0), Vector3(1.7, 0.21, 1.56), Color("#dc7158"))
 	box(parent, at + Vector3(0, 1.15, 0), Vector3(1.65, 0.13, 1.52), Color("#f79768"))
-	box(parent, at + Vector3(0, 0.30, 0.70), Vector3(0.87, 0.69, 0.06), INK)
+	box(parent, at + Vector3(0, 0.30, 0.70), Vector3(0.87, 0.69, 0.06), GOLD if supporter else INK)
 	for stripe in 4:
-		box(parent, at + Vector3(0, 0.11 + stripe * 0.14, 0.738), Vector3(0.8, 0.042, 0.03), Color("#587983"))
+		box(parent, at + Vector3(0, 0.11 + stripe * 0.14, 0.738), Vector3(0.8, 0.042, 0.03), CREAM if supporter else Color("#587983"))
 	box(parent, at + Vector3(0.75, 0.58, 0.10), Vector3(0.045, 0.45, 0.60), GLASS)
 	_parcel(parent, at + Vector3(0.54, 0.14, 0.98), 0.31)
 	_parcel(parent, at + Vector3(0.30, 0.10, 1.19), 0.22)
@@ -124,6 +131,28 @@ func van() -> Node3D:
 	return car
 
 
+func courier(vehicle: String, scooter_skin: bool) -> Node3D:
+	if vehicle == "van":
+		return van()
+	var bike := Node3D.new()
+	var scooter := vehicle == "scooter"
+	var frame := Color("#65b7d7") if scooter and scooter_skin else Color("#f0aa49")
+	for axle in [-0.38, 0.39]:
+		var wheel := shape(bike, _cylinder, Vector3(0, 0.18, axle),
+			Vector3(0.35, 0.12, 0.35), INK)
+		wheel.rotation.z = PI / 2
+		var hub := shape(bike, _cylinder, Vector3(0, 0.18, axle),
+			Vector3(0.23, 0.135, 0.23), CREAM)
+		hub.rotation.z = PI / 2
+	box(bike, Vector3(0, 0.34, 0), Vector3(0.26 if scooter else 0.11, 0.15, 0.84), frame)
+	box(bike, Vector3(0, 0.51, 0.30), Vector3(0.15, 0.48, 0.12), frame).rotation.x = -0.22
+	box(bike, Vector3(0, 0.76, 0.25), Vector3(0.42, 0.085, 0.12), INK)
+	shape(bike, _ball, Vector3(0, 0.64, -0.12), Vector3(0.28, 0.52, 0.25), Color("#5bb6a0"))
+	shape(bike, _ball, Vector3(0, 0.94, -0.06), Vector3(0.29, 0.30, 0.29), GOLD)
+	_parcel(bike, Vector3(0, 0.45, -0.45), 0.30)
+	return bike
+
+
 func box(parent: Node3D, at: Vector3, size: Vector3, color: Color) -> MeshInstance3D:
 	return shape(parent, _box, at, size, color)
 
@@ -143,7 +172,7 @@ func shape(parent: Node3D, mesh: Mesh, at: Vector3, size: Vector3, color: Color)
 	return item
 
 
-func _lot(parent: Node3D, center: Vector3, theme: int, block: Vector2i) -> void:
+func lot(parent: Node3D, center: Vector3, theme: int, block: Vector2i) -> void:
 	var lot := Node3D.new()
 	parent.add_child(lot)
 	lot.position = center

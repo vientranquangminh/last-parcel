@@ -35,6 +35,16 @@ gradle.taskGraph.whenReady { graph ->
     }
 }
 
+def godotMapAssets = layout.buildDirectory.dir('generated/godotMapAssets').get().asFile
+def unpackGodotMapRuntime = tasks.register('unpackGodotMapRuntime', Sync) {
+    from(zipTree('godot-runtime/godot-4.5.1-web.zip')) {
+        include 'godot.js', 'godot.wasm', 'godot.audio*.js'
+        into 'godot-map'
+    }
+    into godotMapAssets
+}
+tasks.matching { it.name == 'preBuild' }.configureEach { dependsOn unpackGodotMapRuntime }
+
 android {
     namespace = "com.lastparcel.app"
     compileSdk = 37
@@ -64,6 +74,7 @@ android {
 
     sourceSets {
         main.java.srcDirs += 'src/main/kotlin'
+        main.assets.srcDir(godotMapAssets)
         main.res.srcDirs += '../../assets/color'
         dev {
             res.srcDirs = ['src/dev/res']

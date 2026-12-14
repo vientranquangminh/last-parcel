@@ -1,5 +1,8 @@
 {
     "@@locale": "vi",
+    "deliveryMap3d": "Bản đồ giao hàng 3D",
+    "deliveryMapLoading": "Đang tải bản đồ 3D…",
+    "deliveryMapUnavailable": "Thiết bị này chưa tải được bản đồ 3D.",
     "language": "Ngôn ngữ",
     "login": "Đăng nhập",
     "showPassword": "Hiện mật khẩu",
