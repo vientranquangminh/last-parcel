@@ -10,9 +10,9 @@ void main() {
   }
 
   test(
-    'all five maps use horizontal or vertical roads and landlocked stops',
+    'all six maps use horizontal or vertical roads and landlocked stops',
     () {
-      expect(DeliveryTrial.levels, hasLength(5));
+      expect(DeliveryTrial.levels, hasLength(6));
       for (final level in DeliveryTrial.levels) {
         expect(
           level.points.keys.every((id) => level.districtOf(id) >= 0),
@@ -31,24 +31,71 @@ void main() {
     },
   );
 
-  test('each level awards three stars with time to reload the next trip', () {
+  test('each level has a gold route with four seconds to reload', () {
     const plans = [
-      (first: [0], returnAt: 0, second: <int>[]),
-      (first: [0, 1], returnAt: 41, second: [2]),
-      (first: [0, 1], returnAt: 44, second: [2]),
-      (first: [0, 1], returnAt: 38, second: [2]),
-      (first: [0, 1], returnAt: 49, second: [2, 3]),
+      (
+        trips: [
+          [0],
+        ],
+        returns: <int>[],
+      ),
+      (
+        trips: [
+          [0, 1],
+          [2],
+        ],
+        returns: [26],
+      ),
+      (
+        trips: [
+          [0, 1],
+          [2],
+        ],
+        returns: [27],
+      ),
+      (
+        trips: [
+          [1, 2],
+          [0],
+        ],
+        returns: [22],
+      ),
+      (
+        trips: [
+          [0, 1],
+          [2, 3],
+        ],
+        returns: [30],
+      ),
+      (
+        trips: [
+          [0, 1],
+          [2, 3],
+          [4],
+        ],
+        returns: [16, 44],
+      ),
     ];
     for (final (index, plan) in plans.indexed) {
       final run = TrialRun(DeliveryTrial.levels[index]);
-      dispatch(run, plan.first);
-      if (plan.second.isNotEmpty) {
-        run.advance(plan.returnAt + 5.0);
-        expect(run.atDepot, isTrue, reason: 'level ${index + 1} return');
-        dispatch(run, plan.second);
+      for (final (trip, orders) in plan.trips.indexed) {
+        if (trip > 0) {
+          run.advance(plan.returns[trip - 1] + 4 - run.now);
+          expect(
+            run.atDepot,
+            isTrue,
+            reason: 'level ${index + 1} return $trip',
+          );
+        }
+        dispatch(run, orders);
+        while (!run.atDepot && !run.finished) {
+          if (run.fork != null) {
+            run.selectRoute(TrialRoute.detour);
+          }
+          run.advance(1);
+        }
       }
-      run.advance(run.level.seconds.toDouble());
-      expect(run.stars, 3, reason: 'level ${index + 1} gold plan');
+      expect(run.stars, 3, reason: 'level ${index + 1} gold route');
     }
   });
 
@@ -58,24 +105,52 @@ void main() {
       final level = DeliveryTrial.levels[2];
       final nearFirst = TrialRun(level);
       dispatch(nearFirst, [2]);
-      nearFirst.advance(19);
+      nearFirst.advance(12);
       expect(nearFirst.atDepot, isTrue);
       expect(level.gate!.blocks(nearFirst.now), isTrue);
       dispatch(nearFirst, [0, 1]);
       expect(nearFirst.active!.to, 'westBank');
       nearFirst.advance(60);
-      expect(nearFirst.arrivalOf(level.parcels.first)!.time, 41);
-      expect(nearFirst.arrivalOf(level.parcels[1])!.time, 47);
+      expect(nearFirst.arrivalOf(level.parcels.first)!.time, 25);
+      expect(nearFirst.arrivalOf(level.parcels[1])!.time, 29);
       expect(nearFirst.stars, 2);
     },
   );
 
-  test('entering a rough road with fragile freight can cost a star', () {
-    final run = TrialRun(DeliveryTrial.levels[3])..avoidRough = false;
-    dispatch(run, [0, 1]);
-    run.advance(60);
-    expect(run.arrivalOf(run.level.parcels.first)!.damaged, isTrue);
-    expect(run.onTime, 1);
+  test('the rough fork asks for a route and both choices carry a cost', () {
+    final level = DeliveryTrial.levels[3];
+    final florist = level.parcels.first;
+    final factory = level.parcels[1];
+    for (final route in TrialRoute.values) {
+      final run = TrialRun(level);
+      dispatch(run, [0, 1]);
+      run.advance(4);
+      expect(run.node, 'yard');
+      expect(run.active, isNull);
+      expect(run.fork!.secondsFor(TrialRoute.shortcut), 7);
+      expect(run.fork!.secondsFor(TrialRoute.detour), 9);
+      run.advance(2);
+      expect(run.active, isNull);
+      run.selectRoute(route);
+      expect(run.fork, isNull);
+      run.advance(20);
+      final shortcut = route == TrialRoute.shortcut;
+      expect(run.arrivalOf(florist)!.damaged, shortcut);
+      expect(run.arrivalOf(factory)!.onTime(factory), shortcut);
+      expect(run.onTime, 1);
+    }
+  });
+
+  test('rush hour punishes grouping the fragile order with the urgent factory stop', () {
+    final run = TrialRun(DeliveryTrial.levels.last);
+    dispatch(run, [0, 4]);
+    run.advance(3);
+    expect(run.fork, isNotNull);
+    run
+      ..selectRoute(TrialRoute.detour)
+      ..advance(25);
+    final factory = run.level.parcels.first;
+    expect(run.arrivalOf(factory)!.onTime(factory), isFalse);
   });
 
   test(
@@ -95,7 +170,7 @@ void main() {
       expect(run.now, 2);
       run
         ..paused = false
-        ..advance(6);
+        ..advance(3);
       expect(run.active!.to, 'market');
     },
   );

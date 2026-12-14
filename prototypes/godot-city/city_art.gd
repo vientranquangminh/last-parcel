@@ -50,6 +50,25 @@ func island_base(parent: Node3D, center: Vector3, size: Vector2, grass: Color) -
 	box(parent, center + Vector3(0, -0.22, 0), Vector3(size.x, 0.22, size.y), grass)
 
 
+func trial_shore(parent: Node3D, center: Vector3, size: Vector2, grass: Color) -> void:
+	box(parent, center + Vector3(0, -0.66, 0), Vector3(size.x + 0.30, 0.14, size.y + 0.30),
+		grass.lerp(Color("#448d80"), 0.6))
+	for side in [-1, 1]:
+		for inset in [0.19, 0.36]:
+			var bank := center + Vector3(side * (size.x * 0.5 - 0.29), 0, size.y * (0.5 - inset))
+			_tree(parent, bank + Vector3(0, -0.08, 0), 0.62, grass.darkened(0.17))
+
+
+func rough_street(parent: Node3D, a: Vector3, b: Vector3) -> void:
+	var length := a.distance_to(b)
+	var side := (b - a).normalized().cross(Vector3.UP)
+	for idx in maxi(1, floori(length / 1.7)):
+		var fraction := (idx + 0.5) / maxi(1, floori(length / 1.7))
+		var point := a.lerp(b, fraction) - Vector3.UP * 0.045
+		box(parent, point + side * (0.37 if idx % 2 == 1 else -0.37),
+			Vector3(0.23, 0.05, 0.31), Color("#684832"))
+
+
 func junction(parent: Node3D, point: Vector3) -> void:
 	box(parent, point + Vector3(0, -0.17, 0), Vector3(1.6, 0.12, 1.6), CURB)
 	box(parent, point + Vector3(0, -0.12, 0), Vector3(1.38, 0.12, 1.38), ASPHALT)

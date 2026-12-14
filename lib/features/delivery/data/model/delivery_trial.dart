@@ -9,6 +9,7 @@ typedef TrialStreet = ({String from, String to, int seconds, bool rough});
 
 const trialDepot = 'depot';
 const _speed = 36.0;
+const _trialTravelScale = .60;
 
 TrialPoint _point(int x, int y) => (x: x, y: y);
 
@@ -75,7 +76,7 @@ class DeliveryTrial {
             id: '$from-$to',
             from: from,
             to: to,
-            distanceMeters: street.seconds * 10.0,
+            distanceMeters: (street.seconds * _trialTravelScale).round() * 10.0,
             baseSpeedKph: _speed,
             isRough: street.rough,
           ),
@@ -110,6 +111,12 @@ class DeliveryTrial {
   late final RoadGraph graph;
   late final RoadGraph _closedGraph;
 
+  bool get gateIsBridge {
+    final closure = gate;
+    return closure != null &&
+        districtOf(closure.from) != districtOf(closure.to);
+  }
+
   int starsFor(int onTime) => goals.where((goal) => onTime >= goal).length;
 
   List<RoadEdge> path(
@@ -141,8 +148,8 @@ class DeliveryTrial {
   static final levels = [
     DeliveryTrial(
       number: 1,
-      seconds: 45,
-      parcels: const [TrialParcel(TrialPlace.bakery, 35)],
+      seconds: 28,
+      parcels: const [TrialParcel(TrialPlace.bakery, 20)],
       goals: const [1, 1, 1],
       points: {
         trialDepot: _point(-9, 3),
@@ -161,11 +168,11 @@ class DeliveryTrial {
     ),
     DeliveryTrial(
       number: 2,
-      seconds: 72,
+      seconds: 55,
       parcels: const [
-        TrialParcel(TrialPlace.bakery, 22),
-        TrialParcel(TrialPlace.market, 29),
-        TrialParcel(TrialPlace.florist, 69),
+        TrialParcel(TrialPlace.bakery, 14),
+        TrialParcel(TrialPlace.market, 19),
+        TrialParcel(TrialPlace.florist, 46),
       ],
       goals: const [1, 2, 3],
       points: {
@@ -194,11 +201,11 @@ class DeliveryTrial {
     ),
     DeliveryTrial(
       number: 3,
-      seconds: 72,
+      seconds: 55,
       parcels: const [
-        TrialParcel(TrialPlace.market, 36),
-        TrialParcel(TrialPlace.bakery, 49),
-        TrialParcel(TrialPlace.clinic, 62),
+        TrialParcel(TrialPlace.market, 22),
+        TrialParcel(TrialPlace.bakery, 32),
+        TrialParcel(TrialPlace.clinic, 42),
       ],
       goals: const [1, 2, 3],
       points: {
@@ -221,15 +228,15 @@ class DeliveryTrial {
         TrialIsland(-9, 0, 10, 16, [(-11, -5), (-11, -1), (-11, 4)]),
         TrialIsland(9, 0, 10, 16, [(11, -5), (11, -1), (11, 4)]),
       ],
-      gate: const TrialGate(trialDepot, 'market', 14, 52),
+      gate: const TrialGate(trialDepot, 'market', 9, 31),
     ),
     DeliveryTrial(
       number: 4,
-      seconds: 78,
+      seconds: 52,
       parcels: const [
-        TrialParcel(TrialPlace.florist, 29, fragile: true),
-        TrialParcel(TrialPlace.factory, 38),
-        TrialParcel(TrialPlace.clinic, 67),
+        TrialParcel(TrialPlace.florist, 43, fragile: true),
+        TrialParcel(TrialPlace.factory, 12),
+        TrialParcel(TrialPlace.clinic, 19),
       ],
       goals: const [1, 2, 3],
       points: {
@@ -255,12 +262,12 @@ class DeliveryTrial {
     ),
     DeliveryTrial(
       number: 5,
-      seconds: 88,
+      seconds: 62,
       parcels: const [
-        TrialParcel(TrialPlace.pier, 25),
-        TrialParcel(TrialPlace.florist, 36, fragile: true),
-        TrialParcel(TrialPlace.market, 68),
-        TrialParcel(TrialPlace.clinic, 82),
+        TrialParcel(TrialPlace.pier, 12),
+        TrialParcel(TrialPlace.florist, 17, fragile: true),
+        TrialParcel(TrialPlace.market, 43),
+        TrialParcel(TrialPlace.clinic, 54),
       ],
       goals: const [2, 3, 4],
       points: {
@@ -270,6 +277,8 @@ class DeliveryTrial {
         'market': _point(-8, -6),
         'clinic': _point(-8, 6),
         'eastBank': _point(8, 6),
+        'eastLane': _point(12, 6),
+        'eastNorth': _point(12, -6),
       },
       streets: [
         _street(trialDepot, 'pier', 10),
@@ -278,12 +287,60 @@ class DeliveryTrial {
         _street(trialDepot, 'clinic', 8),
         _street('clinic', 'eastBank', 10),
         _street('eastBank', 'pier', 5, rough: true),
+        _street('eastBank', 'eastLane', 6),
+        _street('eastLane', 'eastNorth', 16),
+        _street('eastNorth', 'florist', 5),
       ],
       islands: const [
         TrialIsland(-9, 0, 10, 18, [(-11, -6), (-11, -2), (-11, 3), (-11, 6)]),
-        TrialIsland(9, 0, 10, 18, [(11, -6), (11, -2), (11, 3), (11, 6)]),
+        TrialIsland(9, 0, 12, 18, [(5, -6), (10, -2), (10, 3), (5, 5)]),
       ],
-      gate: const TrialGate(trialDepot, 'pier', 18, 58),
+      gate: const TrialGate(trialDepot, 'pier', 11, 35),
+    ),
+    DeliveryTrial(
+      number: 6,
+      seconds: 68,
+      parcels: const [
+        TrialParcel(TrialPlace.factory, 8),
+        TrialParcel(TrialPlace.clinic, 15),
+        TrialParcel(TrialPlace.bakery, 33),
+        TrialParcel(TrialPlace.market, 39),
+        TrialParcel(TrialPlace.florist, 62, fragile: true),
+      ],
+      goals: const [3, 4, 5],
+      points: {
+        trialDepot: _point(-10, 4),
+        'yard': _point(-3, 4),
+        'factory': _point(9, 4),
+        'clinic': _point(-10, -3),
+        'turn': _point(-3, -3),
+        'florist': _point(9, -3),
+        'bakery': _point(-3, -9),
+        'market': _point(9, -9),
+      },
+      streets: [
+        _street(trialDepot, 'yard', 5),
+        _street('yard', 'factory', 4, rough: true),
+        _street('yard', 'turn', 5),
+        _street('turn', 'florist', 7),
+        _street('florist', 'factory', 5),
+        _street(trialDepot, 'clinic', 5),
+        _street('clinic', 'turn', 7),
+        _street('turn', 'bakery', 5),
+        _street('florist', 'market', 5),
+        _street('bakery', 'market', 6),
+      ],
+      islands: const [
+        TrialIsland(0, -2, 28, 20, [
+          (-6, -7),
+          (-7, 0),
+          (2, -6),
+          (5, 0),
+          (11, -6),
+          (11, 1),
+        ]),
+      ],
+      gate: const TrialGate('turn', 'florist', 22, 46),
     ),
   ];
 }
@@ -294,6 +351,21 @@ class TrialArrival {
   final double time;
   final bool damaged;
   bool onTime(TrialParcel parcel) => !damaged && time <= parcel.deadline;
+}
+
+enum TrialRoute { shortcut, detour }
+
+class TrialFork {
+  const TrialFork(this.shortcut, this.detour);
+
+  final List<RoadEdge> shortcut;
+  final List<RoadEdge> detour;
+
+  int secondsFor(TrialRoute route) =>
+      pathFor(route).fold(0, (total, edge) => total + trialSeconds(edge));
+
+  List<RoadEdge> pathFor(TrialRoute route) =>
+      route == TrialRoute.detour ? detour : shortcut;
 }
 
 class TrialRun {
@@ -313,7 +385,12 @@ class TrialRun {
   bool _moving = false;
   bool started = false;
   bool paused = false;
-  bool avoidRough = true;
+  TrialRoute? _route;
+  TrialFork? fork;
+
+  /// Empty returns run at twice the playback speed. Deadlines still count down
+  /// in simulation seconds so returning faster cannot change the star result.
+  bool get returningEmpty => _moving && _cargo.isEmpty && !finished;
   bool get finished =>
       now >= level.seconds || _arrivals.length == level.parcels.length;
   bool get atDepot => !_moving && !finished;
@@ -328,15 +405,20 @@ class TrialRun {
       ? 0
       : ((now - _edgeStartedAt) / trialSeconds(active!)).clamp(0, 1);
 
-  bool get _protectingCargo =>
-      avoidRough &&
+  bool get _carryingFragile =>
       _cargo.any((parcel) => parcel.fragile && !_damaged.contains(parcel));
 
   List<RoadEdge> get trail {
-    final from = active?.to ?? node;
+    if (fork case final junction?) return junction.shortcut;
     if (!_moving && _cargo.isEmpty) return const [];
-    return [?active, ...level.path(from, target, now, safe: _protectingCargo)];
+    final from = active?.to ?? node;
+    return [
+      ?active,
+      ...level.path(from, target, now, safe: _route == TrialRoute.detour),
+    ];
   }
+
+  bool isDamaged(TrialParcel parcel) => _damaged.contains(parcel);
 
   bool canChoose(TrialParcel parcel) =>
       !paused &&
@@ -351,10 +433,12 @@ class TrialRun {
     if (atDepot) {
       if (!_cargo.remove(parcel)) _cargo.add(parcel);
     } else {
+      final previous = target;
       _cargo
         ..remove(parcel)
         ..insert(0, parcel);
       _returning = false;
+      if (target != previous) _resetRoute();
     }
   }
 
@@ -369,6 +453,21 @@ class TrialRun {
   void returnToDepot() {
     if (!_moving || paused || finished) return;
     _returning = true;
+    _resetRoute();
+  }
+
+  void selectRoute(TrialRoute route) {
+    final junction = fork;
+    if (junction == null || paused || finished) return;
+    fork = null;
+    _route = route;
+    _enter(junction.pathFor(route).first);
+  }
+
+  void _resetRoute() {
+    _route = null;
+    fork = null;
+    if (active == null) _depart();
   }
 
   void advance(double seconds) {
@@ -378,7 +477,11 @@ class TrialRun {
       final edge = active;
       if (edge == null) {
         now = until;
-        if (!finished) _depart();
+        if (finished) {
+          fork = null;
+        } else {
+          _depart();
+        }
         return;
       }
       final reaches = _edgeStartedAt + trialSeconds(edge);
@@ -395,8 +498,10 @@ class TrialRun {
   void _arrive() {
     final parcel = _cargo.where((parcel) => parcel.id == node).firstOrNull;
     if (parcel != null) {
+      final deliveredTarget = target == parcel.id;
       _arrivals[parcel] = TrialArrival(now, damaged: _damaged.remove(parcel));
       _cargo.remove(parcel);
+      if (deliveredTarget) _route = null;
     }
     if (node == trialDepot && _returning) {
       _moving = false;
@@ -409,14 +514,35 @@ class TrialRun {
     if (node == target) {
       _moving = false;
       _returning = false;
+      _route = null;
       return;
     }
-    final next = level
-        .path(node, target, now, safe: _protectingCargo)
-        .firstOrNull;
-    if (next == null) return;
-    if (next.isRough) _damaged.addAll(_cargo.where((parcel) => parcel.fragile));
-    active = next;
+    final route = level.path(
+      node,
+      target,
+      now,
+      safe: _route == TrialRoute.detour,
+    );
+    if (route.isEmpty) {
+      fork = null;
+      return;
+    }
+    if (_route == null &&
+        _carryingFragile &&
+        route.any((edge) => edge.isRough)) {
+      final detour = level.path(node, target, now, safe: true);
+      if (detour.isNotEmpty && detour.first != route.first) {
+        fork = TrialFork(route, detour);
+        return;
+      }
+    }
+    fork = null;
+    _enter(route.first);
+  }
+
+  void _enter(RoadEdge edge) {
+    if (edge.isRough) _damaged.addAll(_cargo.where((parcel) => parcel.fragile));
+    active = edge;
     _edgeStartedAt = now;
   }
 }

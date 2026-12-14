@@ -5,6 +5,42 @@ import 'package:flutter_template/generated/l10n.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
+  testWidgets('the rough fork offers two timed choices on the landscape map', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({
+      for (var level = 1; level <= 3; level++) 'trial_stars_$level': 1,
+    });
+    tester.view.physicalSize = const Size(740, 350);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(
+      const MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: DeliveryTrialsPage(),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('trial-level-4')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('trial-parcel-florist')));
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('trial-dispatch')));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 4, milliseconds: 100));
+
+    final shortcut = find.byKey(const ValueKey('trial-route-shortcut'));
+    expect(find.text('Shortcut · 7s'), findsOneWidget);
+    expect(find.text('Detour · 9s'), findsOneWidget);
+    await tester.tap(shortcut);
+    await tester.pump();
+    expect(shortcut, findsNothing);
+    expect(find.text('Damaged on the rough road'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets(
     'the landscape board teaches one delivery and unlocks the next level',
     (tester) async {
@@ -28,11 +64,16 @@ void main() {
       expect(board.height, greaterThan(350 * .80));
       expect(find.textContaining('First Delivery'), findsOneWidget);
       expect(find.text('Tap the bakery parcel to load it.'), findsOneWidget);
-      await tester.tap(find.byKey(const ValueKey('trial-parcel-bakery')));
+      final pin = find.byKey(const ValueKey('trial-pin-bakery'));
+      expect(
+        find.descendant(of: pin, matching: find.text('A · Bakery')),
+        findsOneWidget,
+      );
+      await tester.tap(pin);
       await tester.pump();
       await tester.tap(find.byKey(const ValueKey('trial-dispatch')));
       await tester.pump();
-      await tester.pump(const Duration(seconds: 11));
+      await tester.pump(const Duration(seconds: 7));
       await tester.pumpAndSettle();
       expect(find.text('Level cleared'), findsOneWidget);
       final prefs = await SharedPreferences.getInstance();

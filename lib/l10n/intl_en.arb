@@ -1138,8 +1138,8 @@
     "trialFirstGo": "Tap Dispatch. The van will drive to the bakery.",
     "trialPairHint": "The van holds two parcels. Take both early orders on the same trip.",
     "trialBridgeHint": "The bridge closes shortly after dispatch. Which side should you serve first?",
-    "trialRoughHint": "A bumpy road can damage a fragile parcel. Take the paved route with delicate cargo.",
-    "trialHarborHint": "Plan around the bridge and the rough dock road. Two trips can serve all four stops.",
+    "trialRoughHint": "The factory order is urgent. A shortcut helps regular cargo but can damage the florist’s parcel.",
+    "trialHarborHint": "The early bridge window is short. Choose which two parcels to take across.",
     "trialReload": "Pick the next parcels at the depot. The clock is running.",
     "trialDriving": "Tap a loaded parcel to send it first at the next turn.",
     "trialDispatch": "Dispatch",
@@ -1184,7 +1184,7 @@
     },
     "trialBridgeOpen": "Bridge open",
     "trialBridge": "Drawbridge",
-    "trialSafe": "Avoid rough roads with fragile cargo",
+
     "trialFragile": "Fragile",
     "trialDue": "Due at {seconds}s",
     "@trialDue": {
@@ -1246,5 +1246,46 @@
     "trialMapLayout": "Play in landscape to see more of the map.",
     "trialStorageError": "Could not load level progress.",
     "trialSaveError": "Could not save this result.",
-    "trialLevelsDone": "All five levels cleared"
+    "trialLevelsDone": "All levels cleared",
+    "trialRushHourName": "Rush Hour",
+    "trialRushHourHint": "Five stops, two slots. Load the first trip around the urgent factory order.",
+    "trialForkPrompt": "Choose a road · rough shortcut damages fragile cargo",
+    "trialShortcut": "Shortcut · {seconds}s",
+    "@trialShortcut": {
+      "placeholders": {
+        "seconds": {
+          "type": "int"
+        }
+      }
+    },
+    "trialDetour": "Detour · {seconds}s",
+    "@trialDetour": {
+      "placeholders": {
+        "seconds": {
+          "type": "int"
+        }
+      }
+    },
+    "trialQuickReturn": "Returning to depot ×2",
+    "trialGateCloses": "Road closes in {seconds}s",
+    "@trialGateCloses": {
+      "placeholders": {
+        "seconds": {
+          "type": "int"
+        }
+      }
+    },
+    "trialGateOpens": "Road closed · opens in {seconds}s",
+    "@trialGateOpens": {
+      "placeholders": {
+        "seconds": {
+          "type": "int"
+        }
+      }
+    },
+    "trialGateOpen": "Road open",
+    "trialPlaceBakery": "Bakery",
+    "trialPlaceMarket": "Market",
+    "trialPlaceFlorist": "Florist",
+    "trialPlacePier": "Pier"
 }

@@ -98,7 +98,8 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
     final delta = elapsed - _last;
     _last = elapsed;
     final run = _run!;
-    setState(() => run.advance(delta.inMicroseconds / 1e6));
+    final speed = run.returningEmpty ? 2 : 1;
+    setState(() => run.advance(delta.inMicroseconds * speed / 1e6));
     if (!run.finished) return;
     _ticker.stop();
     unawaited(_save(run));
@@ -157,13 +158,15 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
       2 => strings.trialPairName,
       3 => strings.trialBridgeName,
       4 => strings.trialRoughName,
-      _ => strings.trialHarborName,
+      5 => strings.trialHarborName,
+      _ => strings.trialRushHourName,
     };
   }
 
   String _hint(BuildContext context, TrialRun run) {
     final strings = context.localization;
     if (run.started) {
+      if (run.returningEmpty) return strings.trialQuickReturn;
       if (!run.atDepot) return strings.trialDriving;
       return strings.trialReload;
     }
@@ -172,7 +175,8 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
       2 => strings.trialPairHint,
       3 => strings.trialBridgeHint,
       4 => strings.trialRoughHint,
-      _ => strings.trialHarborHint,
+      5 => strings.trialHarborHint,
+      _ => strings.trialRushHourHint,
     };
   }
 
@@ -300,6 +304,7 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
   Widget _play(BuildContext context, TrialRun run) {
     final strings = context.localization;
     final gate = run.level.gate;
+    final gateIsBridge = run.level.gateIsBridge;
     final time = math.max(0, run.level.seconds - run.now.floor());
     final map = ClipRRect(
       key: const ValueKey('trial-map'),
@@ -330,14 +335,20 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
                     ),
                     child: Text(
                       run.now < gate.closesAt
-                          ? strings.trialBridgeCloses(
+                          ? (gateIsBridge
+                                ? strings.trialBridgeCloses
+                                : strings.trialGateCloses)(
                               (gate.closesAt - run.now).ceil(),
                             )
                           : gate.blocks(run.now)
-                          ? strings.trialBridgeOpens(
+                          ? (gateIsBridge
+                                ? strings.trialBridgeOpens
+                                : strings.trialGateOpens)(
                               (gate.opensAt - run.now).ceil(),
                             )
-                          : strings.trialBridgeOpen,
+                          : gateIsBridge
+                          ? strings.trialBridgeOpen
+                          : strings.trialGateOpen,
                       style: const TextStyle(
                         color: _light,
                         fontWeight: FontWeight.w800,
@@ -345,6 +356,16 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
                     ),
                   ),
                 ),
+              ),
+            ),
+          if (run.fork case final fork? when !run.paused)
+            PositionedDirectional(
+              bottom: 8,
+              start: 8,
+              end: 8,
+              child: _RoutePrompt(
+                fork: fork,
+                onSelect: (route) => setState(() => run.selectRoute(route)),
               ),
             ),
           if (run.paused)
@@ -436,7 +457,6 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
     final level = run.level;
     final cargo = run.cargo;
     final result = run.finished;
-    final hasRough = level.graph.edges.any((edge) => edge.isRough);
     final hasNext = run.stars > 0 && level.number < DeliveryTrial.levels.length;
     return DecoratedBox(
       decoration: BoxDecoration(
@@ -499,32 +519,6 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
                       canSelect: run.canChoose(parcel),
                       onSelect: () => setState(() => run.choose(parcel)),
                     ),
-                  if (!result && hasRough)
-                    Semantics(
-                      toggled: run.avoidRough,
-                      child: TextButton.icon(
-                        onPressed: run.paused
-                            ? null
-                            : () => setState(
-                                () => run.avoidRough = !run.avoidRough,
-                              ),
-                        icon: Icon(
-                          run.avoidRough
-                              ? Icons.check_box_rounded
-                              : Icons.check_box_outline_blank_rounded,
-                          size: 17,
-                        ),
-                        label: Text(
-                          strings.trialSafe,
-                          style: const TextStyle(fontSize: 11),
-                        ),
-                        style: TextButton.styleFrom(
-                          alignment: AlignmentDirectional.centerStart,
-                          padding: EdgeInsets.zero,
-                          minimumSize: const Size(40, 36),
-                        ),
-                      ),
-                    ),
                 ],
               ),
             ),
@@ -558,7 +552,9 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
               )
             else
               _action(
-                run.target == trialDepot
+                run.returningEmpty
+                    ? strings.trialQuickReturn
+                    : run.target == trialDepot
                     ? strings.trialReturning
                     : strings.trialReturn,
                 key: const ValueKey('trial-return'),
@@ -582,6 +578,7 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
       }
       return strings.trialDelivered(arrival.time.ceil());
     }
+    if (run.isDamaged(parcel)) return strings.trialDamaged;
     if (run.finished) return strings.trialUndelivered;
     return '${strings.trialDue(parcel.deadline)}${parcel.fragile ? ' · ${strings.trialFragile}' : ''}';
   }
@@ -603,6 +600,78 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
       style: const TextStyle(fontWeight: FontWeight.w900),
     ),
   );
+}
+
+class _RoutePrompt extends StatelessWidget {
+  const _RoutePrompt({required this.fork, required this.onSelect});
+
+  final TrialFork fork;
+  final ValueChanged<TrialRoute> onSelect;
+
+  @override
+  Widget build(BuildContext context) {
+    final strings = context.localization;
+    return Align(
+      alignment: Alignment.bottomCenter,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 450),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: _DeliveryTrialsPageState._ink,
+            borderRadius: BorderRadius.circular(13),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  strings.trialForkPrompt,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    color: _DeliveryTrialsPageState._light,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                Row(
+                  children: [
+                    for (final route in TrialRoute.values)
+                      Expanded(
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 3),
+                          child: FilledButton(
+                            key: ValueKey('trial-route-${route.name}'),
+                            onPressed: () => onSelect(route),
+                            style: FilledButton.styleFrom(
+                              backgroundColor: route == TrialRoute.shortcut
+                                  ? _DeliveryTrialsPageState._gold
+                                  : const Color(0xff92dbbf),
+                              foregroundColor: _DeliveryTrialsPageState._ink,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 6,
+                              ),
+                            ),
+                            child: Text(
+                              (route == TrialRoute.shortcut
+                                  ? strings.trialShortcut
+                                  : strings.trialDetour)(
+                                fork.secondsFor(route),
+                              ),
+                              textAlign: TextAlign.center,
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 class _ParcelRow extends StatelessWidget {
