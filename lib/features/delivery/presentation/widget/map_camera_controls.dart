@@ -14,10 +14,12 @@ class MapCameraControls extends StatelessWidget {
     super.key,
     required this.onCommand,
     this.canRotate = true,
+    this.horizontal = false,
   });
 
   final ValueChanged<MapCameraCommand> onCommand;
   final bool canRotate;
+  final bool horizontal;
 
   @override
   Widget build(BuildContext context) {
@@ -38,7 +40,8 @@ class MapCameraControls extends StatelessWidget {
         color: colors.surface.withValues(alpha: .86),
         borderRadius: BorderRadius.circular(AppParams.radius12.r),
       ),
-      child: Column(
+      child: Flex(
+        direction: horizontal ? Axis.horizontal : Axis.vertical,
         mainAxisSize: MainAxisSize.min,
         children: [
           button(MapCameraCommand.zoomIn, Icons.add_rounded, strings.mapZoomIn),

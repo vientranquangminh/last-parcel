@@ -35,6 +35,7 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
   Map<int, int> _records = {};
   TrialRun? _run;
   bool _loadError = false;
+  bool _planningMap = false;
 
   @override
   void initState() {
@@ -146,7 +147,10 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
 
   void _open(DeliveryTrial? level) {
     _ticker.stop();
-    setState(() => _run = level == null ? null : TrialRun(level));
+    setState(() {
+      _run = level == null ? null : TrialRun(level);
+      _planningMap = false;
+    });
   }
 
   void _exit() => context.go(AppRoutePath.delivery);
@@ -314,6 +318,7 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
         children: [
           TrialMap(
             run: run,
+            planning: _planningMap,
             onSelect: (parcel) => setState(() => run.choose(parcel)),
           ),
           if (gate != null)
@@ -409,6 +414,27 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
                 fontWeight: FontWeight.w800,
               ),
             ),
+            const SizedBox(width: 8),
+            Tooltip(
+              message: _planningMap
+                  ? strings.trialClosePlan
+                  : strings.trialOpenPlan,
+              child: OutlinedButton.icon(
+                key: const ValueKey('trial-map-mode'),
+                onPressed: () => setState(() => _planningMap = !_planningMap),
+                icon: Icon(
+                  _planningMap ? Icons.view_in_ar_rounded : Icons.map_outlined,
+                  size: 16,
+                ),
+                label: Text(_planningMap ? '3D' : '2D'),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: _light,
+                  side: const BorderSide(color: Color(0xff638078)),
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  minimumSize: const Size(50, 34),
+                ),
+              ),
+            ),
             if (run.started && !run.finished)
               IconButton(
                 tooltip: run.paused ? strings.trialResume : strings.trialPause,
@@ -457,6 +483,23 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
     final level = run.level;
     final cargo = run.cargo;
     final result = run.finished;
+    final pending = level.parcels.where(
+      (parcel) => run.arrivalOf(parcel) == null,
+    );
+    final delivered =
+        level.parcels.where((parcel) => run.arrivalOf(parcel) != null).toList()
+          ..sort(
+            (a, b) => run.arrivalOf(b)!.time.compareTo(run.arrivalOf(a)!.time),
+          );
+    Widget row(TrialParcel parcel) => _ParcelRow(
+      parcel: parcel,
+      badge: String.fromCharCode(65 + level.parcels.indexOf(parcel)),
+      status: _parcelStatus(context, run, parcel),
+      outcome: run.arrivalOf(parcel)?.outcomeFor(parcel),
+      selected: cargo.contains(parcel),
+      canSelect: run.canChoose(parcel),
+      onSelect: () => setState(() => run.choose(parcel)),
+    );
     final hasNext = run.stars > 0 && level.number < DeliveryTrial.levels.length;
     return DecoratedBox(
       decoration: BoxDecoration(
@@ -510,15 +553,20 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
                     ),
                     const SizedBox(height: 4),
                   ],
-                  for (final (index, parcel) in level.parcels.indexed)
-                    _ParcelRow(
-                      parcel: parcel,
-                      badge: String.fromCharCode(65 + index),
-                      status: _parcelStatus(context, run, parcel),
-                      selected: cargo.contains(parcel),
-                      canSelect: run.canChoose(parcel),
-                      onSelect: () => setState(() => run.choose(parcel)),
+                  if (pending.isNotEmpty) ...[
+                    _OrderSection(
+                      title: result
+                          ? strings.trialUndelivered
+                          : strings.trialPending,
                     ),
+                    for (final parcel in pending) row(parcel),
+                  ],
+                  if (delivered.isNotEmpty) ...[
+                    _OrderSection(
+                      title: strings.trialDeliveredGroup(delivered.length),
+                    ),
+                    for (final parcel in delivered) row(parcel),
+                  ],
                 ],
               ),
             ),
@@ -674,11 +722,33 @@ class _RoutePrompt extends StatelessWidget {
   }
 }
 
+class _OrderSection extends StatelessWidget {
+  const _OrderSection({required this.title});
+  final String title;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsetsDirectional.fromSTEB(2, 6, 2, 4),
+    child: Semantics(
+      header: true,
+      child: Text(
+        title,
+        style: const TextStyle(
+          fontSize: 13,
+          color: Color(0xff365b55),
+          fontWeight: FontWeight.w900,
+        ),
+      ),
+    ),
+  );
+}
+
 class _ParcelRow extends StatelessWidget {
   const _ParcelRow({
     required this.parcel,
     required this.badge,
     required this.status,
+    required this.outcome,
     required this.selected,
     required this.canSelect,
     required this.onSelect,
@@ -687,81 +757,118 @@ class _ParcelRow extends StatelessWidget {
   final TrialParcel parcel;
   final String badge;
   final String status;
+  final TrialOutcome? outcome;
   final bool selected;
   final bool canSelect;
   final VoidCallback onSelect;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: 4),
-    child: Material(
-      color: selected ? const Color(0xffffdea0) : const Color(0xfff7e8c7),
-      borderRadius: BorderRadius.circular(9),
-      child: Semantics(
-        selected: selected,
-        button: canSelect,
-        child: InkWell(
-          key: ValueKey('trial-parcel-${parcel.id}'),
-          borderRadius: BorderRadius.circular(9),
-          onTap: canSelect ? onSelect : null,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 36),
-              child: Row(
-                children: [
-                  CircleAvatar(
-                    radius: 12,
-                    backgroundColor: selected
-                        ? const Color(0xffeab058)
-                        : const Color(0xffe0cfa8),
-                    child: Text(
-                      badge,
-                      style: const TextStyle(
-                        color: _DeliveryTrialsPageState._ink,
-                        fontWeight: FontWeight.w900,
-                        fontSize: 12,
+  Widget build(BuildContext context) {
+    final (
+      Color? outcomeSurface,
+      IconData? outcomeIcon,
+      Color outcomeColor,
+    ) = switch (outcome) {
+      TrialOutcome.early => (
+        const Color(0xffd7eedb),
+        Icons.thumb_up_rounded,
+        const Color(0xff227353),
+      ),
+      TrialOutcome.onTime => (
+        const Color(0xffd7eedb),
+        Icons.check_circle_rounded,
+        const Color(0xff227353),
+      ),
+      TrialOutcome.late => (
+        const Color(0xffffdfc7),
+        Icons.schedule_rounded,
+        const Color(0xffa74225),
+      ),
+      TrialOutcome.damaged => (
+        const Color(0xfff6d4ca),
+        Icons.warning_amber_rounded,
+        const Color(0xffa74225),
+      ),
+      null => (null, null, _DeliveryTrialsPageState._ink),
+    };
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 4),
+      child: Material(
+        color:
+            outcomeSurface ??
+            (selected ? const Color(0xffffdea0) : const Color(0xfff7e8c7)),
+        borderRadius: BorderRadius.circular(9),
+        child: Semantics(
+          selected: selected,
+          button: canSelect,
+          child: InkWell(
+            key: ValueKey('trial-parcel-${parcel.id}'),
+            borderRadius: BorderRadius.circular(9),
+            onTap: canSelect ? onSelect : null,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 36),
+                child: Row(
+                  children: [
+                    CircleAvatar(
+                      radius: 12,
+                      backgroundColor: selected
+                          ? const Color(0xffeab058)
+                          : const Color(0xffe0cfa8),
+                      child: outcomeIcon == null
+                          ? Text(
+                              badge,
+                              style: const TextStyle(
+                                color: _DeliveryTrialsPageState._ink,
+                                fontWeight: FontWeight.w900,
+                                fontSize: 12,
+                              ),
+                            )
+                          : Icon(outcomeIcon, size: 15, color: outcomeColor),
+                    ),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Text(
+                            trialPlaceName(context, parcel.place),
+                            style: const TextStyle(
+                              color: _DeliveryTrialsPageState._ink,
+                              fontWeight: FontWeight.w900,
+                              fontSize: 14,
+                            ),
+                          ),
+                          Text(
+                            status,
+                            style: TextStyle(
+                              color: outcomeColor,
+                              fontWeight: outcome == null
+                                  ? FontWeight.w500
+                                  : FontWeight.w800,
+                              fontSize: 12,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                  ),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Text(
-                          trialPlaceName(context, parcel.place),
-                          style: const TextStyle(
-                            color: _DeliveryTrialsPageState._ink,
-                            fontWeight: FontWeight.w900,
-                            fontSize: 12,
-                          ),
-                        ),
-                        Text(
-                          status,
-                          style: const TextStyle(
-                            color: _DeliveryTrialsPageState._ink,
-                            fontSize: 11,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  if (selected)
-                    const Icon(
-                      Icons.inventory_2_rounded,
-                      size: 16,
-                      color: _DeliveryTrialsPageState._ink,
-                    ),
-                ],
+                    if (selected && outcome == null)
+                      const Icon(
+                        Icons.inventory_2_rounded,
+                        size: 16,
+                        color: _DeliveryTrialsPageState._ink,
+                      ),
+                  ],
+                ),
               ),
             ),
           ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 class _StarRow extends StatelessWidget {

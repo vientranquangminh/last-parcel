@@ -25,7 +25,11 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('trial-level-4')));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('trial-parcel-florist')));
+    await tester.tap(find.byKey(const ValueKey('trial-map-mode')));
+    await tester.pumpAndSettle();
+    expect(find.text('Paved road'), findsOneWidget);
+    expect(find.text('Rough road'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('trial-pin-florist')));
     await tester.pump();
     await tester.tap(find.byKey(const ValueKey('trial-dispatch')));
     await tester.pump();
@@ -76,6 +80,16 @@ void main() {
       await tester.pump(const Duration(seconds: 7));
       await tester.pumpAndSettle();
       expect(find.text('Level cleared'), findsOneWidget);
+      expect(find.text('Delivered · 1'), findsOneWidget);
+      expect(find.text('To deliver'), findsNothing);
+      final delivered = find.byKey(const ValueKey('trial-parcel-bakery'));
+      expect(
+        find.descendant(
+          of: delivered,
+          matching: find.byIcon(Icons.thumb_up_rounded),
+        ),
+        findsOneWidget,
+      );
       final prefs = await SharedPreferences.getInstance();
       expect(prefs.getInt('trial_stars_1'), 3);
       await tester.tap(find.byKey(const ValueKey('trial-next')));

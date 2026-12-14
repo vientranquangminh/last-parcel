@@ -5,7 +5,7 @@ Snapshot of where the project stands, for the next agent. The live tracker is
 pull requests before you start. Architecture and file locations are in [CONTEXT.md](CONTEXT.md); conventions are in
 [CLAUDE.md](../CLAUDE.md).
 
-Last updated 2026-12-14 for the Delivery Trials difficulty and map playtest.
+Last updated 2026-12-14 for the Delivery Trials navigation and feedback playtest.
 
 ## Owner's working rules
 
@@ -43,8 +43,8 @@ Last updated 2026-12-14 for the Delivery Trials difficulty and map playtest.
 | Check | Last result |
 | --- | --- |
 | `flutter analyze` | No issues for Delivery Trials |
-| `flutter test` | 112 passed, including a gold route for every level, the two timed fork choices and named map taps |
-| Godot `campaign_map_test.gd`, `delivery_test.gd` | 0 failures. The campaign checks cover the trial projection and route preview. |
+| `flutter test` | 113 passed, including the 2D legend, completed orders, authored building positions and arrival outcomes |
+| Godot `campaign_map_test.gd`, `delivery_test.gd` | 0 failures, including building signs, one-shot reactions and timed gate animation |
 | Economy and rush simulators | Both pass for the staging 9 follow-up |
 | Firestore rules emulator | 32 of 32 passed. Rules deployed by workflow run 49259078180 |
 | Latest staging build | See the current verified Firebase install link in [issue #22](https://github.com/vientranquangminh/last-parcel/issues/22). [Build 10](https://appdistribution.firebase.google.com/testerapps/1:257870871135:android:5ae5165fa4910d3d0079ea/releases/7pvj7ikfrf8k8) at `f4099dc` is the pre-Trials baseline. |
@@ -125,12 +125,16 @@ real-time dispatch with several maps).
   reload. The drawbridge still has a two-star route if the near order is served first.
 - Trial streets remain orthogonal with a lower 3D camera, deeper terrain shading and visible rough-road detail. Parcel
   letters and short destination names remain on the map after delivery. The map layout is tested at 740 × 350.
+- The 2D planning view shows road conditions and uses the same building positions as 3D. Buildings have their own
+  signs, larger device-scaled text and a walkway to the courier stop. The order panel groups pending and delivered
+  parcels. Early, on-time, late and damaged deliveries use separate feedback. Rough streets shake the van, and a timed
+  closure animates the road gate.
 
 ## Open work, roughly in priority order
 
-1. **Android playtest of Delivery Trials.** Staging 12 feedback was slow driving, unclear locations, an easy rough-road
-   checkbox and a flat-looking landscape camera. Play levels 4 and 6 in the follow-up and check whether the route
-   trade-off is understandable and worth retrying. Verify the location signs, travel pace and depth on a physical phone.
+1. **Android playtest of Delivery Trials.** Staging 13 feedback identified an unanchored factory sign, small map text
+   and weak delivery and road feedback. In the next build, open the 2D plan in level 4, verify the factory sign and
+   completed cards, and try normal and fragile cargo on the rough street. Watch the gate animate in level 3.
 2. **Progression after the Trials playtest.** Consider a visible earnable tool such as a helper for routine deliveries
    once the star chase works. The prototype's progression is the next level and improved local stars.
 3. Rush follow-ups include a guided first shift, campaign coin rewards and cloud backup of scores.

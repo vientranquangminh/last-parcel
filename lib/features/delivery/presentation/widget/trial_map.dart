@@ -21,19 +21,30 @@ String trialPlaceName(BuildContext context, TrialPlace place) {
 }
 
 class TrialMap extends StatelessWidget {
-  const TrialMap({super.key, required this.run, required this.onSelect});
+  const TrialMap({
+    super.key,
+    required this.run,
+    required this.onSelect,
+    this.planning = false,
+  });
 
   final TrialRun run;
   final ValueChanged<TrialParcel> onSelect;
+  final bool planning;
 
   @override
   Widget build(BuildContext context) {
-    final fallback = _FlatTrialMap(run: run, onSelect: onSelect);
+    final fallback = _FlatTrialMap(
+      run: run,
+      onSelect: onSelect,
+      showLegend: planning,
+    );
     return GodotCityView(
       scene: GodotCityView.supported ? _scene(context) : '',
       fallback: fallback,
       progress: run.active == null ? null : run.edgeProgress,
       canRotate: false,
+      preferFlat: planning,
       onSelect: (id) {
         for (final parcel in run.level.parcels) {
           if (parcel.id == id) onSelect(parcel);
@@ -54,11 +65,15 @@ class TrialMap extends StatelessWidget {
     Map<String, Object> segment(RoadEdge edge) => {
       'from': edge.from,
       'to': edge.to,
+      'rough': edge.isRough,
       'start': 0,
       'end': 1,
     };
     return jsonEncode({
       'trial': true,
+      'trialRun': identityHashCode(run),
+      'roughEvent': run.roughEvent,
+      'roughDamage': run.roughDamage,
       'district': level.islands.length - 1,
       'depot': trialDepot,
       'depotLabel': strings.deliveryDepot,
@@ -70,6 +85,10 @@ class TrialMap extends StatelessWidget {
             'district': level.districtOf(node.id),
             if (parcels[node.id] case final parcel?) ...{
               'name': trialPlaceName(context, parcel.place),
+              'site': [
+                level.buildings[parcel.place]!.x,
+                level.buildings[parcel.place]!.y,
+              ],
               'landmark': switch (parcel.place) {
                 TrialPlace.florist => 'florist',
                 TrialPlace.pier => 'pier',
@@ -106,6 +125,7 @@ class TrialMap extends StatelessWidget {
                 : edge.isRough
                 ? strings.roughRoad
                 : '',
+            'gate': gate?.matches(edge) == true,
             'closed': gate?.matches(edge) == true && gate!.blocks(run.now),
             'surface': edge.isRough ? 'rough' : '',
           },
@@ -121,6 +141,8 @@ class TrialMap extends StatelessWidget {
             'late': run.now > parcel.deadline || run.isDamaged(parcel),
             'done': run.arrivalOf(parcel) != null,
             'onTime': run.arrivalOf(parcel)?.onTime(parcel) == true,
+            if (run.arrivalOf(parcel) case final arrival?)
+              'outcome': arrival.outcomeFor(parcel).name,
             'enabled': run.canChoose(parcel),
           },
       ],
@@ -139,25 +161,36 @@ class TrialMap extends StatelessWidget {
 }
 
 class _FlatTrialMap extends StatelessWidget {
-  const _FlatTrialMap({required this.run, required this.onSelect});
+  const _FlatTrialMap({
+    required this.run,
+    required this.onSelect,
+    required this.showLegend,
+  });
 
   final TrialRun run;
   final ValueChanged<TrialParcel> onSelect;
+  final bool showLegend;
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
       final viewport = constraints.biggest;
       final scale = math.min(
-        (viewport.width - 12) / 30,
-        (viewport.height - 12) / 22,
+        (viewport.width - 24) / 31,
+        (viewport.height - (showLegend ? 40 : 12)) / 22,
       );
-      final center = viewport.center(Offset.zero);
+      final center = viewport.center(Offset(0, showLegend ? -9 : 0));
       Offset project(TrialPoint point) =>
           center + Offset(point.x * scale, point.y * scale);
-      Widget label(String node, String name, Color color, VoidCallback? onTap) {
-        const width = 100.0;
-        final point = project(run.level.points[node]!);
+      Widget label(
+        String node,
+        TrialPoint place,
+        String name,
+        Color color,
+        VoidCallback? onTap,
+      ) {
+        const width = 122.0;
+        final point = project(place);
         final left = (point.dx - width / 2).clamp(
           2.0,
           math.max(2.0, viewport.width - width - 2),
@@ -186,7 +219,7 @@ class _FlatTrialMap extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
                       fontWeight: FontWeight.w900,
-                      fontSize: 11,
+                      fontSize: 13,
                       color: Color(0xff213e41),
                     ),
                   ),
@@ -203,6 +236,7 @@ class _FlatTrialMap extends StatelessWidget {
           CustomPaint(painter: _TrialPainter(run, project, scale)),
           label(
             trialDepot,
+            run.level.points[trialDepot]!,
             context.localization.deliveryDepot,
             const Color(0xffc8eee4),
             null,
@@ -210,6 +244,7 @@ class _FlatTrialMap extends StatelessWidget {
           for (final (index, parcel) in run.level.parcels.indexed)
             label(
               parcel.id,
+              run.level.buildings[parcel.place]!,
               '${String.fromCharCode(65 + index)} · ${trialPlaceName(context, parcel.place)}',
               run.arrivalOf(parcel) != null
                   ? const Color(0xffd0dfce)
@@ -217,6 +252,38 @@ class _FlatTrialMap extends StatelessWidget {
                   ? const Color(0xfff4bc61)
                   : const Color(0xfffff5db),
               run.canChoose(parcel) ? () => onSelect(parcel) : null,
+            ),
+          for (final parcel in run.level.parcels)
+            if (run.arrivalOf(parcel) case final arrival?)
+              _TrialPulse(
+                key: ValueKey((run, parcel.id)),
+                point: project(run.level.buildings[parcel.place]!),
+                outcome: arrival.outcomeFor(parcel),
+              ),
+          if (run.roughEvent > 0 && run.roughDamage)
+            _TrialPulse(
+              key: ValueKey((run, run.roughEvent)),
+              point: project(run.level.points[run.node]!),
+              outcome: TrialOutcome.damaged,
+            ),
+          if (run.level.gate case final gate?)
+            _FlatGate(
+              point: Offset.lerp(
+                project(run.level.points[gate.from]!),
+                project(run.level.points[gate.to]!),
+                .5,
+              )!,
+              horizontalRoad:
+                  run.level.points[gate.from]!.y ==
+                  run.level.points[gate.to]!.y,
+              closed: gate.blocks(run.now),
+            ),
+          if (showLegend && run.fork == null)
+            PositionedDirectional(
+              bottom: 6,
+              start: 8,
+              end: 8,
+              child: _TrialLegend(run: run),
             ),
         ],
       );
@@ -272,6 +339,24 @@ class _TrialPainter extends CustomPainter {
           );
       }
     }
+    for (final parcel in run.level.parcels) {
+      final building = project(run.level.buildings[parcel.place]!);
+      final curb = project(run.level.points[parcel.id]!);
+      final footprint = Rect.fromCenter(
+        center: building,
+        width: scale * 2.3,
+        height: scale * 1.7,
+      );
+      canvas
+        ..drawLine(
+          curb,
+          building,
+          paint
+            ..color = const Color(0xfff2e8c4)
+            ..strokeWidth = scale * .5,
+        )
+        ..drawRect(footprint, paint..color = const Color(0xffffd198));
+    }
     final streets = run.level.graph.edges.where(
       (edge) => edge.from.compareTo(edge.to) < 0,
     );
@@ -287,7 +372,6 @@ class _TrialPainter extends CustomPainter {
       );
     }
     final gate = run.level.gate;
-    RoadEdge? blocked;
     for (final edge in streets) {
       final closed = gate?.matches(edge) == true && gate!.blocks(run.now);
       canvas.drawLine(
@@ -300,20 +384,6 @@ class _TrialPainter extends CustomPainter {
               ? const Color(0xff875f49)
               : const Color(0xff436175)
           ..strokeWidth = scale * 1.28,
-      );
-      if (closed) blocked = edge;
-    }
-    if (blocked != null) {
-      final from = point(blocked.from);
-      final to = point(blocked.to);
-      final middle = (from + to) / 2;
-      final barrier = from.dx == to.dx ? Offset(scale, 0) : Offset(0, scale);
-      canvas.drawLine(
-        middle - barrier,
-        middle + barrier,
-        paint
-          ..color = const Color(0xffff7654)
-          ..strokeWidth = scale * .48,
       );
     }
     void trace(List<RoadEdge> path, Color color, double shift) {
@@ -360,10 +430,13 @@ class _TrialPainter extends CustomPainter {
             project(run.level.points[edge.to]!),
             run.edgeProgress,
           )!;
+    final shake = edge?.isRough == true
+        ? math.sin(run.edgeProgress * 24 * math.pi) * scale * .16
+        : 0.0;
     canvas.drawRRect(
       RRect.fromRectAndRadius(
         Rect.fromCenter(
-          center: cursor,
+          center: cursor + Offset(shake, -shake.abs()),
           width: scale * 1.15,
           height: scale * .75,
         ),
@@ -375,4 +448,163 @@ class _TrialPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_TrialPainter oldDelegate) => true;
+}
+
+class _FlatGate extends StatelessWidget {
+  const _FlatGate({
+    required this.point,
+    required this.horizontalRoad,
+    required this.closed,
+  });
+
+  final Offset point;
+  final bool horizontalRoad;
+  final bool closed;
+
+  @override
+  Widget build(BuildContext context) => Positioned(
+    left: point.dx - 16,
+    top: point.dy - 16,
+    width: 32,
+    height: 32,
+    child: IgnorePointer(
+      child: Center(
+        child: AnimatedRotation(
+          turns: horizontalRoad == closed ? .25 : 0,
+          duration: const Duration(milliseconds: 420),
+          curve: Curves.easeOutBack,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 340),
+            width: 26,
+            height: 6,
+            decoration: BoxDecoration(
+              color: closed ? const Color(0xffcd5037) : const Color(0xff63bb98),
+              border: Border.all(color: Colors.white, width: 1.5),
+              borderRadius: BorderRadius.circular(3),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+class _TrialLegend extends StatelessWidget {
+  const _TrialLegend({required this.run});
+
+  final TrialRun run;
+
+  @override
+  Widget build(BuildContext context) {
+    final strings = context.localization;
+    return IgnorePointer(
+      child: Align(
+        alignment: Alignment.bottomCenter,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: const Color(0xff24444a),
+            borderRadius: BorderRadius.circular(9),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+            child: Wrap(
+              spacing: 12,
+              runSpacing: 2,
+              alignment: WrapAlignment.center,
+              children: [
+                _LegendItem(
+                  color: const Color(0xffa3b7c5),
+                  label: strings.trialPaved,
+                ),
+                if (run.level.graph.edges.any((edge) => edge.isRough))
+                  _LegendItem(
+                    color: const Color(0xffe6a76e),
+                    label: strings.trialRoughLeg,
+                  ),
+                if (run.level.gate case final gate?)
+                  _LegendItem(
+                    color: gate.blocks(run.now)
+                        ? const Color(0xfff4907b)
+                        : const Color(0xff91dbbc),
+                    label: gate.blocks(run.now)
+                        ? strings.trialClosedLeg
+                        : run.level.gateIsBridge
+                        ? strings.trialBridge
+                        : strings.roadwork,
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _LegendItem extends StatelessWidget {
+  const _LegendItem({required this.color, required this.label});
+  final Color color;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Icon(Icons.circle, size: 9, color: color),
+      const SizedBox(width: 4),
+      Text(
+        label,
+        style: const TextStyle(
+          color: Colors.white,
+          fontSize: 12,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+    ],
+  );
+}
+
+class _TrialPulse extends StatelessWidget {
+  const _TrialPulse({super.key, required this.point, required this.outcome});
+
+  final Offset point;
+  final TrialOutcome outcome;
+
+  @override
+  Widget build(BuildContext context) {
+    final bad = outcome == TrialOutcome.late || outcome == TrialOutcome.damaged;
+    final icon = switch (outcome) {
+      TrialOutcome.early => Icons.thumb_up_rounded,
+      TrialOutcome.onTime => Icons.check_circle_outline_rounded,
+      TrialOutcome.late => Icons.sentiment_very_dissatisfied_rounded,
+      TrialOutcome.damaged => Icons.warning_amber_rounded,
+    };
+    return Positioned(
+      top: math.max(42, point.dy - 30),
+      left: point.dx - 15,
+      child: IgnorePointer(
+        child: TweenAnimationBuilder<double>(
+          tween: Tween(begin: 0, end: 1),
+          duration: const Duration(milliseconds: 1550),
+          builder: (context, progress, child) => Opacity(
+            opacity: ((1 - progress) * 3.5).clamp(0, 1),
+            child: Transform.translate(
+              offset: Offset(0, -14 * progress),
+              child: Transform.scale(
+                scale: (.65 + progress * 2.8).clamp(.65, 1),
+                child: child,
+              ),
+            ),
+          ),
+          child: CircleAvatar(
+            radius: 16,
+            backgroundColor: bad
+                ? const Color(0xfff2a18d)
+                : const Color(0xff98ddba),
+            child: Icon(icon, color: const Color(0xff24444a), size: 22),
+          ),
+        ),
+      ),
+    );
+  }
 }

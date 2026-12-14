@@ -69,6 +69,30 @@ func rough_street(parent: Node3D, a: Vector3, b: Vector3) -> void:
 			Vector3(0.23, 0.05, 0.31), Color("#684832"))
 
 
+func trial_walkway(parent: Node3D, curb: Vector3, building: Vector3) -> void:
+	var span := Vector3(building.x - curb.x, 0, building.z - curb.z)
+	var center := (curb + building) * 0.5
+	center.y = 0.035
+	var walk := box(parent, center, Vector3(0.57, 0.09, maxf(0.2, span.length() - 0.7)), CURB)
+	walk.rotation.y = atan2(span.x, span.z)
+
+
+func trial_gate(parent: Node3D, a: Vector3, b: Vector3) -> Node3D:
+	var anchor := Node3D.new()
+	parent.add_child(anchor)
+	anchor.position = (a + b) * 0.5
+	anchor.rotation.y = atan2(b.x - a.x, b.z - a.z)
+	box(anchor, Vector3(-0.70, 0.24, 0), Vector3(0.23, 0.57, 0.24), INK)
+	box(anchor, Vector3(-0.70, 0.57, 0), Vector3(0.25, 0.15, 0.25), GOLD)
+	var arm := Node3D.new()
+	anchor.add_child(arm)
+	arm.position = Vector3(-0.70, 0.43, 0)
+	for stripe in 7:
+		box(arm, Vector3((stripe + 0.5) * 0.20, 0, 0),
+			Vector3(0.20, 0.14, 0.16), CREAM if stripe % 2 == 0 else Color("#ce553f"))
+	return arm
+
+
 func junction(parent: Node3D, point: Vector3) -> void:
 	box(parent, point + Vector3(0, -0.17, 0), Vector3(1.6, 0.12, 1.6), CURB)
 	box(parent, point + Vector3(0, -0.12, 0), Vector3(1.38, 0.12, 1.38), ASPHALT)

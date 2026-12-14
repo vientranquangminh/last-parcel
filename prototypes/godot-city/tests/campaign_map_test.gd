@@ -225,6 +225,9 @@ func _run() -> void:
 
 	preview.size = Vector2i(620, 320)
 	snapshot.trial = true
+	snapshot.trialRun = 12
+	snapshot.nodes.center.site = [5, 4]
+	snapshot.roads[0].gate = true
 	snapshot.minutes = 1.0
 	snapshot.parked = "depot"
 	snapshot.segments = []
@@ -243,6 +246,10 @@ func _run() -> void:
 	map_view.camera_command("right")
 	_expect(is_zero_approx(map_view.view_yaw), "Turning cannot skew the trial map.")
 	_expect(map_view.markers[1].control.text == "A · Bakery", "Trial markers show the parcel letter and destination name.")
+	_expect(is_equal_approx(map_view.markers[1].at.x, 5.0) and not is_equal_approx(map_view._point("center").x, 5.0),
+		"The sign sits above the building while the courier still uses the curb.")
+	_expect(map_view.markers[1].control.get_theme_font_size("font_size") >= 15,
+		"Named signs use a readable baseline size.")
 	_expect(map_view.route.get_child_count() > 0, "The selected trial route appears before departure.")
 	_expect(map_view.vehicle.position.is_equal_approx(map_view._point("depot")),
 		"Previewing a trial route does not move the van.")
@@ -253,7 +260,22 @@ func _run() -> void:
 	_expect(map_view.vehicle.position.is_equal_approx(map_view._point("depot").lerp(map_view._point("center"), 0.5)),
 		"The live van position follows the active street, independently of the route preview.")
 
+	snapshot.orders[0].outcome = "early"
+	snapshot.orders[0].done = true
+	snapshot.roads[0].closed = true
+	map_view.set_scene(snapshot)
+	map_view.set_scene(snapshot)
+	_expect(map_view.reactions.size() == 1 and map_view.reactions[0].control.mood == "thumb",
+		"An early delivery displays a single thumbs-up animation across repeated snapshots.")
+	_expect(is_instance_valid(map_view.gate_motion) and map_view.gate_closed,
+		"Closing the marked trial road animates its existing gate.")
+	snapshot.roughEvent = 1
+	snapshot.roughDamage = true
+	map_view.set_scene(snapshot)
+	_expect(map_view.reactions.size() == 2 and map_view.reactions[1].control.mood == "damaged",
+		"A rough-road damage event plays the broken crate animation.")
 	snapshot.erase("trial")
+	snapshot.nodes.center.erase("site")
 	snapshot.erase("layout")
 	snapshot.district = 0
 	map_view.set_scene(snapshot)
