@@ -1,0 +1,165 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../../common/extensions/build_context_ext.dart';
+import '../../../../common/resources/app_theme.dart';
+import '../../../../common/widgets/app_circular_progress_indicator.dart';
+import '../../../../common/widgets/app_platform_app_bar.dart';
+import '../../../../common/widgets/app_platform_elevated_button.dart';
+import '../../../../common/widgets/app_platform_icon_button.dart';
+import '../../../../common/widgets/app_scaffold.dart';
+import '../../data/model/daily_offers.dart';
+import '../../data/notifier/daily_challenge_notifier.dart';
+import '../widget/campaign_map.dart';
+import '../widget/delivery_map.dart';
+import '../widget/delivery_order_list.dart';
+import '../widget/shift_result.dart';
+
+/// The daily challenge: one shared puzzle per day with a best score and streak.
+class DailyChallengePage extends ConsumerWidget {
+  const DailyChallengePage({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final strings = context.localization;
+    final challenge = ref.watch(dailyChallengeProvider);
+    return Theme(
+      data: AppTheme.deliveryTheme(Theme.of(context)),
+      child: Builder(
+        builder: (context) {
+          final colors = Theme.of(context).colorScheme;
+          return AppPlatformScaffold(
+            constrainBody: true,
+            backgroundColor: colors.surfaceContainerHigh,
+            appBar: AppPlatformAppBar(
+              title: Text(
+                challenge.value == null
+                    ? strings.dailyTitle
+                    : '${strings.dailyTitle} · ${challenge.value!.challenge.key}',
+              ),
+              leading: AppPlatformIconButton(
+                icon: Icons.arrow_back,
+                tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+                onPressed: () => context.pop(),
+              ),
+            ),
+            body: SafeArea(
+              child: challenge.when(
+                data: (day) => _buildChallenge(context, ref, day),
+                error: (error, _) => Center(child: Text(strings.saveLoadError)),
+                loading: () => Center(
+                  child: AppCircularProgressIndicator(color: colors.primary),
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _buildChallenge(
+    BuildContext context,
+    WidgetRef ref,
+    DailyChallengeState day,
+  ) {
+    final strings = context.localization;
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final notifier = ref.read(dailyChallengeProvider.notifier);
+    final plan = day.result ?? day.preview;
+    final offers = day.challenge.offers;
+    final best = day.benchmark?.mostProfit.profit;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 4.h),
+          child: Text(
+            [
+              strings.dailyIntro,
+              if (day.best != null) strings.dailyBest(day.best!),
+              if (day.streak > 0) strings.dailyStreak(day.streak),
+            ].join(' · '),
+            style: theme.textTheme.labelMedium?.copyWith(
+              color: colors.onSurface,
+            ),
+          ),
+        ),
+        Expanded(
+          child: CampaignMap(
+            district: District.industrial,
+            map: DeliveryMap(
+              vehicle: DailyChallengeState.vehicle,
+              available: offers.orders,
+              graph: day.graph,
+              event: offers.event,
+              orders: day.selected,
+              plan: plan,
+              onToggle: day.result == null ? notifier.toggle : null,
+            ),
+          ),
+        ),
+        Padding(
+          padding: EdgeInsets.all(10.r),
+          child: day.result == null
+              ? Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    DeliveryOrderList(
+                      capacity: DailyChallengeState.vehicle.spec.capacity,
+                      available: offers.orders,
+                      selected: day.selected,
+                      plan: plan,
+                      pair: offers.pair,
+                      onToggle: notifier.toggle,
+                      onMoveEarlier: notifier.moveEarlier,
+                    ),
+                    SizedBox(height: 6.h),
+                    AppPlatformElevatedButton(
+                      text: strings.deliveryDispatch,
+                      onPressed: plan.canDispatch ? notifier.dispatch : null,
+                    ),
+                  ],
+                )
+              : Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    CoinCountUp(
+                      coins: plan.profit,
+                      style: theme.textTheme.headlineSmall?.copyWith(
+                        color: colors.primary,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    if (best != null && best > 0)
+                      Text(
+                        strings.dailyScore(
+                          plan.profit,
+                          (plan.profit * 100 / best).round().clamp(0, 100),
+                        ),
+                        textAlign: TextAlign.center,
+                        style: theme.textTheme.titleSmall,
+                      ),
+                    if (day.benchmark case final benchmark?)
+                      RouteCoachCard(
+                        plan: plan,
+                        benchmark: benchmark,
+                        challenge: null,
+                        stamps: const {},
+                      ),
+                    AppPlatformElevatedButton(
+                      text: strings.dailyRetry,
+                      onPressed: notifier.retry,
+                    ),
+                  ],
+                ),
+        ),
+      ],
+    );
+  }
+}

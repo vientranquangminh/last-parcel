@@ -228,5 +228,12 @@
     "achievementsTitle": "Thành tích",
     "achievementsCount": "Đã mở {count}/{total}",
     "achievementUnlocked": "{name} · +{coins} xu",
-    "achievementReward": "+{coins} xu"
+    "achievementReward": "+{coins} xu",
+    "dailyTitle": "Thử thách hằng ngày",
+    "dailyIntro": "Hôm nay mọi người cùng chơi một thành phố. Hãy lên tuyến xe máy lời nhất.",
+    "dailyScore": "Điểm {coins} xu · đạt {percent}% tuyến tốt nhất",
+    "dailyBest": "Kỷ lục hôm nay · {coins} xu",
+    "dailyStreak": "Chuỗi · {days} ngày",
+    "dailyRetry": "Thử lại",
+    "dailyPlay": "Chơi thử thách hôm nay"
 }

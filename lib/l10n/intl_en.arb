@@ -751,5 +751,36 @@
                 "type": "int"
             }
         }
+    },
+    "dailyTitle": "Daily challenge",
+    "dailyIntro": "Same city for everyone today. Plan the most profitable scooter route.",
+    "dailyScore": "Score {coins} coins · {percent}% of the best",
+    "dailyBest": "Today's best · {coins} coins",
+    "dailyStreak": "Streak · {days} days",
+    "dailyRetry": "Try again",
+    "dailyPlay": "Play today's challenge",
+    "@dailyScore": {
+        "placeholders": {
+            "coins": {
+                "type": "int"
+            },
+            "percent": {
+                "type": "int"
+            }
+        }
+    },
+    "@dailyBest": {
+        "placeholders": {
+            "coins": {
+                "type": "int"
+            }
+        }
+    },
+    "@dailyStreak": {
+        "placeholders": {
+            "days": {
+                "type": "int"
+            }
+        }
     }
 }

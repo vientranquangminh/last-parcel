@@ -228,5 +228,12 @@
     "achievementsTitle": "الإنجازات",
     "achievementsCount": "{count}/{total} مفتوحة",
     "achievementUnlocked": "{name} · +{coins} عملة",
-    "achievementReward": "+{coins} عملة"
+    "achievementReward": "+{coins} عملة",
+    "dailyTitle": "تحدي اليوم",
+    "dailyIntro": "المدينة نفسها للجميع اليوم. خطط لأربح مسار بالسكوتر.",
+    "dailyScore": "النتيجة {coins} عملة · {percent}% من الأفضل",
+    "dailyBest": "أفضل نتيجة اليوم · {coins} عملة",
+    "dailyStreak": "السلسلة · {days} أيام",
+    "dailyRetry": "حاول مجددًا",
+    "dailyPlay": "العب تحدي اليوم"
 }
