@@ -10,15 +10,20 @@ config/features=PackedStringArray("4.5", "GL Compatibility")
 
 window/size/viewport_width=1120
 window/size/viewport_height=780
+window/size/viewport_width.android=400
+window/size/viewport_height.android=720
 window/size/window_width_override=1120
 window/size/window_height_override=780
 window/stretch/mode="disabled"
-window/handheld/orientation=6
+window/stretch/mode.android="canvas_items"
+window/stretch/aspect.android="expand"
+window/handheld/orientation=1
 
 [rendering]
 
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
 textures/default_filters/use_nearest_mipmap_filter=false
+textures/vram_compression/import_etc2_astc=true
 anti_aliasing/quality/msaa_3d=2
 environment/defaults/default_clear_color=Color(0.69, 0.86, 0.81, 1)
