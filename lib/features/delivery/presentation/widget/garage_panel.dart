@@ -12,6 +12,7 @@ import '../../data/model/road_graph.dart';
 import '../../data/notifier/delivery_day_notifier.dart';
 import '../../data/state/delivery_day_state.dart';
 import 'delivery_map.dart';
+import 'dispatch_rule_panel.dart';
 
 String vehicleName(BuildContext context, FleetVehicle vehicle) {
   final strings = context.localization;
@@ -123,6 +124,7 @@ class GaragePanel extends ConsumerWidget {
           for (final project in CityProject.values)
             _ProjectRow(project: project, roads: day.roadsFor(base)),
         ],
+        const DispatchRulePanel(),
       ],
     );
   }

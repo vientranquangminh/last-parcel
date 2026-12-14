@@ -2,6 +2,7 @@ import 'package:equatable/equatable.dart';
 
 import '../model/city_project.dart';
 import '../model/daily_offers.dart';
+import '../model/dispatch_rule.dart';
 import '../model/garage.dart';
 import '../model/delivery_plan.dart';
 import '../model/prototype_day.dart';
@@ -28,6 +29,8 @@ class DeliveryDayState extends Equatable {
     this.rankedShift = true,
     Map<int, Set<ShiftStamp>> stamps = const {},
     Set<CityProject> projects = const {},
+    this.rule,
+    this.helperPlan,
   }) : selected = List.unmodifiable(selected),
        projects = Set.unmodifiable(projects),
        stamps = Map.unmodifiable({
@@ -52,6 +55,28 @@ class DeliveryDayState extends Equatable {
   final bool rankedShift;
   final Map<int, Set<ShiftStamp>> stamps;
   final Set<CityProject> projects;
+  final DispatchRule? rule;
+  final DeliveryPlan? helperPlan;
+
+  /// Returns the profit of the dispatched route and the auto-dispatched one.
+  int get shiftProfit =>
+      (dispatchedPlan?.profit ?? 0) + (helperPlan?.profit ?? 0);
+
+  /// Returns the on-time stops of both routes.
+  int get shiftOnTime =>
+      (dispatchedPlan?.onTimeCount ?? 0) + (helperPlan?.onTimeCount ?? 0);
+
+  /// Returns the rule when it can launch a vehicle other than the active one.
+  DispatchRule? get activeRule {
+    final current = rule;
+    if (current == null ||
+        current.paused ||
+        current.vehicle == garage.active ||
+        !garage.owned.contains(current.vehicle)) {
+      return null;
+    }
+    return current;
+  }
 
   /// Returns today's roads with every built city project.
   RoadGraph roadsFor(RoadGraph base) =>
@@ -82,8 +107,13 @@ class DeliveryDayState extends Equatable {
     bool? tutorialSkipped,
     Map<int, Set<ShiftStamp>>? stamps,
     Set<CityProject>? projects,
+    DispatchRule? rule,
+    bool clearRule = false,
+    DeliveryPlan? helperPlan,
   }) => DeliveryDayState(
     projects: projects ?? this.projects,
+    rule: clearRule ? null : rule ?? this.rule,
+    helperPlan: helperPlan ?? this.helperPlan,
     day: day,
     rankedShift: rankedShift,
     stamps: stamps ?? this.stamps,
@@ -119,5 +149,7 @@ class DeliveryDayState extends Equatable {
     rankedShift,
     stamps,
     projects,
+    rule,
+    helperPlan,
   ];
 }

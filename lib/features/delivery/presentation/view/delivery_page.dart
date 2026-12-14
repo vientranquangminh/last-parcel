@@ -291,6 +291,12 @@ class _DeliveryPageState extends ConsumerState<DeliveryPage>
         ? cosmeticCatalog?.owned ?? const <Cosmetic>{}
         : const <Cosmetic>{};
     final plan = day.dispatchedPlan ?? notifier.preview(graph);
+    final helper = day.dispatchedPlan != null
+        ? day.helperPlan
+        : notifier.helperPreview(graph);
+    final helperVehicle = day.dispatchedPlan != null
+        ? (day.helperPlan == null ? null : day.rule?.vehicle)
+        : day.activeRule?.vehicle;
     final challenge = notifier.challenge;
     final districtName = switch (day.district) {
       District.residential => strings.deliveryDistrict,
@@ -310,6 +316,8 @@ class _DeliveryPageState extends ConsumerState<DeliveryPage>
       animation: _journey,
       builder: (context, child) => CampaignMap(
         district: day.district,
+        helper: helper,
+        helperVehicle: helperVehicle,
         map: DeliveryMap(
           vehicle: day.garage.active,
           cosmetics: cosmetics,
@@ -357,6 +365,7 @@ class _DeliveryPageState extends ConsumerState<DeliveryPage>
                 context,
                 graph,
                 plan,
+                _autoRouteText(context, day, helper),
                 day.todayStamps.contains(ShiftStamp.cleared) ||
                         challenge?.canClear != true
                     ? 0
@@ -370,6 +379,7 @@ class _DeliveryPageState extends ConsumerState<DeliveryPage>
                 plan,
                 notifier,
                 challenge,
+                helper,
               ),
             },
           ),
@@ -621,6 +631,7 @@ class _DeliveryPageState extends ConsumerState<DeliveryPage>
     BuildContext context,
     RoadGraph graph,
     DeliveryPlan plan,
+    String? autoRoute,
     int clearanceShortfall,
   ) {
     final theme = Theme.of(context);
@@ -647,6 +658,13 @@ class _DeliveryPageState extends ConsumerState<DeliveryPage>
               color: clearanceShortfall > 0
                   ? colors.errorContainer
                   : colors.onPrimary,
+            ),
+          ),
+        if (autoRoute != null)
+          Text(
+            autoRoute,
+            style: theme.textTheme.labelSmall?.copyWith(
+              color: colors.onPrimary,
             ),
           ),
         SizedBox(height: 5.h),
@@ -739,6 +757,7 @@ class _DeliveryPageState extends ConsumerState<DeliveryPage>
     DeliveryPlan plan,
     DeliveryDayNotifier notifier,
     ShiftChallenge? challenge,
+    DeliveryPlan? helper,
   ) {
     final strings = context.localization;
     final theme = Theme.of(context);
@@ -790,6 +809,17 @@ class _DeliveryPageState extends ConsumerState<DeliveryPage>
                   plan.profit,
                 ),
               ),
+              if (helper != null && day.rule != null)
+                Text(
+                  strings.autoRouteResult(
+                    vehicleName(context, day.rule!.vehicle),
+                    helper.onTimeCount,
+                    helper.profit,
+                  ),
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    color: colors.primary,
+                  ),
+                ),
               if (plan.pairReward > 0)
                 Text(
                   strings.deliveryPairEarned(plan.pairReward),
@@ -891,6 +921,20 @@ class _DeliveryPageState extends ConsumerState<DeliveryPage>
         );
       },
     );
+  }
+
+  String? _autoRouteText(
+    BuildContext context,
+    DeliveryDayState day,
+    DeliveryPlan? helper,
+  ) {
+    final strings = context.localization;
+    final rule = day.rule;
+    if (rule == null || rule.vehicle == day.garage.active) return null;
+    if (rule.paused) return strings.autoRoutePaused;
+    final name = vehicleName(context, rule.vehicle);
+    if (helper == null) return strings.autoRouteNone(name);
+    return strings.autoRoutePlan(name, helper.stops.length, helper.profit);
   }
 
   String _planStatus(BuildContext context, DeliveryPlan plan) {

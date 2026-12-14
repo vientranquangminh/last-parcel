@@ -13,6 +13,7 @@ import '../../../../common/utils/game_diagnostics.dart';
 import '../model/city_project.dart';
 import '../model/daily_offers.dart';
 import '../model/delivery_plan.dart';
+import '../model/dispatch_rule.dart';
 import '../model/delivery_reward.dart';
 import '../model/garage.dart';
 import '../model/prototype_day.dart';
@@ -148,18 +149,51 @@ class DeliveryDayNotifier extends Notifier<DeliveryDayState> {
     pair: state.daily?.pair,
   );
 
+  /// Plans the route the dispatch rule would launch beside the current plan.
+  DeliveryPlan? helperPreview(RoadGraph graph) {
+    final rule = state.activeRule;
+    if (rule == null) return null;
+    return planAutoDispatch(
+      graph: graph,
+      vehicle: state.garage.select(rule.vehicle).vehicle,
+      rule: rule,
+      offers: state.offers,
+      reserved: state.selected,
+      shiftMinutes: prototypeShiftMinutes,
+    );
+  }
+
+  /// Saves [rule], or clears it when null, while the shift is being planned.
+  void setRule(DispatchRule? rule) {
+    if (state.phase != DeliveryPhase.planning ||
+        (rule != null &&
+            (!rule.isValid || !state.garage.owned.contains(rule.vehicle)))) {
+      return;
+    }
+    _commit(state.update(rule: rule, clearRule: rule == null));
+  }
+
   bool dispatch(RoadGraph graph) {
     if (state.phase != DeliveryPhase.planning) return false;
     final plan = preview(graph);
     if (!plan.canDispatch) return false;
+    final helper = helperPreview(graph);
     _commit(
       state.update(
         selected: state.selected,
         phase: DeliveryPhase.delivering,
         dispatchedPlan: plan,
+        helperPlan: helper,
         coins: state.coins,
       ),
     );
+    if (helper != null) {
+      GameDiagnostics.event('auto_dispatched', {
+        'day': state.day,
+        'vehicle': state.rule!.vehicle.name,
+        'stops': helper.stops.length,
+      });
+    }
     GameDiagnostics.event('route_confirmed', {
       'day': state.day,
       'stops': plan.stops.length,
@@ -192,7 +226,7 @@ class DeliveryDayNotifier extends Notifier<DeliveryDayState> {
         selected: state.selected,
         phase: DeliveryPhase.summary,
         dispatchedPlan: plan,
-        coins: math.max(0, state.coins + plan.profit),
+        coins: math.max(0, state.coins + state.shiftProfit),
       ),
     );
     GameDiagnostics.event('day_completed', {
@@ -253,7 +287,7 @@ class DeliveryDayNotifier extends Notifier<DeliveryDayState> {
       DeliveryReward.doubleProfit =>
         state.phase == DeliveryPhase.summary &&
             !state.doubledProfit &&
-            (state.dispatchedPlan?.profit ?? 0) > 0,
+            state.shiftProfit > 0,
       DeliveryReward.vipContract =>
         state.phase == DeliveryPhase.planning &&
             !state.vipClaimed &&
@@ -269,7 +303,7 @@ class DeliveryDayNotifier extends Notifier<DeliveryDayState> {
     if (!identical(state, checkpoint) || !canEarn(reward, graph)) return false;
     switch (reward) {
       case DeliveryReward.doubleProfit:
-        final profit = state.dispatchedPlan!.profit;
+        final profit = state.shiftProfit;
         _commit(
           state.update(
             doubledProfit: true,
@@ -314,6 +348,7 @@ class DeliveryDayNotifier extends Notifier<DeliveryDayState> {
         rankedShift: state.rankedShift,
         stamps: state.stamps,
         projects: state.projects,
+        rule: state.rule,
         onTime: state.onTime,
         garage: state.garage,
         daily: state.daily,
@@ -333,7 +368,7 @@ class DeliveryDayNotifier extends Notifier<DeliveryDayState> {
     if (day == 4 && !state.tutorialSkipped) {
       GameDiagnostics.event('tutorial_completed', {'day': state.day});
     }
-    final onTime = state.onTime + state.dispatchedPlan!.onTimeCount;
+    final onTime = state.onTime + state.shiftOnTime;
     _commit(
       DeliveryDayState(
         day: day,
@@ -342,6 +377,7 @@ class DeliveryDayNotifier extends Notifier<DeliveryDayState> {
             if (entry.key <= 30) entry.key: entry.value,
         },
         projects: state.projects,
+        rule: state.rule,
         onTime: onTime,
         garage: state.garage,
         tutorialSkipped: state.tutorialSkipped,
