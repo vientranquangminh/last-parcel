@@ -63,17 +63,18 @@ jobs:
 
       - name: Sign in to Google Cloud
         if: steps.check.outputs.configured == 'true'
-        id: auth
         uses: google-github-actions/auth@v2
         with:
           credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
-          token_format: access_token
+
+      - uses: google-github-actions/setup-gcloud@v2
+        if: steps.check.outputs.configured == 'true'
 
       - name: Release the rules
         if: steps.check.outputs.configured == 'true'
-        env:
-          TOKEN: ${{ steps.auth.outputs.access_token }}
         run: |
+          TOKEN=$(gcloud auth print-access-token)
+          echo "::add-mask::$TOKEN"
           api="https://firebaserules.googleapis.com/v1/projects/$FIREBASE_PROJECT"
           release="projects/$FIREBASE_PROJECT/releases/cloud.firestore"
           call() {
