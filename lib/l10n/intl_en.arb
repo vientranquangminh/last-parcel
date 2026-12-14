@@ -882,5 +882,9 @@
                 "type": "int"
             }
         }
-    }
+    },
+    "mapZoomIn": "Zoom in",
+    "mapZoomOut": "Zoom out",
+    "mapRotate": "Turn the map",
+    "mapReset": "Show the whole map"
 }

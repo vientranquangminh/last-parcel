@@ -2,9 +2,10 @@
 
 const android = window.LastParcelAndroid;
 window.lastParcel = {
-  attach(scene, progress) {
+  attach(scene, progress, camera) {
     this.setScene = scene;
     this.setProgress = progress;
+    this.setCamera = camera;
     android?.ready();
   },
   toggle(id) {
