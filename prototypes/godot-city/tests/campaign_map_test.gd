@@ -274,6 +274,13 @@ func _run() -> void:
 	map_view.set_scene(snapshot)
 	_expect(map_view.reactions.size() == 2 and map_view.reactions[1].control.mood == "damaged",
 		"A rough-road damage event plays the broken crate animation.")
+	_expect(map_view.reactions[1].follow_vehicle, "The damaged crate feedback follows the courier.")
+	var edge_reaction: Control = map_view.react("thumb", 0, Vector3(100, 100, 0))
+	await process_frame
+	await process_frame
+	var card := Rect2(edge_reaction.position, edge_reaction.size * edge_reaction.scale)
+	_expect(Rect2(Vector2.ZERO, Vector2(preview.size)).encloses(card),
+		"Trial reactions stay inside the map even when an address is at the edge.")
 	snapshot.erase("trial")
 	snapshot.nodes.center.erase("site")
 	snapshot.erase("layout")
