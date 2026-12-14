@@ -1,5 +1,8 @@
 {
     "@@locale": "ar",
+    "deliveryMap3d": "خريطة التوصيل ثلاثية الأبعاد",
+    "deliveryMapLoading": "جارٍ تحميل الخريطة ثلاثية الأبعاد…",
+    "deliveryMapUnavailable": "الخريطة ثلاثية الأبعاد غير متاحة على هذا الجهاز.",
     "language": "اللغة",
     "login": "تسجيل الدخول",
     "showPassword": "إظهار كلمة المرور",

@@ -40,3 +40,17 @@ godot --headless --path . --export-debug "Android Preview" /tmp/last-parcel-3d.a
 ```
 
 On an ARM64 phone the APK installs as **Last Parcel 3D** (`com.lastparcel.godotpreview`) alongside the Flutter staging app. Play sessions and the language preference are stored separately.
+
+## Map bundled with Last Parcel on Android
+
+The Flutter Android app loads the Campaign Map scene from the APK using the Godot 4.5.1 single-threaded web runtime. Flutter sends the day, roads, route, vehicle, owned cosmetics, and delivery offers to the scene. The scene sends order taps back to the Flutter planner.
+
+After editing the campaign scene or its shared art and fonts, regenerate the map pack from this directory.
+
+```sh
+godot --headless --path . --editor --import
+godot --headless --path . --script res://tests/campaign_map_test.gd
+godot --headless --path . --export-pack "Campaign Map" ../../android/app/src/main/assets/godot-map/map.pck
+```
+
+The Android build unpacks the matching prebuilt Godot runtime from `android/app/godot-runtime/godot-4.5.1-web.zip`. No separate Godot installation is required to play on Android.

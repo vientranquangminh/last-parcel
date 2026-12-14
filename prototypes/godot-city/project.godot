@@ -4,6 +4,7 @@ config_version=5
 
 config/name="Last Parcel"
 run/main_scene="res://city.tscn"
+run/main_scene.campaign_map="res://campaign_map.tscn"
 config/features=PackedStringArray("4.5", "GL Compatibility")
 
 [display]

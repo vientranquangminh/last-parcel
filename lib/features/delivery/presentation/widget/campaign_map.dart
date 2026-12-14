@@ -1,0 +1,238 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../../common/extensions/build_context_ext.dart';
+import '../../data/model/daily_offers.dart';
+import '../../data/model/road_graph.dart';
+import '../../data/repository/cosmetic_store.dart';
+import 'delivery_map.dart';
+
+class CampaignMap extends StatefulWidget {
+  const CampaignMap({super.key, required this.map, required this.district});
+
+  final DeliveryMap map;
+  final District district;
+
+  @override
+  State<CampaignMap> createState() => _CampaignMapState();
+}
+
+class _CampaignMapState extends State<CampaignMap> {
+  static const _channelName = 'last_parcel/godot_map';
+  static bool get _canEmbed => !kIsWeb && Platform.isAndroid;
+
+  MethodChannel? _channel;
+  Timer? _startup;
+  bool _ready = false;
+  bool _failed = false;
+  String _scene = '';
+  final _frameClock = Stopwatch()..start();
+  int _lastFrame = -100;
+  double? _lastProgress;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_canEmbed) _updateScene();
+  }
+
+  @override
+  void didUpdateWidget(CampaignMap oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!_canEmbed || _failed) return;
+    final before = oldWidget.map;
+    final map = widget.map;
+    if (oldWidget.district != widget.district ||
+        before.graph != map.graph ||
+        before.plan != map.plan ||
+        before.vehicle != map.vehicle ||
+        !listEquals(before.orders, map.orders) ||
+        !listEquals(before.available, map.available) ||
+        !setEquals(before.cosmetics, map.cosmetics) ||
+        (before.onToggle == null) != (map.onToggle == null)) {
+      _updateScene();
+    }
+    if (before.journeyProgress != map.journeyProgress) {
+      _sendProgress(force: map.journeyProgress == null);
+    }
+  }
+
+  void _updateScene() {
+    final map = widget.map;
+    final graph = map.graph;
+    final streets = <(String, String), List<RoadEdge>>{};
+    for (final edge in graph.edges) {
+      final pair = edge.from.compareTo(edge.to) < 0
+          ? (edge.from, edge.to)
+          : (edge.to, edge.from);
+      streets.putIfAbsent(pair, () => []).add(edge);
+    }
+    final strings = context.localization;
+    final scene = jsonEncode({
+      'district': widget.district.index,
+      'depot': graph.depot.id,
+      'depotLabel': strings.deliveryDepot,
+      'nodes': {
+        for (final node in graph.nodes.values)
+          node.id: {
+            'x': node.x,
+            'y': node.y,
+            'district': District.values.byName(node.districtId).index,
+          },
+      },
+      'roads': [
+        for (final MapEntry(key: (from, to), value: roads) in streets.entries)
+          {
+            'from': from,
+            'to': to,
+            'label': roads.every((edge) => edge.isClosed)
+                ? strings.roadwork
+                : roads.any((edge) => edge.isRough)
+                ? strings.roughRoad
+                : roads.any((edge) => edge.trafficMultiplier > 1)
+                ? strings.congestion
+                : '',
+            'closed': roads.every((edge) => edge.isClosed),
+          },
+      ],
+      'orders': [
+        for (final order in map.available)
+          {
+            'id': order.id,
+            'at': order.destinationNodeId,
+            'label': deliveryDestination(context, order),
+            'number': map.orders.indexOf(order) + 1,
+            'late': map.plan.stops.any(
+              (stop) => stop.order == order && !stop.isOnTime,
+            ),
+          },
+      ],
+      'interactive': map.onToggle != null,
+      'van': map.vehicle.name,
+      'scooterSkin': map.cosmetics.contains(Cosmetic.scooter),
+      'depotSkin': map.cosmetics.contains(Cosmetic.depot),
+      'minutes': map.plan.returnMinutes,
+      'segments': [
+        for (final segment in map.plan.segments)
+          {
+            'from': segment.edge.from,
+            'to': segment.edge.to,
+            'start': segment.start,
+            'end': segment.end,
+          },
+      ],
+    });
+    if (_scene == scene) return;
+    _scene = scene;
+    if (_ready) unawaited(_send('scene', _scene));
+  }
+
+  Future<void> _send(String method, Object? value) async {
+    try {
+      await _channel?.invokeMethod<void>(method, value);
+    } on PlatformException {
+      _fallback();
+    } on MissingPluginException {
+      _fallback();
+    }
+  }
+
+  void _sendProgress({bool force = false}) {
+    final value = widget.map.journeyProgress;
+    if (!_ready || _failed) return;
+    final elapsed = _frameClock.elapsedMilliseconds;
+    if (!force && (value == _lastProgress || elapsed - _lastFrame < 30)) return;
+    _lastFrame = elapsed;
+    _lastProgress = value;
+    unawaited(_send('progress', value));
+  }
+
+  void _viewCreated(int id) {
+    if (!mounted) return;
+    _channel = MethodChannel('$_channelName/$id');
+    _channel!.setMethodCallHandler((call) async {
+      if (!mounted || _failed) return;
+      switch (call.method) {
+        case 'ready':
+          _showScene();
+        case 'failed':
+          _fallback();
+        case 'toggle':
+          final map = widget.map;
+          for (final order in map.available) {
+            if (order.id == call.arguments) {
+              map.onToggle?.call(order);
+              break;
+            }
+          }
+      }
+    });
+    _startup = Timer(const Duration(seconds: 18), _fallback);
+    unawaited(_send('attach', null));
+  }
+
+  void _showScene() {
+    if (_ready) return;
+    _startup?.cancel();
+    setState(() => _ready = true);
+    unawaited(_send('scene', _scene));
+    _sendProgress(force: true);
+  }
+
+  void _fallback() {
+    if (!mounted || _failed) return;
+    _startup?.cancel();
+    setState(() => _failed = true);
+  }
+
+  @override
+  void dispose() {
+    _startup?.cancel();
+    _channel?.setMethodCallHandler(null);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!_canEmbed) return widget.map;
+    final strings = context.localization;
+    if (_failed) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [widget.map, Text(strings.deliveryMapUnavailable)],
+      );
+    }
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(24.r),
+      child: AspectRatio(
+        aspectRatio: 1,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            Semantics(
+              label: strings.deliveryMap3d,
+              child: AndroidView(
+                viewType: _channelName,
+                layoutDirection: Directionality.of(context),
+                creationParams: _scene,
+                creationParamsCodec: const StandardMessageCodec(),
+                onPlatformViewCreated: _viewCreated,
+              ),
+            ),
+            if (!_ready)
+              ColoredBox(
+                color: Theme.of(context).colorScheme.surfaceContainer,
+                child: Center(child: Text(strings.deliveryMapLoading)),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
