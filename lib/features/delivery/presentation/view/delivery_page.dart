@@ -12,6 +12,7 @@ import '../../../../common/resources/app_theme.dart';
 import '../../../../common/widgets/app_circular_progress_indicator.dart';
 import '../../../../common/widgets/app_platform_elevated_button.dart';
 import '../../../../common/widgets/app_platform_icon_button.dart';
+import '../../../../common/widgets/app_platform_list_tile.dart';
 import '../../../../common/widgets/app_platform_outlined_button.dart';
 import '../../../../common/widgets/app_platform_text_button.dart';
 import '../../../../common/widgets/app_scaffold.dart';
@@ -449,10 +450,9 @@ class _DeliveryPageState extends ConsumerState<DeliveryPage>
               ),
               if (!isDelivering)
                 AppPlatformIconButton(
-                  onPressed: () =>
-                      context.pushNamed<void>(AppRouteName.dailyChallenge),
-                  icon: Icons.today_rounded,
-                  tooltip: strings.dailyPlay,
+                  onPressed: () => _openModes(context),
+                  icon: Icons.sports_esports_rounded,
+                  tooltip: strings.playModes,
                   color: colors.inverseSurface,
                 ),
               if (!isDelivering)
@@ -577,6 +577,46 @@ class _DeliveryPageState extends ConsumerState<DeliveryPage>
           ),
         ),
       ],
+    );
+  }
+
+  /// Shows the other ways to play: the daily challenge and rush shifts.
+  void _openModes(BuildContext context) {
+    showAppModalSheet<void>(
+      context,
+      builder: (sheetContext) {
+        final strings = sheetContext.localization;
+        void open(String route) {
+          Navigator.of(sheetContext).pop();
+          context.pushNamed<void>(route);
+        }
+
+        return SingleChildScrollView(
+          padding: EdgeInsets.all(16.r),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                strings.playModes,
+                style: Theme.of(sheetContext).textTheme.titleLarge,
+              ),
+              AppPlatformListTile(
+                leading: const Icon(Icons.today_rounded),
+                title: Text(strings.dailyPlay),
+                subtitle: Text(strings.dailyIntro),
+                onTap: () => open(AppRouteName.dailyChallenge),
+              ),
+              AppPlatformListTile(
+                leading: const Icon(Icons.bolt_rounded),
+                title: Text(strings.rushTitle),
+                subtitle: Text(strings.rushIntro),
+                onTap: () => open(AppRouteName.rush),
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 

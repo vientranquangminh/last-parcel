@@ -74,6 +74,8 @@ Pushes to `staging` build the signed `staging` APK (`com.lastparcel.app.staging`
 
 Run `fvm dart run tool/simulate_economy.dart 1000` after dependency setup. Each strategy plays 1,000 seeded 30-day campaigns, buying vehicles as soon as affordable, skipping optional upgrades and dropping any order that would lower the day's profit. A bicycle is available as a fallback. The report includes median daily profit, on-time percentage, failed days and median purchase days among buyers.
 
+Run `fvm dart run tool/simulate_rush.dart` to check the rush shifts. Three bots play each level: one that never accepts, one that accepts everything, and one that keeps three parcels at most and delivers the nearest first. The tool exits with an error when the careful bot falls outside the level's one-to-three-star range or the idle bot earns a star.
+
 At 250 coins for the scooter and 1,200 for the van, the simulated median purchases were day 4 and days 12–13. The previous 700-coin van was affordable around days 9–10. These figures are playtest targets.
 
 ## Account backup

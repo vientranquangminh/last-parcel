@@ -180,6 +180,19 @@ func _run() -> void:
 	_expect(map_view.reacted.is_empty(), "A new journey can show the reactions again.")
 	var angry: Control = map_view.react("angry", -6, spot)
 	_expect(angry.coins == -6 and angry.mood == "angry", "A late parcel shows an angry customer and the refund.")
+	snapshot.parked = "west"
+	snapshot.segments = []
+	snapshot.orders = [{"id": "done-1", "at": "center", "label": "", "number": 0, "late": false,
+		"done": true, "arrive": 3.0, "mood": "satisfied", "earned": 20}]
+	map_view.progress = 0.3
+	map_view.set_scene(snapshot)
+	await process_frame
+	await process_frame
+	_expect(map_view.vehicle.position.is_equal_approx(map_view._point("west")),
+		"A courier between trips waits where it stopped.")
+	_expect(map_view.markers.size() == 1, "A delivered order has no marker.")
+	_expect(map_view.reactions.any(func(reaction): return reaction.control.mood == "satisfied"),
+		"A delivered order still shows its customer's reaction.")
 	print("Campaign map checks finished with %d failures." % failures)
 	quit(1 if failures else 0)
 

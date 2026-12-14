@@ -70,6 +70,8 @@ class _CampaignMapState extends State<CampaignMap> {
         before.vehicle != map.vehicle ||
         !listEquals(before.orders, map.orders) ||
         !listEquals(before.available, map.available) ||
+        !listEquals(before.reactions, map.reactions) ||
+        before.parkedNodeId != map.parkedNodeId ||
         !setEquals(before.cosmetics, map.cosmetics) ||
         (before.onToggle == null) != (map.onToggle == null)) {
       _updateScene();
@@ -130,7 +132,22 @@ class _CampaignMapState extends State<CampaignMap> {
             ),
           },
       ],
+      'parked': map.parkedNodeId ?? graph.depot.id,
       'orders': [
+        if (map.reactions case final reactions?)
+          for (final reaction in reactions)
+            if (!map.available.any((order) => order.id == reaction.id))
+              {
+                'id': reaction.id,
+                'at': reaction.nodeId,
+                'label': '',
+                'number': 0,
+                'late': false,
+                'done': true,
+                'arrive': reaction.at,
+                'mood': reaction.mood.name,
+                'earned': reaction.earned,
+              },
         for (final order in map.available)
           {
             if (_stopOf(order) case (final stop, final auto)) ...{

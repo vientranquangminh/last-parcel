@@ -24,9 +24,27 @@ class DeliveryMap extends StatelessWidget {
     this.journeyProgress,
     this.cosmetics = const {},
     this.event,
+    this.reactions,
+    this.parkedNodeId,
   });
 
   final DayEvent? event;
+  final List<MapReaction>? reactions;
+  final String? parkedNodeId;
+
+  /// Returns the customer reactions to show, timed in plan minutes.
+  List<MapReaction> get shownReactions =>
+      reactions ??
+      [
+        for (final stop in plan.stops)
+          (
+            id: stop.order.id,
+            nodeId: stop.order.destinationNodeId,
+            at: stop.completionMinutes,
+            mood: stop.mood,
+            earned: stop.earned,
+          ),
+      ];
 
   final Set<Cosmetic> cosmetics;
   final RoadGraph graph;
@@ -119,12 +137,15 @@ class DeliveryMap extends StatelessWidget {
                 _orderMarker(context, order),
               ),
             if (journeyProgress case final progress?)
-              for (final stop in plan.stops)
-                if (progress * plan.returnMinutes >= stop.completionMinutes)
+              for (final reaction in shownReactions)
+                if (progress * plan.returnMinutes >= reaction.at)
                   _at(
-                    _point(graph.nodes[stop.order.destinationNodeId]!, size) -
+                    _point(graph.nodes[reaction.nodeId]!, size) -
                         Offset(0, 36.r),
-                    CustomerReaction(mood: stop.mood),
+                    CustomerReaction(
+                      key: ValueKey('reaction-${reaction.id}'),
+                      mood: reaction.mood,
+                    ),
                   ),
             if (courier != null)
               _at(
@@ -186,7 +207,10 @@ class DeliveryMap extends StatelessWidget {
 
   Offset _courierPosition(Size size) {
     final minutes = journeyProgress! * plan.returnMinutes;
-    var position = _point(graph.depot, size);
+    var position = _point(
+      graph.nodes[parkedNodeId ?? graph.depot.id] ?? graph.depot,
+      size,
+    );
     for (final segment in plan.segments) {
       if (minutes < segment.start) break;
       final from = _point(graph.nodes[segment.edge.from]!, size);
@@ -206,6 +230,15 @@ class DeliveryMap extends StatelessWidget {
 
 String deliveryDestination(BuildContext context, DeliveryOrder order) =>
     deliveryStopName(context, order.destinationNodeId);
+
+/// A customer's reaction at [nodeId], shown from minute [at] of the journey.
+typedef MapReaction = ({
+  String id,
+  String nodeId,
+  double at,
+  CustomerMood mood,
+  int earned,
+});
 
 /// A customer's face that pops up when their parcel arrives.
 class CustomerReaction extends StatelessWidget {
