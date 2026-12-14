@@ -28,7 +28,7 @@ void main() {
       'bakery',
       'market',
     ]);
-    expect(benchmark.mostProfit.profit, 85);
+    expect(benchmark.mostProfit.profit, 91);
 
     var bestStamps = 0;
     var bestProfit = 0;

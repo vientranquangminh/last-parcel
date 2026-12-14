@@ -2,6 +2,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../common/extensions/build_context_ext.dart';
+import '../../../../common/resources/app_params.dart';
 import '../../../../common/widgets/app_tap_target.dart';
 import '../../../../gen/assets.gen.dart';
 import '../../data/model/daily_offers.dart';
@@ -117,6 +118,14 @@ class DeliveryMap extends StatelessWidget {
                 _point(graph.nodes[order.destinationNodeId]!, size),
                 _orderMarker(context, order),
               ),
+            if (journeyProgress case final progress?)
+              for (final stop in plan.stops)
+                if (progress * plan.returnMinutes >= stop.completionMinutes)
+                  _at(
+                    _point(graph.nodes[stop.order.destinationNodeId]!, size) -
+                        Offset(0, 36.r),
+                    CustomerReaction(mood: stop.mood),
+                  ),
             if (courier != null)
               _at(
                 courier,
@@ -197,6 +206,81 @@ class DeliveryMap extends StatelessWidget {
 
 String deliveryDestination(BuildContext context, DeliveryOrder order) =>
     deliveryStopName(context, order.destinationNodeId);
+
+/// A customer's face that pops up when their parcel arrives.
+class CustomerReaction extends StatelessWidget {
+  const CustomerReaction({super.key, required this.mood});
+
+  final CustomerMood mood;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final strings = context.localization;
+    final (icon, color, label) = switch (mood) {
+      CustomerMood.happy => (
+        Icons.sentiment_very_satisfied,
+        colors.tertiary,
+        strings.customerHappy,
+      ),
+      CustomerMood.satisfied => (
+        Icons.sentiment_satisfied,
+        colors.primary,
+        strings.customerSatisfied,
+      ),
+      CustomerMood.angry => (
+        Icons.sentiment_very_dissatisfied,
+        colors.error,
+        strings.customerAngry,
+      ),
+    };
+    return IgnorePointer(
+      child: TweenAnimationBuilder<double>(
+        tween: Tween(begin: 0, end: 1),
+        duration: AppParams.reactionPop,
+        curve: Curves.elasticOut,
+        builder: (context, scale, child) =>
+            Transform.scale(scale: scale, child: child),
+        child: Center(
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: colors.surface,
+            ),
+            child: Icon(icon, color: color, size: 28.r, semanticLabel: label),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The kind of building that marks a delivery address on the map.
+enum DeliveryLandmark {
+  cafe,
+  plaza,
+  park,
+  bakery,
+  warehouse,
+  mansion,
+  factory,
+  market,
+  florist,
+}
+
+/// Returns the landmark drawn for the address at [nodeId], if it is one.
+DeliveryLandmark? deliveryLandmark(String nodeId) => switch (nodeId) {
+  'west' => DeliveryLandmark.cafe,
+  'square' => DeliveryLandmark.plaza,
+  'park' => DeliveryLandmark.park,
+  'bakery' => DeliveryLandmark.bakery,
+  'north' => DeliveryLandmark.warehouse,
+  'center' => DeliveryLandmark.mansion,
+  'east' => DeliveryLandmark.factory,
+  'market' => DeliveryLandmark.market,
+  'flower' => DeliveryLandmark.florist,
+  _ => null,
+};
 
 /// Returns the localized name of the address at [nodeId].
 String deliveryStopName(BuildContext context, String nodeId) {

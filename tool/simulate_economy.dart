@@ -57,8 +57,10 @@ DeliveryPlan choose(
     }
     final order = remaining.removeAt(0);
     if (load + order.size > vehicle.capacity) continue;
+    final before = selected.isEmpty ? 0 : preview().profit;
     selected.add(order);
-    if (preview().canDispatch) {
+    final after = preview();
+    if (after.canDispatch && after.profit > before) {
       load += order.size;
     } else {
       selected.removeLast();

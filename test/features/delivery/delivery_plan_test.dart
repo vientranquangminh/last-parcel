@@ -193,9 +193,22 @@ void main() {
         shiftMinutes: 180,
       );
       expect(late.lateCount, 1);
-      expect(late.revenue, 12);
+      expect(late.stops.single.mood, CustomerMood.angry);
+      expect(late.revenue, -6);
       expect(late.cost, 5);
-      expect(late.profit, 7);
+      expect(late.profit, -11);
+      expect(exact.stops.single.mood, CustomerMood.satisfied);
+      expect(exact.revenue, 25);
+
+      final early = plan(
+        RoadGraph(
+          [depot, stop],
+          [edge('depot', 'stop', 250), edge('stop', 'depot', 250)],
+        ),
+        [order],
+      );
+      expect(early.stops.single.mood, CustomerMood.happy);
+      expect(early.revenue, 30);
     },
   );
 

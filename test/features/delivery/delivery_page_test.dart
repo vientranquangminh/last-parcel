@@ -97,7 +97,7 @@ void main() {
       expect(firstBonus, greaterThan(0));
       expect(find.textContaining('First clear'), findsOneWidget);
       expect(find.textContaining('+$firstBonus coins'), findsOneWidget);
-      final total = 135 + firstBonus;
+      final total = 141 + firstBonus;
       expect(find.text('Scooter fund · $total/250 coins'), findsOneWidget);
       expect(find.text('$total coins'), findsOneWidget);
       container.read(deliveryDayProvider.notifier).settle();
@@ -139,7 +139,7 @@ void main() {
         find.text('Pair bonus earned · +${pair.reward} coins'),
         findsOneWidget,
       );
-      expect(container.read(deliveryDayProvider).coins, 135 + payout + bonus());
+      expect(container.read(deliveryDayProvider).coins, 141 + payout + bonus());
     },
   );
   final fixture = RoadGraph.fromJson(
@@ -177,7 +177,7 @@ void main() {
     await tester.pump();
     await tester.tap(find.text('Skip animation'));
     await tester.pumpAndSettle();
-    expect(find.text('+30 coins'), findsOneWidget);
+    expect(find.text('+36 coins'), findsOneWidget);
     expect(find.text('The best route earns 55 more coins.'), findsOneWidget);
     final reveal = find.text('Show best route');
     await tester.ensureVisible(reveal);
@@ -185,7 +185,7 @@ void main() {
     await tester.tap(reveal);
     await tester.pumpAndSettle();
     expect(
-      find.text('Best: Riverside Bakery → Corner Market · 85 coins'),
+      find.text('Best: Riverside Bakery → Corner Market · 91 coins'),
       findsOneWidget,
     );
   });
@@ -235,13 +235,13 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(bakery);
     await tester.pumpAndSettle();
-    expect(find.text('Auto Bicycle: 1 stop · +62 coins'), findsOneWidget);
+    expect(find.text('Auto Bicycle: 1 stop · +74 coins'), findsOneWidget);
     await tester.tap(find.text('Dispatch'));
     await tester.pumpAndSettle();
-    expect(find.text('Auto Bicycle: 1 on time · +62 coins'), findsOneWidget);
+    expect(find.text('Auto Bicycle: 1 on time · +74 coins'), findsOneWidget);
     final day = container.read(deliveryDayProvider);
     final bonus = day.achievements.fold(0, (total, a) => total + a.reward);
-    expect(day.coins, 50 + bonus + day.dispatchedPlan!.profit + 62);
+    expect(day.coins, 50 + bonus + day.dispatchedPlan!.profit + 74);
   });
   testWidgets('the garage builds the greenway and previews its saving', (
     tester,

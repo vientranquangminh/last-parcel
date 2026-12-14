@@ -78,7 +78,11 @@ void main() {
           forward.pairReward == 0 &&
           reverse.pairReward == pair.reward) {
         reverseDeadlineDays++;
-        expect(reverse.revenue, first.reward + second.reward + pair.reward);
+        expect(
+          reverse.revenue,
+          reverse.stops.fold(0, (sum, stop) => sum + stop.earned) + pair.reward,
+        );
+        expect(reverse.lateCount, 0);
       }
     }
     expect(reverseDeadlineDays, greaterThan(0));
