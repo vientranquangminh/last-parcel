@@ -468,7 +468,10 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
                 if (result)
                   _StarRow(count: run.stars)
                 else
-                  _StarRow(count: run.stars, goals: level.goals),
+                  _StarRow(
+                    count: run.stars,
+                    goals: level.number == 1 ? null : level.goals,
+                  ),
               ],
             ),
             const Divider(height: 9, color: Color(0xffdbcdae)),

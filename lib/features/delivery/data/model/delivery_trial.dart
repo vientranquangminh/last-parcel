@@ -165,7 +165,7 @@ class DeliveryTrial {
       parcels: const [
         TrialParcel(TrialPlace.bakery, 22),
         TrialParcel(TrialPlace.market, 29),
-        TrialParcel(TrialPlace.florist, 64),
+        TrialParcel(TrialPlace.florist, 69),
       ],
       goals: const [1, 2, 3],
       points: {
@@ -197,7 +197,7 @@ class DeliveryTrial {
       seconds: 72,
       parcels: const [
         TrialParcel(TrialPlace.market, 36),
-        TrialParcel(TrialPlace.bakery, 44),
+        TrialParcel(TrialPlace.bakery, 49),
         TrialParcel(TrialPlace.clinic, 62),
       ],
       goals: const [1, 2, 3],
@@ -260,7 +260,7 @@ class DeliveryTrial {
         TrialParcel(TrialPlace.pier, 25),
         TrialParcel(TrialPlace.florist, 36, fragile: true),
         TrialParcel(TrialPlace.market, 68),
-        TrialParcel(TrialPlace.clinic, 74),
+        TrialParcel(TrialPlace.clinic, 82),
       ],
       goals: const [2, 3, 4],
       points: {
