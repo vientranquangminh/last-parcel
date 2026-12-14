@@ -1,5 +1,6 @@
 {
     "@@locale": "ar",
+    "language": "اللغة",
     "login": "تسجيل الدخول",
     "showPassword": "إظهار كلمة المرور",
     "hidePassword": "إخفاء كلمة المرور",

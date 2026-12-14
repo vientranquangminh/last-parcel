@@ -1,20 +1,21 @@
 # Last Parcel · Godot city prototype
 
-Open `project.godot` in Godot 4.5.1 or run `godot --path prototypes/godot-city` from the repository root. The prototype uses the Compatibility renderer and has no add-on or asset download requirements.
+Import `project.godot` in Godot 4.5.1 and run the project. The prototype uses the Compatibility renderer. English is the default, and the EN and VI buttons switch languages and save the selection on the current device.
 
 ## Play
 
 1. Tap map markers or order cards in delivery order. Tap a selected card again to remove it. Each card shows the deadline before selection and the estimated arrival and payout after selection.
-2. Press **Xuất phát** to watch the van deliver the orders and return to the depot. **Đến kết quả** skips the animation.
-3. Spend 20 coins to open the commercial district and 50 for the industrial district. Each purchase connects a new road grid by a bridge and adds two addresses. Deliver to Tiệm Bánh before Nhà Hồng to fund the first expansion in one trip.
+2. Press **Dispatch** to watch the van deliver the orders and return to the depot. **See results** skips the animation.
+3. Spend 20 coins to open the commercial district and 50 for the industrial district. Each purchase connects a new road grid by a bridge and adds two addresses. Deliver to Bakery before Pink House to fund the first expansion in one trip.
 
 The districts unlock in two trips so the demo can be evaluated quickly. Buildings, storefronts, streets, trees and the van use original geometry generated in Godot. This prototype runs in its own session and omits the campaign, saving, ads and purchases.
 
 ## Checks and web export
 
-From this directory, run:
+From this directory, import the bundled fonts and run the checks.
 
 ```sh
+godot --headless --path . --editor --import
 godot --headless --path . --script res://tests/delivery_test.gd
 ```
 
@@ -26,3 +27,5 @@ mkdir -p /tmp/last-parcel-web
 godot --headless --path . --export-release Web /tmp/last-parcel-web/index.html
 python3 -m http.server 3000 --directory /tmp/last-parcel-web
 ```
+
+The HUD uses Nunito SemiBold and ExtraBold, static weights generated from the Nunito variable font. The SIL Open Font License is in `fonts/OFL.txt`.

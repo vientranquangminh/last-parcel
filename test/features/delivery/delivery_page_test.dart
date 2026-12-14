@@ -10,8 +10,11 @@ import 'package:flutter_template/features/delivery/data/notifier/delivery_day_no
 import 'package:flutter_template/features/delivery/data/state/delivery_day_state.dart';
 import 'package:flutter_template/my_app.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
+  setUp(() => SharedPreferences.setMockInitialValues({}));
+
   testWidgets(
     'offline entry plans, reorders, settles and replays a delivery day',
     (tester) async {
@@ -101,6 +104,44 @@ void main() {
       File('assets/delivery/residential_graph.json').readAsStringSync(),
     ),
   );
+  testWidgets('defaults to English and remembers Vietnamese across launches', (
+    tester,
+  ) async {
+    tester.platformDispatcher.localeTestValue = const Locale('vi');
+    addTearDown(tester.platformDispatcher.clearLocaleTestValue);
+
+    Future<void> launch() async {
+      final container = ProviderContainer(
+        overrides: [
+          gameSessionProvider.overrideWith(
+            (_) async => (
+              graph: fixture,
+              store: null,
+              cloud: null,
+              initial: DeliveryDayState(),
+            ),
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+      await tester.pumpWidget(
+        UncontrolledProviderScope(container: container, child: const MyApp()),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    await launch();
+    await tester.tap(find.text('Language'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Tiếng Việt'));
+    await tester.pumpAndSettle();
+    expect(find.text('Ngôn ngữ'), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await launch();
+    expect(find.text('Ngôn ngữ'), findsOneWidget);
+  });
+
   for (final size in [const Size(320, 640), const Size(412, 915)]) {
     testWidgets('tutorial help and dispatch fit at $size with enlarged text', (
       tester,
