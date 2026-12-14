@@ -1,5 +1,6 @@
 import 'package:equatable/equatable.dart';
 
+import '../model/achievement.dart';
 import '../model/city_project.dart';
 import '../model/daily_offers.dart';
 import '../model/dispatch_rule.dart';
@@ -31,7 +32,11 @@ class DeliveryDayState extends Equatable {
     Set<CityProject> projects = const {},
     this.rule,
     this.helperPlan,
+    Set<Achievement> achievements = const {},
+    List<Achievement> fresh = const [],
   }) : selected = List.unmodifiable(selected),
+       achievements = Set.unmodifiable(achievements),
+       fresh = List.unmodifiable(fresh),
        projects = Set.unmodifiable(projects),
        stamps = Map.unmodifiable({
          for (final entry in stamps.entries)
@@ -57,6 +62,8 @@ class DeliveryDayState extends Equatable {
   final Set<CityProject> projects;
   final DispatchRule? rule;
   final DeliveryPlan? helperPlan;
+  final Set<Achievement> achievements;
+  final List<Achievement> fresh;
 
   /// Returns the profit of the dispatched route and the auto-dispatched one.
   int get shiftProfit =>
@@ -110,7 +117,11 @@ class DeliveryDayState extends Equatable {
     DispatchRule? rule,
     bool clearRule = false,
     DeliveryPlan? helperPlan,
+    Set<Achievement>? achievements,
+    List<Achievement> fresh = const [],
   }) => DeliveryDayState(
+    achievements: achievements ?? this.achievements,
+    fresh: fresh,
     projects: projects ?? this.projects,
     rule: clearRule ? null : rule ?? this.rule,
     helperPlan: helperPlan ?? this.helperPlan,
@@ -151,5 +162,7 @@ class DeliveryDayState extends Equatable {
     projects,
     rule,
     helperPlan,
+    achievements,
+    fresh,
   ];
 }

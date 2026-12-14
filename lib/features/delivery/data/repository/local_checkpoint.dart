@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 
+import '../model/achievement.dart';
 import '../model/city_project.dart';
 import '../model/daily_offers.dart';
 import '../model/dispatch_rule.dart';
@@ -16,12 +17,13 @@ class UnsupportedCheckpoint implements Exception {}
 
 class LocalCheckpoint {
   LocalCheckpoint(this.directory);
-  static const latestSchema = 7;
+  static const latestSchema = 8;
   static const _pairSchema = 3;
   static const _stampSchema = 4;
   static const _projectSchema = 5;
   static const _ruleSchema = 6;
   static const _eventSchema = 7;
+  static const _achievementSchema = 8;
   static const maxOffers = 10;
   final Directory directory;
   File get _primary => File('${directory.path}/guest.json');
@@ -75,6 +77,10 @@ class LocalCheckpoint {
       'doubledProfit': state.doubledProfit,
       'vipClaimed': state.vipClaimed,
       'tutorialSkipped': state.tutorialSkipped,
+      'achievements': [
+        for (final achievement in Achievement.values)
+          if (state.achievements.contains(achievement)) achievement.name,
+      ],
       'projects': [
         for (final project in CityProject.values)
           if (state.projects.contains(project)) project.name,
@@ -247,6 +253,15 @@ class LocalCheckpoint {
       throw const FormatException('Invalid city projects.');
     }
     final roads = withCityProjects(graph, projects);
+    final achievementNames = schema >= _achievementSchema
+        ? (data['achievements'] as List).cast<String>()
+        : const <String>[];
+    final achievements = achievementNames
+        .map(Achievement.values.byName)
+        .toSet();
+    if (achievements.length != achievementNames.length) {
+      throw const FormatException('Invalid achievements.');
+    }
     DispatchRule? rule;
     if (schema >= _ruleSchema && data['rule'] != null) {
       final row = data['rule'] as List;
@@ -336,6 +351,7 @@ class LocalCheckpoint {
       projects: projects,
       rule: rule,
       helperPlan: helperPlan,
+      achievements: achievements,
       onTime: onTime,
       garage: garage,
       openingCoins: opening,

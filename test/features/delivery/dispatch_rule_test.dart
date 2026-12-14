@@ -90,11 +90,12 @@ void main() {
       ..settle()
       ..settle();
     final manual = read().dispatchedPlan!;
-    expect(read().coins, 100 + manual.profit + helper.profit);
+    final bonus = read().achievements.fold(0, (sum, a) => sum + a.reward);
+    expect(read().coins, 100 + bonus + manual.profit + helper.profit);
     expect(read().shiftOnTime, manual.onTimeCount + helper.onTimeCount);
 
     controller.replay();
-    expect(read().coins, 100);
+    expect(read().coins, 100 + bonus);
     expect(read().helperPlan, isNull);
     expect(read().rule, const DispatchRule(vehicle: FleetVehicle.bicycle));
 

@@ -3,17 +3,19 @@ import 'package:material_ui/material_ui.dart';
 
 import '../extensions/platform_ext.dart';
 
-/// Platform list row with a title, an optional subtitle and a tap action.
+/// Platform list row with a title, an optional leading widget, subtitle and tap action.
 class AppPlatformListTile extends StatelessWidget {
   const AppPlatformListTile({
     super.key,
     required this.title,
+    this.leading,
     this.subtitle,
     this.trailing,
     this.onTap,
   });
 
   final Widget title;
+  final Widget? leading;
   final Widget? subtitle;
   final Widget? trailing;
   final VoidCallback? onTap;
@@ -23,6 +25,7 @@ class AppPlatformListTile extends StatelessWidget {
   Widget build(BuildContext context) {
     if (context.isCupertino) {
       return CupertinoListTile(
+        leading: leading,
         title: title,
         subtitle: subtitle,
         trailing:
@@ -32,6 +35,7 @@ class AppPlatformListTile extends StatelessWidget {
       );
     }
     return ListTile(
+      leading: leading,
       title: title,
       subtitle: subtitle,
       trailing: trailing,

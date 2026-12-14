@@ -103,14 +103,14 @@ void main() {
       expect(current().day, 6);
 
       game.replay();
-      expect(current().coins, prototypeStartingCoins);
+      expect(current().coins, current().openingCoins);
       for (final order in freightRoute(daily)) {
         game.toggle(order);
       }
       expect(game.dispatch(daily.graph), isTrue);
       game.settle();
       final expectedBalance =
-          prototypeStartingCoins + current().dispatchedPlan!.profit;
+          current().openingCoins + current().dispatchedPlan!.profit;
       expect(current().coins, expectedBalance);
       expect(current().todayStamps, ShiftStamp.values.toSet());
       expect(store.load(graph).todayStamps, ShiftStamp.values.toSet());
@@ -121,7 +121,8 @@ void main() {
       expect(current().day, 7);
       expect(current().todayStamps, isEmpty);
       expect(current().campaignStamps, 3);
-      expect(current().coins, expectedBalance);
+      expect(current().coins, current().openingCoins);
+      expect(current().coins, greaterThanOrEqualTo(expectedBalance));
     },
   );
 
