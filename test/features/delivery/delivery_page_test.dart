@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_template/features/delivery/data/model/city_project.dart';
 import 'package:flutter_template/features/delivery/data/model/road_graph.dart';
 import 'package:flutter_template/common/widgets/app_platform_elevated_button.dart';
 import 'package:flutter_template/common/widgets/app_platform_text_button.dart';
@@ -135,6 +136,43 @@ void main() {
       File('assets/delivery/residential_graph.json').readAsStringSync(),
     ),
   );
+  testWidgets('the garage builds the greenway and previews its saving', (
+    tester,
+  ) async {
+    final container = ProviderContainer(
+      overrides: [
+        gameSessionProvider.overrideWith(
+          (ref) async => (
+            graph: fixture,
+            store: null,
+            cloud: null,
+            initial: DeliveryDayState(coins: 200, openingCoins: 200),
+          ),
+        ),
+      ],
+    );
+    addTearDown(container.dispose);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(container: container, child: const MyApp()),
+    );
+    await tester.runAsync(() => container.read(gameSessionProvider.future));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Garage'));
+    await tester.pumpAndSettle();
+    final build = find.text('Build · 180 coins');
+    await tester.ensureVisible(build);
+    await tester.pumpAndSettle();
+    expect(find.text('City works'), findsOneWidget);
+    expect(find.text('Park greenway'), findsOneWidget);
+    expect(find.text('Riverside Bakery: 35 → 30 min'), findsOneWidget);
+    await tester.tap(build);
+    await tester.pumpAndSettle();
+    expect(find.text('Built'), findsOneWidget);
+    expect(container.read(deliveryDayProvider).coins, 20);
+    expect(container.read(deliveryDayProvider).projects, {
+      CityProject.greenway,
+    });
+  });
   testWidgets('defaults to English and remembers Vietnamese across launches', (
     tester,
   ) async {

@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../common/extensions/build_context_ext.dart';
+import '../../data/model/city_project.dart';
 import '../../data/model/daily_offers.dart';
 import '../../data/model/road_graph.dart';
 import '../../data/repository/cosmetic_store.dart';
@@ -98,6 +99,9 @@ class _CampaignMapState extends State<CampaignMap> {
                 ? strings.congestion
                 : '',
             'closed': roads.every((edge) => edge.isClosed),
+            'project': roads.any(
+              (edge) => CityProject.forEdge(edge.id) != null,
+            ),
           },
       ],
       'orders': [

@@ -560,5 +560,32 @@
                 "type": "int"
             }
         }
+    },
+    "cityWorksTitle": "City works",
+    "greenwayName": "Park greenway",
+    "greenwayInfo": "A tree-lined lane from the south junction to the park. Bicycles and scooters only.",
+    "projectSaving": "{place}: {before} → {after} min",
+    "projectNoSaving": "No faster trip for this vehicle",
+    "buildProject": "Build · {cost} coins",
+    "projectBuilt": "Built",
+    "@projectSaving": {
+        "placeholders": {
+            "place": {
+                "type": "String"
+            },
+            "before": {
+                "type": "int"
+            },
+            "after": {
+                "type": "int"
+            }
+        }
+    },
+    "@buildProject": {
+        "placeholders": {
+            "cost": {
+                "type": "int"
+            }
+        }
     }
 }

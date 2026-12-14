@@ -155,7 +155,10 @@ func _build_land(roads: Array[Dictionary], transit_zones: Dictionary) -> void:
 	for road in roads:
 		var a := _point(road.from)
 		var b := _point(road.to)
-		art.street(land, a, b, state.nodes[road.from].district != state.nodes[road.to].district)
+		if road.get("project", false):
+			art.greenway(land, a, b)
+		else:
+			art.street(land, a, b, state.nodes[road.from].district != state.nodes[road.to].district)
 		if road.closed:
 			var barrier := art.box(land, (a + b) / 2.0 + Vector3.UP * 0.17,
 				Vector3(1.52, 0.35, 0.18), Color("#e3796a"))

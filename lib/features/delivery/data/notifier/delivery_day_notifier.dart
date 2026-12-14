@@ -10,6 +10,7 @@ import 'package:path_provider/path_provider.dart';
 
 import '../../../../gen/assets.gen.dart';
 import '../../../../common/utils/game_diagnostics.dart';
+import '../model/city_project.dart';
 import '../model/daily_offers.dart';
 import '../model/delivery_plan.dart';
 import '../model/delivery_reward.dart';
@@ -215,6 +216,26 @@ class DeliveryDayNotifier extends Notifier<DeliveryDayState> {
     if (price != null) _purchase(state.garage.upgrade(upgrade), price);
   }
 
+  /// Builds [project] with earned coins while the shift is being planned.
+  void buildProject(CityProject project) {
+    if (state.phase != DeliveryPhase.planning ||
+        state.projects.contains(project) ||
+        project.price > state.coins) {
+      return;
+    }
+    _commit(
+      state.update(
+        projects: {...state.projects, project},
+        coins: state.coins - project.price,
+        openingCoins: state.openingCoins - project.price,
+      ),
+    );
+    GameDiagnostics.event('city_project_built', {
+      'project': project.name,
+      'day': state.day,
+    });
+  }
+
   void _purchase(Garage garage, int cost) {
     if (state.phase != DeliveryPhase.planning || cost > state.coins) return;
     _commit(
@@ -292,6 +313,7 @@ class DeliveryDayNotifier extends Notifier<DeliveryDayState> {
         day: state.day,
         rankedShift: state.rankedShift,
         stamps: state.stamps,
+        projects: state.projects,
         onTime: state.onTime,
         garage: state.garage,
         daily: state.daily,
@@ -319,6 +341,7 @@ class DeliveryDayNotifier extends Notifier<DeliveryDayState> {
           for (final entry in state.stamps.entries)
             if (entry.key <= 30) entry.key: entry.value,
         },
+        projects: state.projects,
         onTime: onTime,
         garage: state.garage,
         tutorialSkipped: state.tutorialSkipped,

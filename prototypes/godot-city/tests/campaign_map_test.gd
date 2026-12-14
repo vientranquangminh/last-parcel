@@ -73,6 +73,11 @@ func _run() -> void:
 	_expect(rendered_roads.size() == 3, "Locked transit shows only the streets used by the route.")
 	_expect(map_view.land.get_child_count() > initial_meshes,
 		"Locked transit has an island base and connected bridge geometry.")
+	var plain := _descendants(map_view.land)
+	snapshot.roads[0].project = true
+	map_view.set_scene(snapshot)
+	_expect(_descendants(map_view.land) > plain, "A built shortcut is drawn as a tree-lined greenway.")
+	_expect(map_view.route.get_child_count() > 0, "The route stays drawn over a built shortcut.")
 	for size in [Vector2i(320, 520), Vector2i(390, 290)]:
 		preview.size = size
 		await process_frame
@@ -83,6 +88,13 @@ func _run() -> void:
 				"Route and land bounds stay inside the map after resizing.")
 	print("Campaign map checks finished with %d failures." % failures)
 	quit(1 if failures else 0)
+
+
+func _descendants(node: Node) -> int:
+	var total := node.get_child_count()
+	for child in node.get_children():
+		total += _descendants(child)
+	return total
 
 
 func _expect(passed: bool, description: String) -> void:

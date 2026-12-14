@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 
+import '../model/city_project.dart';
 import '../model/daily_offers.dart';
 import '../model/delivery_plan.dart';
 import '../model/garage.dart';
@@ -14,8 +15,10 @@ class UnsupportedCheckpoint implements Exception {}
 
 class LocalCheckpoint {
   LocalCheckpoint(this.directory);
-  static const latestSchema = 4;
+  static const latestSchema = 5;
   static const _pairSchema = 3;
+  static const _stampSchema = 4;
+  static const _projectSchema = 5;
   final Directory directory;
   File get _primary => File('${directory.path}/guest.json');
   File get _backup => File('${directory.path}/guest.backup');
@@ -66,6 +69,10 @@ class LocalCheckpoint {
       'doubledProfit': state.doubledProfit,
       'vipClaimed': state.vipClaimed,
       'tutorialSkipped': state.tutorialSkipped,
+      'projects': [
+        for (final project in CityProject.values)
+          if (state.projects.contains(project)) project.name,
+      ],
       'active': garage.active.name,
       'owned': garage.owned.map((v) => v.name).toList(),
       'levels': [
@@ -215,10 +222,17 @@ class LocalCheckpoint {
         throw const FormatException('Invalid delivery pair.');
       }
     }
+    final projectNames = schema >= _projectSchema
+        ? (data['projects'] as List).cast<String>()
+        : const <String>[];
+    final projects = projectNames.map(CityProject.values.byName).toSet();
+    if (projects.length != projectNames.length) {
+      throw const FormatException('Invalid city projects.');
+    }
     final plan = phase == DeliveryPhase.planning
         ? null
         : planDelivery(
-            graph: graph,
+            graph: withCityProjects(graph, projects),
             vehicle: garage.vehicle,
             orders: selected,
             shiftMinutes: prototypeShiftMinutes,
@@ -230,8 +244,8 @@ class LocalCheckpoint {
         : opening;
     if (expected != coins) throw const FormatException();
     final stamps = <int, Set<ShiftStamp>>{};
-    final rankedShift = schema == latestSchema && data['rankedShift'] as bool;
-    if (schema == latestSchema) {
+    final rankedShift = schema >= _stampSchema && data['rankedShift'] as bool;
+    if (schema >= _stampSchema) {
       final rawStamps = data['stamps'] as Map<String, dynamic>;
       for (final entry in rawStamps.entries) {
         final shift = int.tryParse(entry.key);
@@ -254,6 +268,7 @@ class LocalCheckpoint {
       day: day,
       rankedShift: rankedShift,
       stamps: stamps,
+      projects: projects,
       onTime: onTime,
       garage: garage,
       openingCoins: opening,

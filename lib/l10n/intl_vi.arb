@@ -172,5 +172,12 @@
     "shiftSoloGoal": "Chuyến độc hành — Chỉ giao một đơn đúng hạn và về kho trong {minutes} phút.",
     "shiftVehicleReady": "Đã đủ xu mua {vehicle} trong gara",
     "shiftVehicleFund": "Quỹ mua {vehicle} · {coins}/{price} xu",
-    "shiftShortfall": "Cần thêm {count} đơn đúng hạn để qua ca."
+    "shiftShortfall": "Cần thêm {count} đơn đúng hạn để qua ca.",
+    "cityWorksTitle": "Công trình thành phố",
+    "greenwayName": "Đường xanh công viên",
+    "greenwayInfo": "Lối đi rợp cây từ ngã tư phía nam đến công viên. Chỉ dành cho xe đạp và xe máy.",
+    "projectSaving": "{place}: {before} → {after} phút",
+    "projectNoSaving": "Không rút ngắn chuyến nào cho xe này",
+    "buildProject": "Xây · {cost} xu",
+    "projectBuilt": "Đã xây"
 }

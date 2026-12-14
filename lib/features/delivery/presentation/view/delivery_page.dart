@@ -235,12 +235,7 @@ class _DeliveryPageState extends ConsumerState<DeliveryPage>
                     ? SingleChildScrollView(
                         child: CloudBackupPanel(session.cloud!),
                       )
-                    : _buildDay(
-                        context,
-                        day,
-                        day.daily?.graph ?? session.graph,
-                        ref,
-                      ),
+                    : _buildDay(context, day, day.roadsFor(session.graph), ref),
               ),
             ],
           ),

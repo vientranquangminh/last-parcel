@@ -172,5 +172,12 @@
     "shiftSoloGoal": "رحلة سرعة فردية — سلّم طردًا واحدًا في الموعد وعُد خلال {minutes} دقيقة.",
     "shiftVehicleReady": "{vehicle} متاح في المرآب",
     "shiftVehicleFund": "صندوق {vehicle} · {coins}/{price} عملة",
-    "shiftShortfall": "الطلبات التي يجب تسليمها في الموعد لاجتياز الجولة: {count}"
+    "shiftShortfall": "الطلبات التي يجب تسليمها في الموعد لاجتياز الجولة: {count}",
+    "cityWorksTitle": "أشغال المدينة",
+    "greenwayName": "ممر الحديقة الأخضر",
+    "greenwayInfo": "ممر تظلله الأشجار من التقاطع الجنوبي إلى الحديقة. للدراجات والسكوترات فقط.",
+    "projectSaving": "{place}: {before} ← {after} دقيقة",
+    "projectNoSaving": "لا توجد رحلة أسرع لهذه المركبة",
+    "buildProject": "بناء · {cost} عملة",
+    "projectBuilt": "تم البناء"
 }

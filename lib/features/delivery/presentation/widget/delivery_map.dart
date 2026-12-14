@@ -189,9 +189,13 @@ class DeliveryMap extends StatelessWidget {
   }
 }
 
-String deliveryDestination(BuildContext context, DeliveryOrder order) {
+String deliveryDestination(BuildContext context, DeliveryOrder order) =>
+    deliveryStopName(context, order.destinationNodeId);
+
+/// Returns the localized name of the address at [nodeId].
+String deliveryStopName(BuildContext context, String nodeId) {
   final strings = context.localization;
-  return switch (order.destinationNodeId) {
+  return switch (nodeId) {
     'bakery' => strings.deliveryBakery,
     'flower' => strings.deliveryFlowerShop,
     'park' => strings.deliveryPark,
