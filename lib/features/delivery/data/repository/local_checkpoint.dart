@@ -4,6 +4,7 @@ import 'dart:math';
 
 import '../model/city_project.dart';
 import '../model/daily_offers.dart';
+import '../model/dispatch_rule.dart';
 import '../model/delivery_plan.dart';
 import '../model/garage.dart';
 import '../model/road_graph.dart';
@@ -15,10 +16,11 @@ class UnsupportedCheckpoint implements Exception {}
 
 class LocalCheckpoint {
   LocalCheckpoint(this.directory);
-  static const latestSchema = 5;
+  static const latestSchema = 6;
   static const _pairSchema = 3;
   static const _stampSchema = 4;
   static const _projectSchema = 5;
+  static const _ruleSchema = 6;
   final Directory directory;
   File get _primary => File('${directory.path}/guest.json');
   File get _backup => File('${directory.path}/guest.backup');
@@ -52,6 +54,8 @@ class LocalCheckpoint {
   static String encode(DeliveryDayState state) {
     final garage = state.garage;
     final pair = state.daily?.pair;
+    final rule = state.rule;
+    final helper = state.helperPlan;
     return jsonEncode({
       'schemaVersion': latestSchema,
       'contentVersion': 1,
@@ -92,6 +96,16 @@ class LocalCheckpoint {
           ],
       ],
       'selected': state.selected.map((o) => o.id).toList(),
+      if (rule != null)
+        'rule': [
+          rule.vehicle.name,
+          rule.orderType?.name,
+          rule.cargoLimit,
+          rule.returnBy,
+          rule.paused,
+        ],
+      if (helper != null)
+        'helper': helper.stops.map((stop) => stop.order.id).toList(),
       if (pair != null) 'pair': [pair.firstId, pair.secondId, pair.reward],
       'roads': {
         for (final edge in state.daily?.graph.edges ?? const <RoadEdge>[])
@@ -229,10 +243,58 @@ class LocalCheckpoint {
     if (projects.length != projectNames.length) {
       throw const FormatException('Invalid city projects.');
     }
+    final roads = withCityProjects(graph, projects);
+    DispatchRule? rule;
+    if (schema >= _ruleSchema && data['rule'] != null) {
+      final row = data['rule'] as List;
+      if (row case [
+        final String vehicle,
+        final String? type,
+        final int cargoLimit,
+        final int returnBy,
+        final bool paused,
+      ]) {
+        rule = DispatchRule(
+          vehicle: FleetVehicle.values.byName(vehicle),
+          orderType: type == null ? null : OrderType.values.byName(type),
+          cargoLimit: cargoLimit,
+          returnBy: returnBy,
+          paused: paused,
+        );
+      }
+      if (rule == null ||
+          !rule.isValid ||
+          !garage.owned.contains(rule.vehicle)) {
+        throw const FormatException('Invalid dispatch rule.');
+      }
+    }
+    DeliveryPlan? helperPlan;
+    if (schema >= _ruleSchema && data['helper'] != null) {
+      final ids = (data['helper'] as List).cast<String>();
+      final orders = [
+        for (final id in ids) offers.singleWhere((order) => order.id == id),
+      ];
+      if (phase == DeliveryPhase.planning ||
+          rule == null ||
+          rule.vehicle == garage.active ||
+          orders.isEmpty ||
+          orders.length > DispatchRule.maxStops ||
+          orders.toSet().length != orders.length ||
+          orders.any(selected.contains)) {
+        throw const FormatException('Invalid auto-dispatched route.');
+      }
+      helperPlan = planDelivery(
+        graph: roads,
+        vehicle: garage.select(rule.vehicle).vehicle,
+        orders: orders,
+        shiftMinutes: prototypeShiftMinutes,
+      );
+      if (!helperPlan.canDispatch) throw const FormatException();
+    }
     final plan = phase == DeliveryPhase.planning
         ? null
         : planDelivery(
-            graph: withCityProjects(graph, projects),
+            graph: roads,
             vehicle: garage.vehicle,
             orders: selected,
             shiftMinutes: prototypeShiftMinutes,
@@ -240,7 +302,7 @@ class LocalCheckpoint {
           );
     if (plan != null && !plan.canDispatch) throw const FormatException();
     final expected = phase == DeliveryPhase.summary
-        ? max(0, opening + plan!.profit)
+        ? max(0, opening + plan!.profit + (helperPlan?.profit ?? 0))
         : opening;
     if (expected != coins) throw const FormatException();
     final stamps = <int, Set<ShiftStamp>>{};
@@ -269,6 +331,8 @@ class LocalCheckpoint {
       rankedShift: rankedShift,
       stamps: stamps,
       projects: projects,
+      rule: rule,
+      helperPlan: helperPlan,
       onTime: onTime,
       garage: garage,
       openingCoins: opening,

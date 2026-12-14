@@ -73,6 +73,28 @@ func _run() -> void:
 	_expect(rendered_roads.size() == 3, "Locked transit shows only the streets used by the route.")
 	_expect(map_view.land.get_child_count() > initial_meshes,
 		"Locked transit has an island base and connected bridge geometry.")
+	var single_route: int = map_view.route.get_child_count()
+	snapshot.helper = {"van": "scooter", "minutes": 16.0, "segments": [
+		{"from": "depot", "to": "west", "start": 0.0, "end": 8.0},
+		{"from": "west", "to": "depot", "start": 8.0, "end": 16.0},
+	]}
+	snapshot.orders.append({"id": "delivery-3", "at": "west", "label": "Cafe", "number": 0, "auto": 1, "late": false})
+	map_view.set_scene(snapshot)
+	await process_frame
+	_expect(is_instance_valid(map_view.helper_vehicle), "An auto-dispatched vehicle is drawn.")
+	_expect(map_view.route.get_child_count() > single_route, "The auto route is drawn beside the manual route.")
+	_expect(map_view.markers.any(func(marker): return marker.control.text == "A1"),
+		"Auto-dispatched stops are labelled.")
+	map_view.progress = 0.5
+	await process_frame
+	_expect(map_view.helper_vehicle.position.is_equal_approx(map_view._point("west")),
+		"The auto vehicle follows its own timeline.")
+	map_view.progress = null
+	snapshot.erase("helper")
+	snapshot.orders.pop_back()
+	map_view.set_scene(snapshot)
+	await process_frame
+	_expect(not is_instance_valid(map_view.helper_vehicle), "Removing the rule removes the auto vehicle.")
 	var plain := _descendants(map_view.land)
 	snapshot.roads[0].project = true
 	map_view.set_scene(snapshot)

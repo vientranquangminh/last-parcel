@@ -179,5 +179,20 @@
     "projectSaving": "{place}: {before} → {after} phút",
     "projectNoSaving": "Không rút ngắn chuyến nào cho xe này",
     "buildProject": "Xây · {cost} xu",
-    "projectBuilt": "Đã xây"
+    "projectBuilt": "Đã xây",
+    "autoRuleTitle": "Luật tự giao hàng",
+    "autoRuleNeedsVehicle": "Cần sở hữu xe thứ hai để tự động cho xe đi giao.",
+    "autoRuleCreate": "Tạo luật",
+    "autoRuleRemove": "Xóa luật",
+    "autoRuleAnyType": "Mọi đơn",
+    "autoRuleCargo": "Giới hạn hàng · {units}",
+    "autoRuleReturn": "Về kho trước phút {minutes}",
+    "autoRuleActive": "Bật luật",
+    "autoRuleDriving": "Xe này đang chạy tuyến của bạn. Hãy chọn xe khác cho luật.",
+    "autoRoutePlan": "{vehicle} tự động: {count} điểm · +{profit} xu",
+    "autoRouteNone": "{vehicle} tự động: không có tuyến hợp luật",
+    "autoRoutePaused": "Luật tự động đang tạm dừng",
+    "autoRouteResult": "{vehicle} tự động: {count} đúng hạn · +{profit} xu",
+    "decrease": "Giảm",
+    "increase": "Tăng"
 }

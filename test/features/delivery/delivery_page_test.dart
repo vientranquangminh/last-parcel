@@ -4,6 +4,8 @@ import 'dart:io';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_template/features/delivery/data/model/city_project.dart';
+import 'package:flutter_template/features/delivery/data/model/dispatch_rule.dart';
+import 'package:flutter_template/features/delivery/data/model/garage.dart';
 import 'package:flutter_template/features/delivery/data/model/road_graph.dart';
 import 'package:flutter_template/common/widgets/app_platform_elevated_button.dart';
 import 'package:flutter_template/common/widgets/app_platform_text_button.dart';
@@ -136,6 +138,59 @@ void main() {
       File('assets/delivery/residential_graph.json').readAsStringSync(),
     ),
   );
+  testWidgets('a garage rule sends the second vehicle beside the route', (
+    tester,
+  ) async {
+    final container = ProviderContainer(
+      overrides: [
+        gameSessionProvider.overrideWith(
+          (ref) async => (
+            graph: fixture,
+            store: null,
+            cloud: null,
+            initial: DeliveryDayState(
+              garage: const Garage.initial().select(FleetVehicle.scooter),
+            ),
+          ),
+        ),
+      ],
+    );
+    addTearDown(container.dispose);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(container: container, child: const MyApp()),
+    );
+    await tester.runAsync(() => container.read(gameSessionProvider.future));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Garage'));
+    await tester.pumpAndSettle();
+    final create = find.text('Create rule');
+    await tester.ensureVisible(create);
+    await tester.pumpAndSettle();
+    await tester.tap(create);
+    await tester.pumpAndSettle();
+    expect(
+      container.read(deliveryDayProvider).rule,
+      const DispatchRule(vehicle: FleetVehicle.bicycle),
+    );
+    final remove = find.text('Remove rule');
+    await tester.ensureVisible(remove);
+    await tester.pumpAndSettle();
+    expect(find.text('Cargo limit · 2'), findsOneWidget);
+    await tester.tapAt(const Offset(5, 5));
+    await tester.pumpAndSettle();
+
+    final bakery = find.byKey(const ValueKey('toggle-bakery'));
+    await tester.ensureVisible(bakery);
+    await tester.pumpAndSettle();
+    await tester.tap(bakery);
+    await tester.pumpAndSettle();
+    expect(find.text('Auto Bicycle: 1 stop · +62 coins'), findsOneWidget);
+    await tester.tap(find.text('Dispatch'));
+    await tester.pumpAndSettle();
+    expect(find.text('Auto Bicycle: 1 on time · +62 coins'), findsOneWidget);
+    final day = container.read(deliveryDayProvider);
+    expect(day.coins, 50 + day.dispatchedPlan!.profit + 62);
+  });
   testWidgets('the garage builds the greenway and previews its saving', (
     tester,
   ) async {

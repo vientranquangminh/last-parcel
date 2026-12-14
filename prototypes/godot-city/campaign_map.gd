@@ -6,6 +6,7 @@ const STYLE := preload("res://hud_theme.gd")
 const CAMERA_OFFSET := Vector3(20.5, 42.0, 31.0)
 const PORTRAIT_OFFSET := Vector3(41.0, 44.0, 19.0)
 const WATER := Color("#b4dcd1")
+const HELPER := Color("#5fc7c0")
 const POSITIONS := {
 	"depot": Vector2(-6, 5), "south": Vector2(-1.5, 5), "lane": Vector2(3, 5),
 	"market": Vector2(7.5, 5), "flower": Vector2(4.6, 8), "center": Vector2(3, 0.25),
@@ -32,6 +33,8 @@ var marker_layer := CanvasLayer.new()
 var markers: Array[Dictionary] = []
 var bounds: Array[Vector3] = []
 var vehicle: Node3D
+var helper_vehicle: Node3D
+var helper_key := ""
 var state: Dictionary = {}
 var layout_key := ""
 var vehicle_key := ""
@@ -73,7 +76,7 @@ func set_scene(snapshot: Dictionary) -> void:
 	state = snapshot
 	var route_roads := {}
 	var transit_zones := {}
-	for segment: Dictionary in state.segments:
+	for segment: Dictionary in state.segments + _helper_segments():
 		route_roads[_road_key(segment.from, segment.to)] = true
 		transit_zones[int(state.nodes[segment.from].district)] = true
 		transit_zones[int(state.nodes[segment.to].district)] = true
@@ -96,6 +99,15 @@ func set_scene(snapshot: Dictionary) -> void:
 			vehicle.queue_free()
 		vehicle = art.courier(state.van, state.scooterSkin)
 		add_child(vehicle)
+	var next_helper := "" if not state.has("helper") else "%s_%s" % [state.helper.van, state.scooterSkin]
+	if next_helper != helper_key:
+		helper_key = next_helper
+		if is_instance_valid(helper_vehicle):
+			helper_vehicle.queue_free()
+		helper_vehicle = null
+		if next_helper != "":
+			helper_vehicle = art.courier(state.helper.van, state.scooterSkin)
+			add_child(helper_vehicle)
 	_move_vehicle()
 
 
@@ -178,10 +190,19 @@ func _bound_island(center: Vector3, size: Vector2, height: float) -> void:
 			bounds.append(center + Vector3(x * size.x, height, z * size.y))
 
 
+func _helper_segments() -> Array:
+	return state.helper.segments if state.has("helper") else []
+
+
 func _build_route() -> void:
 	_clear(route)
+	_draw_dashes(state.segments, ART.GOLD, 0.0)
+	_draw_dashes(_helper_segments(), HELPER, 0.12)
+
+
+func _draw_dashes(segments: Array, color: Color, shift: float) -> void:
 	var drawn := {}
-	for segment: Dictionary in state.segments:
+	for segment: Dictionary in segments:
 		var from: String = segment.from
 		var to: String = segment.to
 		var key := _road_key(from, to)
@@ -192,10 +213,11 @@ func _build_route() -> void:
 		var b := _point(to)
 		var direction := b - a
 		var count := maxi(1, roundi(direction.length() / 0.58))
+		var side := Vector3(direction.z, 0, -direction.x).normalized() * shift * 2.0
 		for step in count:
-			var at := a.lerp(b, (step + 0.5) / count)
-			at.y = 0.075
-			var dash := art.box(route, at, Vector3(0.21, 0.018, 0.33), ART.GOLD)
+			var at := a.lerp(b, (step + 0.5) / count) + side
+			at.y = 0.075 + shift * 0.1
+			var dash := art.box(route, at, Vector3(0.21, 0.018, 0.33), color)
 			dash.rotation.y = atan2(direction.x, direction.z)
 			dash.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
@@ -211,8 +233,10 @@ func _build_markers(roads: Array[Dictionary]) -> void:
 			_marker("!", road.label, midpoint + Vector3.UP * 0.68, STYLE.GOLD, STYLE.INK)
 	for order: Dictionary in state.orders:
 		var number := int(order.number)
-		var fill := Color("#f0a799") if order.late else (STYLE.GOLD if number > 0 else STYLE.CREAM)
-		var marker := _marker(str(number) if number > 0 else "+", order.label,
+		var auto := int(order.get("auto", 0))
+		var fill := Color("#f0a799") if order.late else (STYLE.GOLD if number > 0 else (HELPER if auto > 0 else STYLE.CREAM))
+		var text := str(number) if number > 0 else ("A%d" % auto if auto > 0 else "+")
+		var marker := _marker(text, order.label,
 			_point(order.at) + Vector3.UP * 1.28, fill, STYLE.INK)
 		marker.mouse_filter = Control.MOUSE_FILTER_STOP if state.interactive else Control.MOUSE_FILTER_IGNORE
 		marker.pressed.connect(func():
@@ -233,13 +257,18 @@ func _marker(text: String, label: String, at: Vector3, fill: Color, ink: Color) 
 
 
 func _move_vehicle() -> void:
-	if not is_instance_valid(vehicle):
-		return
-	var at := _point(state.depot)
+	if is_instance_valid(vehicle):
+		_drive(vehicle, state.segments, float(state.minutes), Vector3.ZERO)
+	if is_instance_valid(helper_vehicle) and state.has("helper"):
+		_drive(helper_vehicle, state.helper.segments, float(state.helper.minutes), Vector3(0.45, 0, 0.45))
+
+
+func _drive(courier: Node3D, segments: Array, minutes: float, parked: Vector3) -> void:
+	var at := _point(state.depot) + parked
 	var angle := PI / 2.0
 	if progress != null:
-		var time := clampf(float(progress), 0.0, 1.0) * float(state.minutes)
-		for segment: Dictionary in state.segments:
+		var time := clampf(float(progress), 0.0, 1.0) * minutes
+		for segment: Dictionary in segments:
 			if time < segment.start:
 				break
 			var a := _point(segment.from)
@@ -248,8 +277,8 @@ func _move_vehicle() -> void:
 			angle = atan2(b.x - a.x, b.z - a.z)
 			if time <= segment.end:
 				break
-	vehicle.position = at
-	vehicle.rotation.y = angle
+	courier.position = at
+	courier.rotation.y = angle
 
 
 func _fit_camera() -> void:

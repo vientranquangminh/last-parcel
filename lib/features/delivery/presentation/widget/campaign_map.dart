@@ -9,15 +9,25 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../common/extensions/build_context_ext.dart';
 import '../../data/model/city_project.dart';
 import '../../data/model/daily_offers.dart';
+import '../../data/model/delivery_plan.dart';
+import '../../data/model/garage.dart';
 import '../../data/model/road_graph.dart';
 import '../../data/repository/cosmetic_store.dart';
 import 'delivery_map.dart';
 
 class CampaignMap extends StatefulWidget {
-  const CampaignMap({super.key, required this.map, required this.district});
+  const CampaignMap({
+    super.key,
+    required this.map,
+    required this.district,
+    this.helper,
+    this.helperVehicle,
+  });
 
   final DeliveryMap map;
   final District district;
+  final DeliveryPlan? helper;
+  final FleetVehicle? helperVehicle;
 
   @override
   State<CampaignMap> createState() => _CampaignMapState();
@@ -49,6 +59,8 @@ class _CampaignMapState extends State<CampaignMap> {
     final before = oldWidget.map;
     final map = widget.map;
     if (oldWidget.district != widget.district ||
+        oldWidget.helper != widget.helper ||
+        oldWidget.helperVehicle != widget.helperVehicle ||
         before.graph != map.graph ||
         before.plan != map.plan ||
         before.vehicle != map.vehicle ||
@@ -74,6 +86,11 @@ class _CampaignMapState extends State<CampaignMap> {
       streets.putIfAbsent(pair, () => []).add(edge);
     }
     final strings = context.localization;
+    final helper = widget.helper;
+    final helperVehicle = widget.helperVehicle;
+    final helperOrders = [
+      for (final stop in helper?.stops ?? const <DeliveryStop>[]) stop.order,
+    ];
     final scene = jsonEncode({
       'district': widget.district.index,
       'depot': graph.depot.id,
@@ -111,6 +128,7 @@ class _CampaignMapState extends State<CampaignMap> {
             'at': order.destinationNodeId,
             'label': deliveryDestination(context, order),
             'number': map.orders.indexOf(order) + 1,
+            'auto': helperOrders.indexOf(order) + 1,
             'late': map.plan.stops.any(
               (stop) => stop.order == order && !stop.isOnTime,
             ),
@@ -121,6 +139,20 @@ class _CampaignMapState extends State<CampaignMap> {
       'scooterSkin': map.cosmetics.contains(Cosmetic.scooter),
       'depotSkin': map.cosmetics.contains(Cosmetic.depot),
       'minutes': map.plan.returnMinutes,
+      if (helper != null && helperVehicle != null)
+        'helper': {
+          'van': helperVehicle.name,
+          'minutes': helper.returnMinutes,
+          'segments': [
+            for (final segment in helper.segments)
+              {
+                'from': segment.edge.from,
+                'to': segment.edge.to,
+                'start': segment.start,
+                'end': segment.end,
+              },
+          ],
+        },
       'segments': [
         for (final segment in map.plan.segments)
           {

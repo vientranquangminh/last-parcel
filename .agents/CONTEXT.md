@@ -63,6 +63,8 @@ The guest route at `/` opens `lib/features/delivery/presentation/view/delivery_p
 
 City projects (`data/model/city_project.dart`) are roads the player builds with coins from the garage sheet. `DeliveryDayState.roadsFor` adds built projects to the day's graph for planning, dispatch and the map; generated offers and their deadlines still use the unimproved roads. Checkpoint schema 5 stores the built projects, and the Godot map draws a project road as a greenway.
 
+A dispatch rule (`data/model/dispatch_rule.dart`, set in the garage's `DispatchRulePanel`) sends a second owned vehicle when the player dispatches. `planAutoDispatch` picks the most profitable on-time route of up to three orders that the manual route has not reserved and that match the rule's order type, cargo limit and return time. The state keeps it as `helperPlan`; settlement and district progress count both routes. Checkpoint schema 6 stores the rule and the auto route's order ids. The Godot map draws the second vehicle, its teal route and `A1`-style stop markers from the `helper` scene key.
+
 `ShiftChallenge` derives clearance, cargo and sprint goals from the saved day's roads and offers. The notifier banks stamps across attempts and checks clearance before advancing. Checkpoint schema 4 preserves the stamp record and whether the current shift uses the new clearance rules.
 
 ## Key Patterns

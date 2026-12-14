@@ -179,5 +179,20 @@
     "projectSaving": "{place}: {before} ← {after} دقيقة",
     "projectNoSaving": "لا توجد رحلة أسرع لهذه المركبة",
     "buildProject": "بناء · {cost} عملة",
-    "projectBuilt": "تم البناء"
+    "projectBuilt": "تم البناء",
+    "autoRuleTitle": "قاعدة الإرسال التلقائي",
+    "autoRuleNeedsVehicle": "امتلك مركبة ثانية لإرسالها تلقائيًا.",
+    "autoRuleCreate": "إنشاء قاعدة",
+    "autoRuleRemove": "حذف القاعدة",
+    "autoRuleAnyType": "أي طلب",
+    "autoRuleCargo": "حد الحمولة · {units}",
+    "autoRuleReturn": "العودة إلى المستودع قبل الدقيقة {minutes}",
+    "autoRuleActive": "القاعدة مفعلة",
+    "autoRuleDriving": "هذه المركبة تقود مسارك. اختر مركبة أخرى للقاعدة.",
+    "autoRoutePlan": "{vehicle} تلقائيًا: {count} محطات · +{profit} عملة",
+    "autoRouteNone": "{vehicle} تلقائيًا: لا يوجد مسار يناسب القاعدة",
+    "autoRoutePaused": "القاعدة التلقائية متوقفة",
+    "autoRouteResult": "{vehicle} تلقائيًا: {count} في الموعد · +{profit} عملة",
+    "decrease": "إنقاص",
+    "increase": "زيادة"
 }

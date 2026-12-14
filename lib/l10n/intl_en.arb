@@ -587,5 +587,67 @@
                 "type": "int"
             }
         }
+    },
+    "autoRuleTitle": "Auto-dispatch rule",
+    "autoRuleNeedsVehicle": "Own a second vehicle to send it out automatically.",
+    "autoRuleCreate": "Create rule",
+    "autoRuleRemove": "Remove rule",
+    "autoRuleAnyType": "Any order",
+    "autoRuleCargo": "Cargo limit · {units}",
+    "autoRuleReturn": "Back at depot by {minutes} min",
+    "autoRuleActive": "Rule on",
+    "autoRuleDriving": "This vehicle is driving your route. Pick another one for the rule.",
+    "autoRoutePlan": "Auto {vehicle}: {count, plural, =1{1 stop} other{{count} stops}} · +{profit} coins",
+    "autoRouteNone": "Auto {vehicle}: no route fits the rule",
+    "autoRoutePaused": "Auto rule paused",
+    "autoRouteResult": "Auto {vehicle}: {count} on time · +{profit} coins",
+    "decrease": "Decrease",
+    "increase": "Increase",
+    "@autoRuleCargo": {
+        "placeholders": {
+            "units": {
+                "type": "int"
+            }
+        }
+    },
+    "@autoRuleReturn": {
+        "placeholders": {
+            "minutes": {
+                "type": "int"
+            }
+        }
+    },
+    "@autoRoutePlan": {
+        "placeholders": {
+            "vehicle": {
+                "type": "String"
+            },
+            "count": {
+                "type": "int"
+            },
+            "profit": {
+                "type": "int"
+            }
+        }
+    },
+    "@autoRouteNone": {
+        "placeholders": {
+            "vehicle": {
+                "type": "String"
+            }
+        }
+    },
+    "@autoRouteResult": {
+        "placeholders": {
+            "vehicle": {
+                "type": "String"
+            },
+            "count": {
+                "type": "int"
+            },
+            "profit": {
+                "type": "int"
+            }
+        }
     }
 }
