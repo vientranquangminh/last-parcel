@@ -7,6 +7,10 @@ const CAMERA_OFFSET := Vector3(20.5, 42.0, 31.0)
 const PORTRAIT_OFFSET := Vector3(41.0, 44.0, 19.0)
 const WATER := Color("#b4dcd1")
 const HELPER := Color("#5fc7c0")
+const MAX_ZOOM := 4.0
+const STEP_ZOOM := 1.4
+const STEP_TURN := PI / 4.0
+const DRAG_SLOP := 12.0
 const POSITIONS := {
 	"depot": Vector2(-6, 5), "south": Vector2(-1.5, 5), "lane": Vector2(3, 5),
 	"market": Vector2(7.5, 5), "flower": Vector2(4.6, 8), "center": Vector2(3, 0.25),
@@ -44,6 +48,13 @@ var layout_key := ""
 var vehicle_key := ""
 var viewport_size := Vector2.ZERO
 var camera_offset := CAMERA_OFFSET
+var view_zoom := 1.0
+var view_yaw := 0.0
+var view_pan := Vector2.ZERO
+var fit_span := Vector2.ONE
+var touches := {}
+var press_at := Vector2.ZERO
+var gesture_moved := false
 var progress: Variant
 var bridge: JavaScriptObject
 var callbacks: Array[JavaScriptObject] = []
@@ -61,8 +72,9 @@ func _ready() -> void:
 			callbacks.assign([
 				JavaScriptBridge.create_callback(_receive_scene),
 				JavaScriptBridge.create_callback(_receive_progress),
+				JavaScriptBridge.create_callback(_receive_camera),
 			])
-			bridge.attach(callbacks[0], callbacks[1])
+			bridge.attach(callbacks[0], callbacks[1], callbacks[2])
 
 
 func _receive_scene(args: Array) -> void:
@@ -74,6 +86,104 @@ func _receive_scene(args: Array) -> void:
 
 func _receive_progress(args: Array) -> void:
 	progress = null if args.is_empty() else args[0]
+
+
+func _receive_camera(args: Array) -> void:
+	if not args.is_empty():
+		camera_command(str(args[0]))
+
+
+## Applies a camera button from Flutter: in, out, left, right or reset.
+func camera_command(command: String) -> void:
+	match command:
+		"in":
+			zoom_by(STEP_ZOOM)
+		"out":
+			zoom_by(1.0 / STEP_ZOOM)
+		"left":
+			rotate_by(-STEP_TURN)
+		"right":
+			rotate_by(STEP_TURN)
+		"reset":
+			view_zoom = 1.0
+			view_yaw = 0.0
+			view_pan = Vector2.ZERO
+			_fit_camera()
+
+
+## Zooms by [param factor], keeping the map under [param focus] in place.
+func zoom_by(factor: float, focus: Variant = null) -> void:
+	var extent := get_viewport().get_visible_rect().size
+	var before := camera.size
+	view_zoom = clampf(view_zoom * factor, 1.0, MAX_ZOOM)
+	_fit_camera()
+	var shift := Vector2.ZERO
+	if focus is Vector2 and extent.y > 0:
+		var offset: Vector2 = focus - extent / 2.0
+		shift = offset * (before - camera.size) / extent.y
+	pan_by_world(Vector2(shift.x, -shift.y))
+
+
+## Turns the map by [param angle] radians around its centre.
+func rotate_by(angle: float) -> void:
+	view_yaw = wrapf(view_yaw + angle, -PI, PI)
+	_fit_camera()
+
+
+## Moves the map with a finger drag of [param pixels].
+func pan_by(pixels: Vector2) -> void:
+	var extent := get_viewport().get_visible_rect().size
+	if extent.y < 1:
+		return
+	var world := pixels * camera.size / extent.y
+	pan_by_world(Vector2(-world.x, world.y))
+
+
+## Moves the camera by [param shift] along its right and up axes.
+func pan_by_world(shift: Vector2) -> void:
+	var limit := fit_span * 0.5 * (1.0 - 1.0 / view_zoom)
+	view_pan = (view_pan + shift).clamp(-limit, limit)
+	_fit_camera()
+
+
+func _input(event: InputEvent) -> void:
+	if bounds.is_empty():
+		return
+	if event is InputEventScreenTouch:
+		if event.pressed:
+			if touches.is_empty():
+				press_at = event.position
+				gesture_moved = false
+			touches[event.index] = event.position
+		else:
+			touches.erase(event.index)
+	elif event is InputEventScreenDrag and touches.has(event.index):
+		var before := touches.duplicate()
+		touches[event.index] = event.position
+		if touches.size() == 1:
+			if gesture_moved or event.position.distance_to(press_at) > DRAG_SLOP:
+				gesture_moved = true
+				pan_by(event.relative)
+		else:
+			gesture_moved = true
+			var keys := touches.keys()
+			var a0: Vector2 = before[keys[0]]
+			var b0: Vector2 = before[keys[1]]
+			var a1: Vector2 = touches[keys[0]]
+			var b1: Vector2 = touches[keys[1]]
+			var middle := (a1 + b1) / 2.0
+			if a0.distance_to(b0) > 1.0:
+				zoom_by(a1.distance_to(b1) / a0.distance_to(b0), middle)
+			rotate_by(angle_difference((b0 - a0).angle(), (b1 - a1).angle()))
+			pan_by(middle - (a0 + b0) / 2.0)
+	elif event is InputEventMouseButton and event.pressed \
+			and event.device != InputEvent.DEVICE_ID_EMULATION:
+		if event.button_index == MOUSE_BUTTON_WHEEL_UP:
+			zoom_by(1.15, event.position)
+		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+			zoom_by(1.0 / 1.15, event.position)
+	elif event is InputEventMagnifyGesture:
+		zoom_by(event.factor, event.position)
 
 
 func set_scene(snapshot: Dictionary) -> void:
@@ -245,7 +355,7 @@ func _build_markers(roads: Array[Dictionary]) -> void:
 			_point(order.at) + Vector3.UP * 1.28, fill, STYLE.INK)
 		marker.mouse_filter = Control.MOUSE_FILTER_STOP if state.interactive else Control.MOUSE_FILTER_IGNORE
 		marker.pressed.connect(func():
-			if state.interactive and bridge != null:
+			if state.interactive and bridge != null and not gesture_moved:
 				bridge.toggle(order.id)
 		)
 
@@ -291,8 +401,9 @@ func _fit_camera() -> void:
 	if extent.x < 1 or extent.y < 1:
 		return
 	viewport_size = extent
-	var view_offset := PORTRAIT_OFFSET if extent.x < extent.y else CAMERA_OFFSET
-	if view_offset != camera_offset:
+	var base := PORTRAIT_OFFSET if extent.x < extent.y else CAMERA_OFFSET
+	var view_offset := base.rotated(Vector3.UP, view_yaw)
+	if not view_offset.is_equal_approx(camera_offset):
 		camera_offset = view_offset
 		camera.look_at(camera.position - camera_offset)
 	var right := camera.basis.x
@@ -314,8 +425,9 @@ func _fit_camera() -> void:
 		var room := (extent - control.size - Vector2(8, 8)).max(Vector2.ONE)
 		size = maxf(size, 2.0 * absf(offset.x) * extent.y / room.x)
 		size = maxf(size, 2.0 * absf(offset.y) * extent.y / room.y)
-	camera.size = size
-	camera.position = target
+	fit_span = span
+	camera.size = size / view_zoom
+	camera.position = target + right * view_pan.x + up * view_pan.y
 
 
 func _light_scene() -> void:

@@ -65,6 +65,10 @@ private class GodotMapView(
                     scene = call.arguments as? String ?: scene
                     showScene()
                 }
+                "camera" -> {
+                    val command = call.arguments as? String
+                    if (command != null && command in cameraCommands) showCamera(command)
+                }
                 "progress" -> {
                     progress = (call.arguments as? Number)?.toDouble()
                         ?.takeIf { it.isFinite() && it in 0.0..1.0 }
@@ -170,6 +174,12 @@ private class GodotMapView(
         }
     }
 
+    private fun showCamera(command: String) {
+        if (ready && !failed && !destroyed) {
+            web.evaluateJavascript("window.lastParcel.setCamera?.(${JSONObject.quote(command)})", null)
+        }
+    }
+
     private fun reportFailure() {
         if (failed || destroyed) return
         failed = true
@@ -197,6 +207,7 @@ private class GodotMapView(
     )
 
     companion object {
+        private val cameraCommands = setOf("in", "out", "left", "right", "reset")
         private val assetTypes = mapOf(
             "index.html" to "text/html",
             "map.css" to "text/css",

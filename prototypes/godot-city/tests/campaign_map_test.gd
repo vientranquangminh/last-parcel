@@ -115,8 +115,58 @@ func _run() -> void:
 		for point: Vector3 in map_view.bounds:
 			_expect(limits.has_point(map_view.camera.unproject_position(point)),
 				"Route and land bounds stay inside the map after resizing.")
+	var fit_size: float = map_view.camera.size
+	var fit_position: Vector3 = map_view.camera.position
+	map_view.pan_by(Vector2(80, 0))
+	_expect(map_view.camera.position.is_equal_approx(fit_position), "The whole map cannot be dragged away.")
+	map_view.camera_command("in")
+	_expect(map_view.camera.size < fit_size, "Zooming in shows the map larger.")
+	var zoomed: Vector3 = map_view.camera.position
+	map_view.pan_by(Vector2(40, 0))
+	_expect(not map_view.camera.position.is_equal_approx(zoomed), "A zoomed map can be dragged.")
+	for step in 10:
+		map_view.camera_command("in")
+	_expect(is_equal_approx(map_view.view_zoom, map_view.MAX_ZOOM), "Zoom stops at the closest view.")
+	map_view.camera_command("reset")
+	var before_turn: Vector2 = map_view.camera.unproject_position(map_view._point("center")) \
+		- map_view.camera.unproject_position(map_view._point("depot"))
+	map_view.rotate_by(0.3)
+	var after_turn: Vector2 = map_view.camera.unproject_position(map_view._point("center")) \
+		- map_view.camera.unproject_position(map_view._point("depot"))
+	_expect(angle_difference(before_turn.angle(), after_turn.angle()) > 0.05,
+		"Twisting clockwise turns the map clockwise.")
+	map_view.camera_command("reset")
+	_expect(is_equal_approx(map_view.camera.size, fit_size) and map_view.camera.position.is_equal_approx(fit_position),
+		"Reset returns to the fitted view.")
+	preview.push_input(_touch(0, Vector2(150, 150), true))
+	preview.push_input(_touch(1, Vector2(250, 150), true))
+	preview.push_input(_drag(1, Vector2(330, 150), Vector2(80, 0)))
+	_expect(map_view.view_zoom > 1.5, "Pinching out zooms in.")
+	_expect(map_view.gesture_moved, "A pinch does not count as a marker tap.")
+	preview.push_input(_touch(1, Vector2(330, 150), false))
+	preview.push_input(_touch(0, Vector2(150, 150), false))
+	preview.push_input(_touch(0, Vector2(150, 150), true))
+	_expect(not map_view.gesture_moved, "A new touch can tap a marker again.")
+	preview.push_input(_touch(0, Vector2(150, 150), false))
+	map_view.camera_command("reset")
 	print("Campaign map checks finished with %d failures." % failures)
 	quit(1 if failures else 0)
+
+
+func _touch(index: int, at: Vector2, pressed: bool) -> InputEventScreenTouch:
+	var event := InputEventScreenTouch.new()
+	event.index = index
+	event.position = at
+	event.pressed = pressed
+	return event
+
+
+func _drag(index: int, at: Vector2, relative: Vector2) -> InputEventScreenDrag:
+	var event := InputEventScreenDrag.new()
+	event.index = index
+	event.position = at
+	event.relative = relative
+	return event
 
 
 func _descendants(node: Node) -> int:

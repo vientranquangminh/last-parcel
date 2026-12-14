@@ -3,7 +3,9 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../common/extensions/build_context_ext.dart';
@@ -14,6 +16,7 @@ import '../../data/model/garage.dart';
 import '../../data/model/road_graph.dart';
 import '../../data/repository/cosmetic_store.dart';
 import 'delivery_map.dart';
+import 'map_camera_controls.dart';
 
 class CampaignMap extends StatefulWidget {
   const CampaignMap({
@@ -232,12 +235,61 @@ class _CampaignMapState extends State<CampaignMap> {
   void dispose() {
     _startup?.cancel();
     _channel?.setMethodCallHandler(null);
+    _flatView.dispose();
     super.dispose();
+  }
+
+  final _flatView = TransformationController();
+
+  /// Shows the drawn map with pinch zoom, drag and the camera buttons.
+  Widget _buildFlatMap() => Stack(
+    fit: StackFit.expand,
+    children: [
+      InteractiveViewer(
+        transformationController: _flatView,
+        maxScale: _flatMaxScale,
+        child: widget.map,
+      ),
+      PositionedDirectional(
+        end: 8.w,
+        top: 8.h,
+        child: MapCameraControls(onCommand: _moveFlatMap, canRotate: false),
+      ),
+    ],
+  );
+
+  static const _flatMaxScale = 4.0;
+  static const _flatStep = 1.4;
+
+  /// Zooms the drawn map around its centre, or resets it.
+  void _moveFlatMap(MapCameraCommand command) {
+    final size = context.size;
+    if (size == null) return;
+    final current = _flatView.value.getMaxScaleOnAxis();
+    final target = switch (command) {
+      MapCameraCommand.zoomIn => current * _flatStep,
+      MapCameraCommand.zoomOut => current / _flatStep,
+      MapCameraCommand.rotate => current,
+      MapCameraCommand.reset => 1.0,
+    }.clamp(1.0, _flatMaxScale);
+    if (target == 1.0) {
+      _flatView.value = Matrix4.identity();
+      return;
+    }
+    final scene = _flatView.toScene(size.center(Offset.zero));
+    _flatView.value = Matrix4.identity()
+      ..translateByDouble(
+        size.width / 2 - scene.dx * target,
+        size.height / 2 - scene.dy * target,
+        0,
+        1,
+      )
+      ..scaleByDouble(target, target, 1, 1);
   }
 
   @override
   Widget build(BuildContext context) {
-    if (!_canEmbed) return widget.map;
+    if (!_canEmbed) return _buildFlatMap();
     final strings = context.localization;
     if (_failed) {
       return Column(
@@ -259,8 +311,26 @@ class _CampaignMapState extends State<CampaignMap> {
             creationParams: _scene,
             creationParamsCodec: const StandardMessageCodec(),
             onPlatformViewCreated: _viewCreated,
+            gestureRecognizers: {
+              Factory<OneSequenceGestureRecognizer>(EagerGestureRecognizer.new),
+            },
           ),
         ),
+        if (_ready)
+          PositionedDirectional(
+            end: 8.w,
+            top: 8.h,
+            child: MapCameraControls(
+              onCommand: (command) => unawaited(
+                _send('camera', switch (command) {
+                  MapCameraCommand.zoomIn => 'in',
+                  MapCameraCommand.zoomOut => 'out',
+                  MapCameraCommand.rotate => 'right',
+                  MapCameraCommand.reset => 'reset',
+                }),
+              ),
+            ),
+          ),
         if (!_ready)
           ColoredBox(
             color: Theme.of(context).colorScheme.surfaceContainerHigh,

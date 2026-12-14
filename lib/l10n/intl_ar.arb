@@ -262,5 +262,9 @@
     "shareHeader": "Last Parcel · تحدي {day}",
     "shareScore": "🚚 {coins} عملة · {percent}% من أفضل مسار",
     "shareCoins": "🚚 {coins} عملة",
-    "shareStreak": "🔥 سلسلة {days} أيام"
+    "shareStreak": "🔥 سلسلة {days} أيام",
+    "mapZoomIn": "تكبير",
+    "mapZoomOut": "تصغير",
+    "mapRotate": "تدوير الخريطة",
+    "mapReset": "اعرض الخريطة كاملة"
 }

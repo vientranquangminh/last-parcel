@@ -262,5 +262,9 @@
     "shareHeader": "Last Parcel · Thử thách {day}",
     "shareScore": "🚚 {coins} xu · đạt {percent}% tuyến tốt nhất",
     "shareCoins": "🚚 {coins} xu",
-    "shareStreak": "🔥 Chuỗi {days} ngày"
+    "shareStreak": "🔥 Chuỗi {days} ngày",
+    "mapZoomIn": "Phóng to",
+    "mapZoomOut": "Thu nhỏ",
+    "mapRotate": "Xoay bản đồ",
+    "mapReset": "Xem toàn bộ bản đồ"
 }

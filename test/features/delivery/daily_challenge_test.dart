@@ -276,6 +276,18 @@ void main() {
     await tester.runAsync(() => container.read(dailyChallengeProvider.future));
     await tester.pumpAndSettle();
     expect(find.text('Daily challenge · 2026-12-14'), findsOneWidget);
+    double mapScale() => tester
+        .widget<InteractiveViewer>(find.byType(InteractiveViewer))
+        .transformationController!
+        .value
+        .getMaxScaleOnAxis();
+    await tester.tap(find.byKey(const ValueKey('map-zoomIn')));
+    await tester.pump();
+    expect(mapScale(), closeTo(1.4, .001));
+    expect(find.byKey(const ValueKey('map-rotate')), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('map-reset')));
+    await tester.pump();
+    expect(mapScale(), 1);
     final day = container.read(dailyChallengeProvider).value!;
     final order = day.benchmark!.mostProfit.stops.first.order;
     final toggle = find.byKey(ValueKey('toggle-${order.id}'));
