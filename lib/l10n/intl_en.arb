@@ -649,5 +649,53 @@
                 "type": "int"
             }
         }
+    },
+    "coachBestFound": "Best route! No plan earns more today.",
+    "coachMoreProfit": "The best route earns {coins} more coins.",
+    "coachMoreStars": "Another plan reaches {stars}/3 stamps.",
+    "coachShowBest": "Show best route",
+    "coachBestRoute": "Best: {stops} · {coins} coins",
+    "coachStarsRoute": "Most stamps: {stops} · {stars}/3",
+    "coachEarned": "+{coins} coins",
+    "@coachMoreProfit": {
+        "placeholders": {
+            "coins": {
+                "type": "int"
+            }
+        }
+    },
+    "@coachMoreStars": {
+        "placeholders": {
+            "stars": {
+                "type": "int"
+            }
+        }
+    },
+    "@coachBestRoute": {
+        "placeholders": {
+            "stops": {
+                "type": "String"
+            },
+            "coins": {
+                "type": "int"
+            }
+        }
+    },
+    "@coachStarsRoute": {
+        "placeholders": {
+            "stops": {
+                "type": "String"
+            },
+            "stars": {
+                "type": "int"
+            }
+        }
+    },
+    "@coachEarned": {
+        "placeholders": {
+            "coins": {
+                "type": "int"
+            }
+        }
     }
 }

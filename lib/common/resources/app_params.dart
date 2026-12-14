@@ -28,4 +28,7 @@ class AppParams {
   static const navIconSize = 24.0;
 
   static const focusRingWidth = 3.0;
+
+  static const countUpDuration = Duration(milliseconds: 900);
+  static const starPopDuration = Duration(milliseconds: 1100);
 }

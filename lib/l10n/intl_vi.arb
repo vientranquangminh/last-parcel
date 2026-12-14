@@ -194,5 +194,12 @@
     "autoRoutePaused": "Luật tự động đang tạm dừng",
     "autoRouteResult": "{vehicle} tự động: {count} đúng hạn · +{profit} xu",
     "decrease": "Giảm",
-    "increase": "Tăng"
+    "increase": "Tăng",
+    "coachBestFound": "Tuyến tốt nhất! Hôm nay không kế hoạch nào lời hơn.",
+    "coachMoreProfit": "Tuyến tốt nhất lời hơn {coins} xu.",
+    "coachMoreStars": "Có kế hoạch khác đạt {stars}/3 tem.",
+    "coachShowBest": "Xem tuyến tốt nhất",
+    "coachBestRoute": "Tốt nhất: {stops} · {coins} xu",
+    "coachStarsRoute": "Nhiều tem nhất: {stops} · {stars}/3",
+    "coachEarned": "+{coins} xu"
 }

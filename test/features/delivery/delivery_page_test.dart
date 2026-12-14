@@ -138,6 +138,48 @@ void main() {
       File('assets/delivery/residential_graph.json').readAsStringSync(),
     ),
   );
+  testWidgets('the result compares the route with the best one', (
+    tester,
+  ) async {
+    final container = ProviderContainer(
+      overrides: [
+        gameSessionProvider.overrideWith(
+          (ref) async => (
+            graph: fixture,
+            store: null,
+            cloud: null,
+            initial: DeliveryDayState(),
+          ),
+        ),
+      ],
+    );
+    addTearDown(container.dispose);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(container: container, child: const MyApp()),
+    );
+    await tester.runAsync(() => container.read(gameSessionProvider.future));
+    await tester.pumpAndSettle();
+    final market = find.byKey(const ValueKey('toggle-market'));
+    await tester.ensureVisible(market);
+    await tester.pumpAndSettle();
+    await tester.tap(market);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Dispatch'));
+    await tester.pump();
+    await tester.tap(find.text('Skip animation'));
+    await tester.pumpAndSettle();
+    expect(find.text('+30 coins'), findsOneWidget);
+    expect(find.text('The best route earns 55 more coins.'), findsOneWidget);
+    final reveal = find.text('Show best route');
+    await tester.ensureVisible(reveal);
+    await tester.pumpAndSettle();
+    await tester.tap(reveal);
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Best: Riverside Bakery → Corner Market · 85 coins'),
+      findsOneWidget,
+    );
+  });
   testWidgets('a garage rule sends the second vehicle beside the route', (
     tester,
   ) async {
