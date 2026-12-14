@@ -10,6 +10,10 @@ class RewardedVideo extends ChangeNotifier {
       !kIsWeb &&
       defaultTargetPlatform == TargetPlatform.android &&
       const bool.fromEnvironment('REWARDED_ADS');
+  static const _testOnly =
+      kDebugMode &&
+      bool.fromEnvironment('REWARDED_TEST_MODE') &&
+      String.fromEnvironment('ADMOB_ANDROID_APP_ID') == '';
   static const _testUnit = 'ca-app-pub-3940256099942544/5224354917';
   final _ready = <DeliveryReward, RewardedAd>{};
   final _loading = <DeliveryReward>{};
@@ -38,6 +42,10 @@ class RewardedVideo extends ChangeNotifier {
     }
 
     try {
+      if (_testOnly) {
+        await _configureRequests(allowed: true, requiresPrivacyOptions: false);
+        return;
+      }
       ConsentInformation.instance.requestConsentInfoUpdate(
         ConsentRequestParameters(),
         () => ConsentForm.loadAndShowConsentFormIfRequired((_) => finish()),
@@ -66,8 +74,19 @@ class RewardedVideo extends ChangeNotifier {
     final consent = ConsentInformation.instance;
     final requirement = await consent.getPrivacyOptionsRequirementStatus();
     final allowed = await consent.canRequestAds();
+    await _configureRequests(
+      allowed: allowed,
+      requiresPrivacyOptions:
+          requirement == PrivacyOptionsRequirementStatus.required,
+    );
+  }
+
+  Future<void> _configureRequests({
+    required bool allowed,
+    required bool requiresPrivacyOptions,
+  }) async {
     if (_disposed) return;
-    privacyRequired = requirement == PrivacyOptionsRequirementStatus.required;
+    privacyRequired = requiresPrivacyOptions;
     _allowed = allowed;
     if (!allowed) {
       for (final ad in _ready.values) {
@@ -94,7 +113,9 @@ class RewardedVideo extends ChangeNotifier {
     }
     try {
       await RewardedAd.load(
-        adUnitId: _unit(reward).isEmpty ? _testUnit : _unit(reward),
+        adUnitId: _testOnly || _unit(reward).isEmpty
+            ? _testUnit
+            : _unit(reward),
         request: const AdRequest(),
         rewardedAdLoadCallback: RewardedAdLoadCallback(
           onAdLoaded: (ad) {

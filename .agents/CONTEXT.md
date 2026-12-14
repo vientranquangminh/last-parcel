@@ -99,3 +99,5 @@ Rewarded video support uses the Android AdMob SDK and UMP. Day reward flags are 
 The delivery tutorial provides planning hints on the first three days and keeps a profile-level skip preference. How to play reopens the full guide.
 
 Android closed-test assets and release notes live in `docs/release/`. The launcher uses the Last Parcel icon and keeps the dev and staging suffixes in the display name.
+
+The delivery Shop is a route at `/shop`. It can show cosmetic previews offline, and it enables purchase actions only with a matching RevenueCat catalog and account. Android debug builds can use Google sample rewarded ads for testing.
