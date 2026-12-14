@@ -5,7 +5,7 @@ Snapshot of where the project stands, for the next agent. The live tracker is
 pull requests before you start. Architecture and file locations are in [CONTEXT.md](CONTEXT.md); conventions are in
 [CLAUDE.md](../CLAUDE.md).
 
-Last updated: 2026-12-14, with `main` at `319dcee` (PR #39).
+Last updated 2026-12-14 after the staging 9 playtest.
 
 ## Owner's working rules
 
@@ -42,12 +42,12 @@ Last updated: 2026-12-14, with `main` at `319dcee` (PR #39).
 
 | Check | Last result |
 | --- | --- |
-| `flutter analyze` | No issues at `319dcee` |
-| `flutter test` | 102 passed at `319dcee` |
-| Godot `campaign_map_test.gd`, `delivery_test.gd` | 0 failures at `319dcee` |
-| Economy and rush simulators | Pass at `319dcee` |
+| `flutter analyze` | No issues for the staging 9 follow-up |
+| `flutter test` | 104 passed for the staging 9 follow-up |
+| Godot `campaign_map_test.gd`, `delivery_test.gd` | 0 failures for the staging 9 follow-up |
+| Economy and rush simulators | Both pass for the staging 9 follow-up |
 | Firestore rules emulator | 32 of 32 passed. Rules deployed by workflow run 49259078180 |
-| Latest staging build | `c3e9305` (PR #36). Run 49269682819 succeeded. PRs #37–#39 are **not** on staging yet |
+| Latest staging build | [Build 9](https://appdistribution.firebase.google.com/testerapps/1:257870871135:android:5ae5165fa4910d3d0079ea/releases/4o24gs7l8jmgo) at `2130ff0`, [workflow run 49295341098](https://github.com/vientranquangminh/last-parcel/actions/runs/49295341098). The follow-up awaits Android validation. |
 | Physical Android device | Not verified by an agent for anything since PR #21. The owner tests the staging builds |
 
 ## What is on `main`
@@ -72,6 +72,18 @@ Last updated: 2026-12-14, with `main` at `319dcee` (PR #39).
 Checkpoint schema is 8. The district gates are unchanged: Commercial from day 6 with 8 on-time deliveries, Industrial
 from day 16 with 30.
 
+## Staging 9 playtest follow-up
+
+- Campaign results explain each missing star and can preload a replay route for the best attainable total. Stars earned
+  on different attempts count together. The profit comparison is for the selected vehicle.
+- Parcel cards put words next to the load, payout and due minute. New days rotate a featured offer among unlocked
+  districts. The depot, built roads and unlocked areas stay in the same campaign town.
+- The Godot map shows the park greenway as an overpass, trims bridge rails to the water, and draws stalls on market days
+  and a barrier on closed roads. Courier motion and route paint follow the overpass.
+- Rush starts in Home town, then goes to Harbor and Old town before revisiting cities. A winning shift can open the
+  next city from the result and a failed shift shows how many points are needed. Existing best scores and unlocked
+  levels are preserved.
+
 ## Rush shifts
 
 Rush shifts answer the owner's feedback that the planner-only game was dull. The owner chose this direction (option B:
@@ -90,7 +102,7 @@ real-time dispatch with several maps).
   5. Road closures reroute the courier at the next junction.
   6. Parcels still owed at the end refund a quarter of their reward.
 - Pacing: travel runs at `rushTravelScale = 0.4` of planner time, and the clock at 0.5 game minutes per real second.
-- Records: best scores are kept locally in `rush_best_<id>`. A level opens after one star on the level before.
+- Records: best scores are kept locally in `rush_best_<id>`. A level opens after one star on the previous shift in the tour. Pre-tour unlocks are preserved locally.
 - Cities: the Harbor and Old town graphs are `assets/delivery/harbor_graph.json` and `old_town_graph.json`.
   - Each has a `layout`: world positions, islands and lots.
   - The node ids start with `h_` and `o_`. Their names and landmark kinds are in `deliveryStopName` and
@@ -99,16 +111,12 @@ real-time dispatch with several maps).
 
 ## Open work, roughly in priority order
 
-1. **Owner playtest of PRs #37–#39.** Push `main` to `staging` when the owner asks, then collect feedback on the rush
-   mode's pace, difficulty and controls on a real phone.
-2. **Open question for the owner:** the 💡 answer button loads the route with the most stars in the campaign and the
-   most profitable route in the daily challenge. Neither is the shortest route, and the owner expected the shortest.
-   The agent offered to switch the campaign to the most profitable route and is waiting for an answer.
-3. Rush mode follow-ups, all not started:
-   - a first-time tutorial or hint overlay;
-   - rewards that feed campaign coins (careful: checkpoint coin consistency);
-   - cloud backup of rush best scores, and possibly a leaderboard;
-   - the campaign map still uses only the Home town.
+1. **Owner playtest of the follow-up.** Push to staging when the owner asks. On Android, check a day divisible by three
+   with two banked stars, then retry for the solo stamp. Inspect the built shortcut and bridge camera at phone width,
+   compare consecutive featured districts, and clear Rush shift 1 to load Harbor directly.
+2. **Retention.** Check whether players understand why they missed a star and choose to try the next shift. The main
+   campaign keeps one persistent city. The three geographically distinct maps are in Rush.
+3. Rush follow-ups include a guided first shift, campaign coin rewards and cloud backup of scores.
 4. **Anti-cheat** for leaderboard scores through Cloud Functions. This needs the Firebase Blaze plan; the owner has not
    upgraded yet.
 5. **Google sign-in** and **Analytics**. The owner postponed both ("làm sau").

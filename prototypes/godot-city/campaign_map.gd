@@ -10,6 +10,8 @@ const CAMERA_OFFSET := Vector3(20.5, 42.0, 31.0)
 const PORTRAIT_OFFSET := Vector3(41.0, 44.0, 19.0)
 const WATER := Color("#b4dcd1")
 const HELPER := Color("#5fc7c0")
+const GREENWAY_RAMP := 0.29
+const GREENWAY_HEIGHT := 0.95
 const MAX_ZOOM := 4.0
 const STEP_ZOOM := 1.4
 const STEP_TURN := PI / 4.0
@@ -54,10 +56,12 @@ var helper_vehicle: Node3D
 var environment := Environment.new()
 var sun := DirectionalLight3D.new()
 var rain: CPUParticles3D
-var weather := ""
+var atmosphere := ""
 var helper_key := ""
 var state: Dictionary = {}
 var layout_key := ""
+var map_shape := ""
+var focus := -1
 var vehicle_key := ""
 var viewport_size := Vector2.ZERO
 var camera_offset := CAMERA_OFFSET
@@ -246,7 +250,13 @@ func _show_name(text: String, at: Vector3) -> void:
 
 func set_scene(snapshot: Dictionary) -> void:
 	state = snapshot
-	_read_layout(state.get("layout"))
+	var shape := JSON.stringify(state.get("layout"))
+	if shape != map_shape:
+		map_shape = shape
+		view_zoom = 1.0
+		view_yaw = 0.0
+		view_pan = Vector2.ZERO
+		_read_layout(state.get("layout"))
 	var route_roads := {}
 	var transit_zones := {}
 	for segment: Dictionary in state.segments + _helper_segments():
@@ -258,11 +268,13 @@ func set_scene(snapshot: Dictionary) -> void:
 		if (_is_open(road.from) and _is_open(road.to)) \
 				or route_roads.has(_road_key(road.from, road.to)):
 			roads.append(road)
-	var key := JSON.stringify([state.district, state.nodes, roads, state.depotSkin])
+	focus = int(state.get("focus", -1))
+	var key := JSON.stringify([state.district, state.nodes, roads, state.depotSkin,
+		state.get("layout"), focus, state.get("event", "")])
 	if key != layout_key:
 		layout_key = key
 		_build_land(roads, transit_zones)
-	_set_weather(str(state.get("event", "")))
+	_set_weather(str(state.get("event", "")), int(state.get("day", 0)))
 	_build_route()
 	_build_markers(roads)
 	_fit_camera()
@@ -359,11 +371,15 @@ func _build_land(roads: Array[Dictionary], transit_zones: Dictionary) -> void:
 	bounds.clear()
 	landmark_spots.clear()
 	var places := _place_landmarks()
+	var market_day: bool = state.get("event", "") == "marketDay"
 	for index in mini(int(state.district) + 1, islands.size()):
 		var island: Dictionary = islands[index]
 		var center: Vector3 = island.center
 		var size: Vector2 = island.size
-		art.island_base(land, center, size, island.grass)
+		var grass: Color = island.grass
+		if index == focus:
+			grass = grass.lightened(0.12)
+		art.island_base(land, center, size, grass)
 		_bound_island(center, size, 2.2)
 		for lot_index in island.lots.size():
 			var place: Vector2 = island.lots[lot_index]
@@ -371,7 +387,10 @@ func _build_land(roads: Array[Dictionary], transit_zones: Dictionary) -> void:
 			art.box(land, at - Vector3.UP * 0.065, Vector3(3.0, 0.12, 2.85), island.grass.lightened(0.18))
 			var taker: Variant = places.get(Vector2i(index, lot_index))
 			if taker == null:
-				art.lot(land, at, int(island.get("theme", index)), Vector2i(lot_index % 2, floori(lot_index / 2.0) % 2))
+				if market_day and (index == focus or (focus == -1 and index == 0)):
+					art.market_stall(land, at, lot_index)
+				else:
+					art.lot(land, at, int(island.get("theme", index)), Vector2i(lot_index % 2, floori(lot_index / 2.0) % 2))
 				continue
 			var node: Dictionary = state.nodes[taker]
 			art.landmark(land, str(node.landmark), at, _point(taker))
@@ -392,10 +411,27 @@ func _build_land(roads: Array[Dictionary], transit_zones: Dictionary) -> void:
 	for road in roads:
 		var a := _point(road.from)
 		var b := _point(road.to)
-		if road.get("project", false):
-			art.greenway(land, a, b)
+		if _is_overpass(road.from, road.to):
+			var ramp_a := _travel_point(road.from, road.to, GREENWAY_RAMP)
+			var ramp_b := _travel_point(road.from, road.to, 1.0 - GREENWAY_RAMP)
+			art.greenway(land, a, ramp_a, 0.58, 0.0, true)
+			art.greenway(land, ramp_a, ramp_b, 0.0, 0.0, true)
+			art.greenway(land, ramp_b, b, 0.0, 0.58, true)
+			for ramp: Vector3 in [ramp_a, ramp_b]:
+				art.box(land, ramp - Vector3.UP * 0.48, Vector3(0.32, 0.90, 0.32), ART.INK)
+				bounds.append(ramp + Vector3.UP * 0.36)
+		elif road.get("project", false):
+			art.greenway(land, a, b, 0.58, 0.58, false)
 		else:
-			art.street(land, a, b, state.nodes[road.from].district != state.nodes[road.to].district)
+			var from_district := int(state.nodes[road.from].district)
+			var to_district := int(state.nodes[road.to].district)
+			var bridge_road := from_district != to_district
+			var wet_span := Vector2(0, 1)
+			if bridge_road:
+				wet_span = Vector2(_bank_exit(a, b, from_district),
+					1.0 - _bank_exit(b, a, to_district))
+			art.street(land, a, b, bridge_road, wet_span, road.closed,
+				str(road.get("surface", "")))
 		if road.closed:
 			var barrier := art.box(land, (a + b) / 2.0 + Vector3.UP * 0.17,
 				Vector3(1.52, 0.35, 0.18), Color("#e3796a"))
@@ -406,6 +442,32 @@ func _build_land(roads: Array[Dictionary], transit_zones: Dictionary) -> void:
 		art.junction(land, point)
 		_bound_island(point, Vector2(1.8, 1.8), 1.1)
 	art.depot(land, _point(state.depot), state.depotSkin)
+
+
+func _bank_exit(a: Vector3, b: Vector3, district: int) -> float:
+	if district >= islands.size():
+		return 0.0
+	var island: Dictionary = islands[district]
+	var center: Vector3 = island.center
+	var half: Vector2 = island.size * 0.5
+	var direction := b - a
+	var fraction := 1.0
+	if absf(direction.x) > 0.001:
+		fraction = minf(fraction, (center.x + signf(direction.x) * half.x - a.x) / direction.x)
+	if absf(direction.z) > 0.001:
+		fraction = minf(fraction, (center.z + signf(direction.z) * half.y - a.z) / direction.z)
+	return clampf(fraction, 0.0, 1.0)
+
+
+func _is_overpass(from: String, to: String) -> bool:
+	return _road_key(from, to) == ["park", "south"]
+
+
+func _travel_point(from: String, to: String, fraction: float) -> Vector3:
+	var at := _point(from).lerp(_point(to), fraction)
+	if _is_overpass(from, to):
+		at.y += GREENWAY_HEIGHT * minf(1.0, minf(fraction, 1.0 - fraction) / GREENWAY_RAMP)
+	return at
 
 
 ## Returns which landmark node takes each open lot, keyed by island and lot index.
@@ -486,10 +548,10 @@ func _draw_dashes(segments: Array, color: Color, shift: float) -> void:
 		var b := _point(to)
 		var direction := b - a
 		var count := maxi(1, roundi(direction.length() / 0.58))
-		var side := Vector3(direction.z, 0, -direction.x).normalized() * shift * 2.0
+		var side := Vector3(direction.z, 0, -direction.x).normalized() * shift * 2.0 * (1.0 if from < to else -1.0)
 		for step in count:
-			var at := a.lerp(b, (step + 0.5) / count) + side
-			at.y = 0.075 + shift * 0.1
+			var at := _travel_point(from, to, (step + 0.5) / count) + side
+			at.y -= 0.045 - shift * 0.1
 			var dash := art.box(route, at, Vector3(0.21, 0.018, 0.33), color)
 			dash.rotation.y = atan2(direction.x, direction.z)
 			dash.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -548,7 +610,8 @@ func _drive(courier: Node3D, segments: Array, minutes: float, parked: Vector3) -
 				break
 			var a := _point(segment.from)
 			var b := _point(segment.to)
-			at = a.lerp(b, clampf(inverse_lerp(segment.start, segment.end, time), 0.0, 1.0))
+			at = _travel_point(segment.from, segment.to,
+				clampf(inverse_lerp(segment.start, segment.end, time), 0.0, 1.0))
 			angle = atan2(b.x - a.x, b.z - a.z)
 			if time <= segment.end:
 				break
@@ -612,14 +675,28 @@ func _light_scene() -> void:
 	camera.look_at(Vector3.ZERO)
 
 
-func _set_weather(event: String) -> void:
-	if event == weather:
+func _set_weather(event: String, day: int) -> void:
+	var key := "%s_%d" % [event, day % 3]
+	if atmosphere == key:
 		return
-	weather = event
+	atmosphere = key
 	var wet := event == "rain"
-	environment.background_color = WATER.darkened(0.28) if wet else WATER
-	environment.ambient_light_energy = 0.34 if wet else 0.43
-	sun.light_energy = 0.5 if wet else 0.74
+	var late := day > 0 and day % 3 == 2
+	if wet:
+		environment.background_color = WATER.darkened(0.28)
+		environment.ambient_light_energy = 0.34
+		sun.light_color = Color("#d9ecff")
+		sun.light_energy = 0.50
+	elif late:
+		environment.background_color = Color("#acc4ca")
+		environment.ambient_light_energy = 0.40
+		sun.light_color = Color("#ffd4a1")
+		sun.light_energy = 0.69
+	else:
+		environment.background_color = WATER
+		environment.ambient_light_energy = 0.43
+		sun.light_color = Color("#fff3de")
+		sun.light_energy = 0.74
 	if is_instance_valid(rain):
 		rain.queue_free()
 	rain = null

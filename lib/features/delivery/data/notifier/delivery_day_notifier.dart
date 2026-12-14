@@ -178,7 +178,9 @@ class DeliveryDayNotifier extends Notifier<DeliveryDayState> {
   /// Loads the best route into the plan so testers can see the answer.
   void showAnswer(RoadGraph graph) {
     if (state.phase != DeliveryPhase.planning) return;
-    final best = benchmark(graph)?.mostStars;
+    final routes = benchmark(graph);
+    final best =
+        routes?.forMissingStamps(state.todayStamps) ?? routes?.mostStars;
     if (best == null) return;
     _commit(
       state.update(selected: [for (final stop in best.stops) stop.order]),
@@ -198,19 +200,19 @@ class DeliveryDayNotifier extends Notifier<DeliveryDayState> {
   RouteBenchmark? _benchmark;
 
   /// Returns the best routes the current offers allow for the active vehicle.
-  RouteBenchmark? benchmark(RoadGraph graph) {
+  RouteBenchmark? benchmark(RoadGraph graph, {bool reserveHelper = true}) {
+    final helperStops = reserveHelper ? state.helperPlan?.stops : null;
     final key = (
       state.daily,
       state.day,
       state.garage.vehicle,
       state.projects.length,
       state.offers.length,
-      state.helperPlan?.stops.length,
+      helperStops,
     );
     if (key == _benchmarkKey) return _benchmark;
     final reserved = {
-      for (final stop in state.helperPlan?.stops ?? const <DeliveryStop>[])
-        stop.order.id,
+      for (final stop in helperStops ?? const <DeliveryStop>[]) stop.order.id,
     };
     _benchmarkKey = key;
     return _benchmark = benchmarkRoutes(
@@ -432,7 +434,7 @@ class DeliveryDayNotifier extends Notifier<DeliveryDayState> {
     _commit(state.update(tutorialSkipped: true));
   }
 
-  void replay() {
+  void replay({DeliveryPlan? suggestion}) {
     if (state.phase != DeliveryPhase.summary) return;
     GameDiagnostics.event('shift_retried', {
       'day': state.day,
@@ -440,6 +442,10 @@ class DeliveryDayNotifier extends Notifier<DeliveryDayState> {
     });
     _commit(
       DeliveryDayState(
+        selected: [
+          for (final stop in suggestion?.stops ?? const <DeliveryStop>[])
+            stop.order,
+        ],
         day: state.day,
         rankedShift: state.rankedShift,
         stamps: state.stamps,

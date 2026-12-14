@@ -21,6 +21,8 @@ func _run() -> void:
 		"nodes": {
 			"depot": {"x": 0.16, "y": 0.76, "district": 0},
 			"center": {"x": 0.66, "y": 0.48, "district": 0},
+			"park": {"x": 0.47, "y": 0.30, "district": 0},
+			"south": {"x": 0.47, "y": 0.76, "district": 0},
 			"square": {"x": 0.38, "y": 0.48, "district": 1},
 			"west": {"x": 0.16, "y": 0.48, "district": 1},
 		},
@@ -107,6 +109,17 @@ func _run() -> void:
 	map_view.set_scene(snapshot)
 	_expect(_descendants(map_view.land) > plain, "A built shortcut is drawn as a tree-lined greenway.")
 	_expect(map_view.route.get_child_count() > 0, "The route stays drawn over a built shortcut.")
+	var crossing_height: float = map_view._travel_point("park", "south", 0.49).y
+	_expect(crossing_height > map_view._travel_point("center", "square", 0.5).y + 0.8,
+		"The park shortcut clears the street below it.")
+	_expect(map_view._travel_point("south", "park", 0.51).is_equal_approx(
+		map_view._travel_point("park", "south", 0.49)), "Both travel directions share the overpass.")
+	_expect(map_view._travel_point("park", "south", 0.0).is_equal_approx(map_view._point("park")),
+		"The overpass begins at street level.")
+	var home_bank: float = map_view._bank_exit(map_view._point("center"), map_view._point("square"), 0)
+	var canal_bank: float = 1.0 - map_view._bank_exit(map_view._point("square"), map_view._point("center"), 1)
+	_expect(home_bank > 0.0 and home_bank < canal_bank and canal_bank < 1.0,
+		"Bridge rails occupy only the open water between the island banks.")
 	for size in [Vector2i(320, 520), Vector2i(390, 290)]:
 		preview.size = size
 		await process_frame

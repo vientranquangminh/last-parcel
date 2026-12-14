@@ -33,8 +33,8 @@ void main() {
     );
     await tester.runAsync(() => container.read(rushProvider.future));
     await tester.pumpAndSettle();
-    final first = RushLevel.all.first;
-    final second = RushLevel.all[1];
+    final first = RushLevel.tour.first;
+    final second = RushLevel.tour[1];
     expect(find.text('Shift 1'), findsOneWidget);
     expect(find.byKey(ValueKey('rush-start-${second.id}')), findsNothing);
     expect(find.text('Win a star on the shift before to unlock'), findsWidgets);

@@ -10,6 +10,34 @@ import '../../data/model/shift_challenge.dart';
 import '../../data/state/delivery_day_state.dart';
 import 'depot_plate.dart';
 
+/// Describes the condition for a campaign stamp.
+String shiftStampGoal(
+  BuildContext context,
+  ShiftChallenge challenge,
+  ShiftStamp stamp,
+) {
+  final strings = context.localization;
+  final minutes = challenge.sprintMinutes;
+  return switch (stamp) {
+    ShiftStamp.cleared => strings.shiftClearGoal(challenge.requiredOnTime),
+    ShiftStamp.cargo =>
+      challenge.usePair
+          ? strings.shiftPairGoal
+          : strings.shiftCargoGoal(challenge.cargoUnits),
+    ShiftStamp.sprint when minutes == null => strings.coachNoStampRoute,
+    ShiftStamp.sprint when challenge.expressSprint => strings.shiftExpressGoal(
+      minutes!,
+    ),
+    ShiftStamp.sprint when challenge.soloSprint => strings.shiftSoloGoal(
+      minutes!,
+    ),
+    ShiftStamp.sprint => strings.shiftSprintGoal(
+      challenge.sprintStops,
+      minutes!,
+    ),
+  };
+}
+
 class ShiftStampBoard extends StatelessWidget {
   const ShiftStampBoard({
     super.key,
@@ -100,12 +128,6 @@ class ShiftStampBoard extends StatelessWidget {
     final theme = Theme.of(context);
     final earned = day.todayStamps;
     final projected = challenge.earnedBy(plan);
-    final minutes = challenge.sprintMinutes!;
-    final sprintGoal = challenge.expressSprint
-        ? strings.shiftExpressGoal(minutes)
-        : challenge.soloSprint
-        ? strings.shiftSoloGoal(minutes)
-        : strings.shiftSprintGoal(challenge.sprintStops, minutes);
     return SingleChildScrollView(
       padding: EdgeInsets.all(16.r),
       child: Column(
@@ -120,19 +142,7 @@ class ShiftStampBoard extends StatelessWidget {
               strings.shiftCampaignCount(day.campaignStamps),
               style: theme.textTheme.bodySmall,
             ),
-          for (final (stamp, description) in [
-            (
-              ShiftStamp.cleared,
-              strings.shiftClearGoal(challenge.requiredOnTime),
-            ),
-            (
-              ShiftStamp.cargo,
-              challenge.usePair
-                  ? strings.shiftPairGoal
-                  : strings.shiftCargoGoal(challenge.cargoUnits),
-            ),
-            (ShiftStamp.sprint, sprintGoal),
-          ])
+          for (final stamp in ShiftStamp.values)
             Padding(
               padding: EdgeInsets.only(top: 10.h),
               child: Row(
@@ -147,7 +157,9 @@ class ShiftStampBoard extends StatelessWidget {
                     color: theme.colorScheme.primary,
                   ),
                   SizedBox(width: 8.w),
-                  Expanded(child: Text(description)),
+                  Expanded(
+                    child: Text(shiftStampGoal(context, challenge, stamp)),
+                  ),
                 ],
               ),
             ),

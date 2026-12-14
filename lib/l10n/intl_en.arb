@@ -650,10 +650,10 @@
             }
         }
     },
-    "coachBestFound": "Best route! No plan earns more today.",
-    "coachMoreProfit": "The best route earns {coins} more coins.",
+    "coachBestFound": "Highest profit found for your vehicle.",
+    "coachMoreProfit": "Your vehicle could earn {coins} more on another route.",
     "coachMoreStars": "Another plan reaches {stars}/3 stamps.",
-    "coachShowBest": "Show best route",
+    "coachShowBest": "Compare routes",
     "coachBestRoute": "Best: {stops} · {coins} coins",
     "coachStarsRoute": "Most stamps: {stops} · {stars}/3",
     "coachEarned": "+{coins} coins",
@@ -1045,5 +1045,77 @@
     "placeOldMansion": "Old mansion",
     "mapHomeTown": "Home town",
     "mapHarbor": "Harbor",
-    "mapOldTown": "Old town"
+    "mapOldTown": "Old town",
+    "coachMissingStamps": "Stars still available: {count}",
+    "@coachMissingStamps": {
+        "placeholders": {
+            "count": {
+                "type": "int"
+            }
+        }
+    },
+    "coachRetryForStars": "Retry with a route for {stars}/3 stars",
+    "@coachRetryForStars": {
+        "placeholders": {
+            "stars": {
+                "type": "int"
+            }
+        }
+    },
+    "coachNoStampRoute": "No route found for the remaining stars with this vehicle.",
+    "parcelLoadAndPay": "Load {load} · {reward} coins",
+    "@parcelLoadAndPay": {
+        "placeholders": {
+            "load": {
+                "type": "int"
+            },
+            "reward": {
+                "type": "int"
+            }
+        }
+    },
+    "parcelDue": "Due by minute {minute}",
+    "@parcelDue": {
+        "placeholders": {
+            "minute": {
+                "type": "int"
+            }
+        }
+    },
+    "rushFirstSteps": "Accept parcels at the depot. Tap Go to leave, or tap a loaded parcel to deliver it first.",
+    "rushTarget": "Score {score} to unlock the next city.",
+    "@rushTarget": {
+        "placeholders": {
+            "score": {
+                "type": "int"
+            }
+        }
+    },
+    "rushNextCity": "Next shift · {city}",
+    "@rushNextCity": {
+        "placeholders": {
+            "city": {
+                "type": "String"
+            }
+        }
+    },
+    "featuredDistrict": "Today’s featured area · {district}",
+    "@featuredDistrict": {
+        "placeholders": {
+            "district": {
+                "type": "String"
+            }
+        }
+    },
+    "rushNextStar": "{points} more points for {stars} stars.",
+    "@rushNextStar": {
+        "placeholders": {
+            "points": {
+                "type": "int"
+            },
+            "stars": {
+                "type": "int"
+            }
+        }
+    }
 }

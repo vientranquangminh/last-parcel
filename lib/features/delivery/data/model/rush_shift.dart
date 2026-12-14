@@ -107,6 +107,15 @@ class RushLevel extends Equatable {
     ),
   ];
 
+  static final tour = List<RushLevel>.unmodifiable(
+    [0, 3, 5, 1, 4, 2, 6].map((index) => all[index]),
+  );
+
+  RushLevel? get nextInTour {
+    final index = tour.indexOf(this);
+    return index >= 0 && index + 1 < tour.length ? tour[index + 1] : null;
+  }
+
   /// Returns how many stars [score] earns.
   int starsFor(int score) => stars.where((goal) => score >= goal).length;
 

@@ -91,7 +91,7 @@ class _RushPageState extends ConsumerState<RushPage>
               title: Text(
                 shift == null
                     ? strings.rushTitle
-                    : '${strings.rushLevel(RushLevel.all.indexOf(shift.level) + 1)}'
+                    : '${strings.rushLevel(RushLevel.tour.indexOf(shift.level) + 1)}'
                           ' · ${rushMapName(context, shift.level.map)}',
               ),
               leading: AppPlatformIconButton(
@@ -142,8 +142,10 @@ class _RushPageState extends ConsumerState<RushPage>
           strings.rushIntro,
           style: theme.textTheme.bodyMedium?.copyWith(color: colors.onSurface),
         ),
+        SizedBox(height: 6.h),
+        Text(strings.rushFirstSteps, style: theme.textTheme.bodySmall),
         SizedBox(height: 12.h),
-        for (final (index, level) in RushLevel.all.indexed) ...[
+        for (final (index, level) in RushLevel.tour.indexed) ...[
           AppPlatformCard(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -542,6 +544,26 @@ class _RushPageState extends ConsumerState<RushPage>
               ),
               style: theme.textTheme.bodyMedium?.copyWith(color: colors.error),
             ),
+          if (shift.stars < shift.level.stars.length)
+            Text(
+              shift.stars == 0
+                  ? strings.rushTarget(shift.level.stars.first)
+                  : strings.rushNextStar(
+                      shift.level.stars[shift.stars] - shift.score,
+                      shift.stars + 1,
+                    ),
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: shift.stars == 0 ? colors.error : colors.onSurface,
+              ),
+            ),
+          if (shift.level.nextInTour case final next? when shift.stars > 0) ...[
+            SizedBox(height: 8.h),
+            AppPlatformElevatedButton(
+              key: const ValueKey('rush-next-city'),
+              text: strings.rushNextCity(rushMapName(context, next.map)),
+              onPressed: () => notifier.start(next),
+            ),
+          ],
           SizedBox(height: 8.h),
           Row(
             children: [
