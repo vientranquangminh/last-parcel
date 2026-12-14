@@ -1287,5 +1287,19 @@
     "trialPlaceBakery": "Bakery",
     "trialPlaceMarket": "Market",
     "trialPlaceFlorist": "Florist",
-    "trialPlacePier": "Pier"
+    "trialPlacePier": "Pier",
+    "trialOpenPlan": "View 2D route map",
+    "trialClosePlan": "Back to the 3D city",
+    "trialPending": "To deliver",
+    "trialDeliveredGroup": "Delivered · {count}",
+    "trialPaved": "Paved road",
+    "trialClosedLeg": "Closed",
+    "@trialDeliveredGroup": {
+      "placeholders": {
+        "count": {
+          "type": "int"
+        }
+      }
+    },
+  "trialRoughLeg": "Rough road"
 }

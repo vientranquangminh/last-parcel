@@ -6,6 +6,8 @@ const FACES := {
 	"happy": Color("#ffd166"),
 	"satisfied": Color("#a8e6a1"),
 	"angry": Color("#ff7b6b"),
+	"thumb": Color("#a8e6a1"),
+	"damaged": Color("#ffad82"),
 }
 const INK := Color("#294653")
 const CONFETTI := [Color("#ff6f91"), Color("#4fb3d9"), Color("#ffbf54"), Color("#8bc34a")]
@@ -41,7 +43,7 @@ func _draw() -> void:
 	var bounce := 1.0 + 0.25 * sin(minf(age / 0.35, 1.0) * PI)
 	var radius := 20.0 * pop * bounce
 	var center := Vector2(size.x / 2.0, 34.0)
-	if mood == "happy":
+	if mood in ["happy", "thumb"]:
 		for index in 10:
 			var angle := TAU * index / 10.0 + age
 			var reach := 26.0 + age * 30.0
@@ -56,6 +58,20 @@ func _draw() -> void:
 	draw_circle(center, radius + 2.5, INK)
 	draw_circle(center, radius, FACES.get(mood, FACES.satisfied))
 	if pop < 1.0:
+		return
+	if mood == "thumb":
+		var thumb := PackedVector2Array()
+		for point in [Vector2(-6, -2), Vector2(-1, -5), Vector2(2, -13), Vector2(6, -13),
+				Vector2(7, -10), Vector2(5, -4), Vector2(13, -4), Vector2(14, 0),
+				Vector2(10, 9), Vector2(-6, 9)]:
+			thumb.append(center + point)
+		draw_colored_polygon(thumb, INK)
+		draw_rect(Rect2(center + Vector2(-12, -2), Vector2(4, 11)), INK)
+		return
+	if mood == "damaged":
+		draw_rect(Rect2(center - Vector2(11, 9), Vector2(22, 18)), INK, false, 2.6)
+		draw_polyline(PackedVector2Array([center + Vector2(2, -9), center + Vector2(-3, -1),
+			center + Vector2(3, 2), center + Vector2(-1, 9)]), INK, 2.6)
 		return
 	var eye := radius * 0.32
 	for side in [-1.0, 1.0]:

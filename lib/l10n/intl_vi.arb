@@ -392,5 +392,12 @@
     "trialPlaceBakery": "Tiệm bánh",
     "trialPlaceMarket": "Chợ",
     "trialPlaceFlorist": "Tiệm hoa",
-    "trialPlacePier": "Bến tàu"
+    "trialPlacePier": "Bến tàu",
+    "trialOpenPlan": "Xem sơ đồ đường 2D",
+    "trialClosePlan": "Về bản đồ 3D",
+    "trialPending": "Chờ giao",
+    "trialDeliveredGroup": "Đã giao · {count}",
+    "trialPaved": "Đường tốt",
+    "trialClosedLeg": "Đang đóng",
+  "trialRoughLeg": "Đường xấu"
 }

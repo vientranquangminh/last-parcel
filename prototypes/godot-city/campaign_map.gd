@@ -43,6 +43,14 @@ var camera := Camera3D.new()
 var marker_layer := CanvasLayer.new()
 var bubble_layer := CanvasLayer.new()
 var markers: Array[Dictionary] = []
+var gate_layer := Node3D.new()
+var gate_arm: Node3D
+var gate_motion: Tween
+var gate_key := ""
+var gate_closed := false
+var trial_run := -1
+var trial_delivered := {}
+var trial_rough_event := 0
 var islands: Array = ISLANDS
 var positions: Dictionary = POSITIONS
 var landmark_spots: Array[Dictionary] = []
@@ -82,6 +90,7 @@ func _ready() -> void:
 	Engine.max_fps = 30
 	add_child(land)
 	add_child(route)
+	add_child(gate_layer)
 	add_child(marker_layer)
 	add_child(bubble_layer)
 	_light_scene()
@@ -278,6 +287,7 @@ func set_scene(snapshot: Dictionary) -> void:
 		layout_key = key
 		_build_land(roads, transit_zones)
 	_set_weather(str(state.get("event", "")), int(state.get("day", 0)))
+	_sync_trial_gate(roads)
 	_build_route()
 	_build_markers(roads)
 	_fit_camera()
@@ -298,6 +308,7 @@ func set_scene(snapshot: Dictionary) -> void:
 			helper_vehicle = art.courier(state.helper.van, state.scooterSkin)
 			add_child(helper_vehicle)
 	_move_vehicle()
+	_trial_feedback()
 
 
 func _process(delta: float) -> void:
@@ -314,7 +325,8 @@ func _process(delta: float) -> void:
 		return is_instance_valid(reaction.control) and not reaction.control.is_queued_for_deletion())
 	for reaction in reactions:
 		var bubble: Control = reaction.control
-		bubble.position = camera.unproject_position(reaction.at) - Vector2(bubble.size.x / 2.0, bubble.size.y + bubble.rise())
+		var offset := Vector2(bubble.size.x / 2.0, bubble.size.y + bubble.rise()) * bubble.scale
+		bubble.position = camera.unproject_position(reaction.at) - offset
 	if is_instance_valid(name_chip):
 		name_age += delta
 		name_chip.modulate.a = clampf((NAME_SECONDS - name_age) / 0.4, 0.0, 1.0)
@@ -346,6 +358,8 @@ func _react() -> void:
 ## Shows a [param mood] bubble paying [param coins] above [param at].
 func react(mood: String, coins: int, at: Vector3) -> Control:
 	var bubble: Control = REACTION.new()
+	if state.get("trial", false):
+		bubble.scale = Vector2.ONE * _trial_ui_scale()
 	bubble.mood = mood
 	bubble.coins = coins
 	bubble.font = STYLE.BOLD
@@ -401,6 +415,15 @@ func _build_land(roads: Array[Dictionary], transit_zones: Dictionary) -> void:
 			var node: Dictionary = state.nodes[taker]
 			art.landmark(land, str(node.landmark), at, _point(taker))
 			landmark_spots.append({"id": taker, "name": str(node.get("name", taker)), "at": at})
+	if trial:
+		for id: String in state.nodes:
+			var node: Dictionary = state.nodes[id]
+			if not node.has("site") or not node.has("landmark"):
+				continue
+			var at := _trial_site(id)
+			art.trial_walkway(land, _point(id), at)
+			art.landmark(land, str(node.landmark), at, _point(id))
+			landmark_spots.append({"id": id, "name": str(node.get("name", id)), "at": at})
 	var next_zone := int(state.district) + 1
 	for index in range(next_zone, islands.size()):
 		if index != next_zone and not transit_zones.has(index):
@@ -440,7 +463,7 @@ func _build_land(roads: Array[Dictionary], transit_zones: Dictionary) -> void:
 				str(road.get("surface", "")))
 			if trial and road.get("surface", "") == "rough":
 				art.rough_street(land, a, b)
-		if road.closed:
+		if road.closed and not (trial and road.get("gate", false)):
 			var barrier := art.box(land, (a + b) / 2.0 + Vector3.UP * 0.17,
 				Vector3(1.52, 0.35, 0.18), Color("#e3796a"))
 			barrier.rotation.y = atan2(b.x - a.x, b.z - a.z)
@@ -483,7 +506,7 @@ func _place_landmarks() -> Dictionary:
 	var pairs: Array = []
 	for id: String in state.nodes:
 		var node: Dictionary = state.nodes[id]
-		if not node.has("landmark") or not _is_open(id):
+		if not node.has("landmark") or node.has("site") or not _is_open(id):
 			continue
 		var at := _point(id)
 		for index in mini(int(state.district) + 1, islands.size()):
@@ -571,7 +594,8 @@ func _build_markers(roads: Array[Dictionary]) -> void:
 	markers.clear()
 	var trial: bool = state.get("trial", false)
 	var depot_text := str(state.depotLabel) if trial else str(state.depotLabel).left(1)
-	_marker(depot_text, state.depotLabel, _point(state.depot) + Vector3.UP * 1.25,
+	var depot_at := _point(state.depot) + (Vector3(-0.25, 1.7, 2.1) if trial else Vector3.UP * 1.25)
+	_marker(depot_text, state.depotLabel, depot_at,
 		STYLE.NAVY, STYLE.CREAM, trial)
 	for road in roads:
 		if road.label != "":
@@ -589,8 +613,8 @@ func _build_markers(roads: Array[Dictionary]) -> void:
 			if done:
 				fill = Color("#a9d7bd") if order.get("onTime", false) else Color("#edb09d")
 			text = "%s · %s" % [text, str(order.label)]
-		var marker := _marker(text, order.label,
-			_point(order.at) + Vector3.UP * 1.28, fill, STYLE.INK, trial)
+		var at := _trial_site(order.at) + Vector3.UP * 2.35 if trial else _point(order.at) + Vector3.UP * 1.28
+		var marker := _marker(text, order.label, at, fill, STYLE.INK, trial)
 		var enabled: bool = state.interactive and order.get("enabled", true)
 		marker.mouse_filter = Control.MOUSE_FILTER_STOP if enabled else Control.MOUSE_FILTER_IGNORE
 		marker.pressed.connect(func():
@@ -605,7 +629,9 @@ func _marker(text: String, label: String, at: Vector3, fill: Color, ink: Color, 
 	marker.tooltip_text = label
 	marker.custom_minimum_size = Vector2(34, 27) if named else Vector2(34, 34)
 	if named:
-		marker.add_theme_font_size_override("font_size", 12)
+		var ui_scale := _trial_ui_scale()
+		marker.custom_minimum_size = Vector2(38, 32) * ui_scale
+		marker.add_theme_font_size_override("font_size", roundi(15.0 * ui_scale))
 	marker.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	marker_layer.add_child(marker)
 	markers.append({"control": marker, "at": at})
@@ -634,8 +660,78 @@ func _drive(courier: Node3D, segments: Array, minutes: float, parked: Vector3) -
 			angle = atan2(b.x - a.x, b.z - a.z)
 			if time <= segment.end:
 				break
+	var shake := 0.0
+	if state.get("trial", false) and progress != null and not segments.is_empty() and segments[0].get("rough", false):
+		shake = sin(float(progress) * TAU * 5.0)
+		at.y += absf(shake) * 0.15
 	courier.position = at
-	courier.rotation.y = angle
+	courier.rotation = Vector3(0, angle, shake * 0.10)
+
+
+func _trial_site(id: String) -> Vector3:
+	var site: Array = state.nodes[id].get("site", [])
+	return Vector3(site[0], 0.04, site[1]) if site.size() == 2 else _point(id)
+
+
+func _trial_ui_scale() -> float:
+	if OS.has_feature("web"):
+		var window := JavaScriptBridge.get_interface("window")
+		if window != null:
+			return clampf(float(window.devicePixelRatio), 1.0, 3.5)
+	return 1.0
+
+
+func _sync_trial_gate(roads: Array[Dictionary]) -> void:
+	var gate: Dictionary = {}
+	if state.get("trial", false):
+		for road in roads:
+			if road.get("gate", false):
+				gate = road
+				break
+	var key := "" if gate.is_empty() else "%s_%s_%s" % [map_shape, gate.from, gate.to]
+	if key != gate_key:
+		gate_key = key
+		if is_instance_valid(gate_motion):
+			gate_motion.kill()
+		_clear(gate_layer)
+		gate_arm = null
+		if not gate.is_empty():
+			gate_closed = gate.closed
+			gate_arm = art.trial_gate(gate_layer, _point(gate.from), _point(gate.to))
+			gate_arm.rotation.z = 0.0 if gate_closed else PI * 0.48
+	elif is_instance_valid(gate_arm) and gate_closed != gate.closed:
+		gate_closed = gate.closed
+		if is_instance_valid(gate_motion):
+			gate_motion.kill()
+		gate_motion = create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		gate_motion.tween_property(gate_arm, "rotation:z", 0.0 if gate_closed else PI * 0.48, 0.48)
+
+
+func _trial_feedback() -> void:
+	if not state.get("trial", false):
+		return
+	var run_id := int(state.get("trialRun", -1))
+	if run_id != trial_run:
+		trial_run = run_id
+		trial_delivered.clear()
+		trial_rough_event = int(state.get("roughEvent", 0))
+		_clear(bubble_layer)
+		reactions.clear()
+		for order: Dictionary in state.orders:
+			if order.has("outcome"):
+				trial_delivered[order.id] = true
+		return
+	for order: Dictionary in state.orders:
+		if not order.has("outcome") or trial_delivered.has(order.id):
+			continue
+		trial_delivered[order.id] = true
+		var mood := {"early": "thumb", "onTime": "happy", "late": "angry", "damaged": "damaged"}
+		react(mood.get(order.outcome, "satisfied"), 0, _trial_site(order.at) + Vector3.UP * 0.9)
+	var rough_event := int(state.get("roughEvent", 0))
+	if rough_event != trial_rough_event:
+		trial_rough_event = rough_event
+		if state.get("roughDamage", false):
+			react("damaged", 0, _point(state.get("parked", state.depot)))
 
 
 func _fit_camera() -> void:

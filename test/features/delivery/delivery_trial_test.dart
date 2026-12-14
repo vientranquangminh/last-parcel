@@ -18,6 +18,18 @@ void main() {
           level.points.keys.every((id) => level.districtOf(id) >= 0),
           isTrue,
         );
+        expect(
+          level.buildings.keys.toSet(),
+          level.parcels.map((p) => p.place).toSet(),
+        );
+        for (final parcel in level.parcels) {
+          final curb = level.points[parcel.id]!;
+          final building = level.buildings[parcel.place]!;
+          expect((curb.x == building.x) != (curb.y == building.y), isTrue);
+          final island = level.islands[level.districtOf(parcel.id)];
+          expect((building.x - island.x).abs() * 2, lessThan(island.width));
+          expect((building.y - island.y).abs() * 2, lessThan(island.height));
+        }
         for (final edge in level.graph.edges) {
           final a = level.points[edge.from]!;
           final b = level.points[edge.to]!;
@@ -133,12 +145,34 @@ void main() {
       expect(run.active, isNull);
       run.selectRoute(route);
       expect(run.fork, isNull);
+      expect(run.roughEvent, route == TrialRoute.shortcut ? 1 : 0);
+      expect(run.roughDamage, route == TrialRoute.shortcut);
       run.advance(20);
       final shortcut = route == TrialRoute.shortcut;
       expect(run.arrivalOf(florist)!.damaged, shortcut);
       expect(run.arrivalOf(factory)!.onTime(factory), shortcut);
       expect(run.onTime, 1);
     }
+  });
+
+  test('arrival feedback follows the actual deadline and condition', () {
+    const parcel = TrialParcel(TrialPlace.bakery, 20);
+    expect(
+      const TrialArrival(15, damaged: false).outcomeFor(parcel),
+      TrialOutcome.early,
+    );
+    expect(
+      const TrialArrival(20, damaged: false).outcomeFor(parcel),
+      TrialOutcome.onTime,
+    );
+    expect(
+      const TrialArrival(21, damaged: false).outcomeFor(parcel),
+      TrialOutcome.late,
+    );
+    expect(
+      const TrialArrival(15, damaged: true).outcomeFor(parcel),
+      TrialOutcome.damaged,
+    );
   });
 
   test('rush hour punishes grouping the fragile order with the urgent factory stop', () {

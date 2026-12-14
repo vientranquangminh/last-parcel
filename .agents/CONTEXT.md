@@ -66,8 +66,10 @@ horizontal and vertical links. A timed closure swaps to a graph without the clos
 diverging junction if the quickest path uses a rough road and a safe path exists. The player chooses between the two
 estimated durations while the clock runs. A route choice is committed until delivery or retargeting. The page speeds up
 empty depot returns without changing the simulation schedule. The Android `GodotCityView` bridge sends the active
-street for vehicle motion, two route traces at a fork, and named markers for all addresses. A tilted camera with fixed yaw
-keeps streets aligned with the screen. Best scores live in SharedPreferences separately from campaign checkpoints.
+street for vehicle motion, two route traces at a fork, and outcome events for the delivery and rough-road animations.
+Trials author building positions separately from the road graph. Both renderers put destination signs over those
+buildings, and the courier still stops at a connected curb. The optional 2D planning view stays in the same run and
+shows rough and blocked links. Best scores live in SharedPreferences separately from campaign checkpoints.
 
 The guest route at `/` opens `lib/features/delivery/presentation/view/delivery_page.dart`. The feature uses Riverpod for the day state and keeps pathfinding, timing and settlement calculations in pure Dart models. Its bundled graph and artwork are in `assets/delivery/`. The template login placeholder is at `/onboarding`.
 

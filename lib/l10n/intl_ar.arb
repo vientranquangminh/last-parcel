@@ -392,5 +392,12 @@
     "trialPlaceBakery": "المخبز",
     "trialPlaceMarket": "السوق",
     "trialPlaceFlorist": "متجر الزهور",
-    "trialPlacePier": "الرصيف"
+    "trialPlacePier": "الرصيف",
+    "trialOpenPlan": "عرض خريطة الطريق ثنائية الأبعاد",
+    "trialClosePlan": "العودة إلى المدينة ثلاثية الأبعاد",
+    "trialPending": "بانتظار التوصيل",
+    "trialDeliveredGroup": "تم التوصيل · {count}",
+    "trialPaved": "طريق معبّد",
+    "trialClosedLeg": "مغلق",
+  "trialRoughLeg": "طريق وعر"
 }

@@ -19,6 +19,7 @@ class GodotCityView extends StatefulWidget {
     required this.fallback,
     this.onSelect,
     this.canRotate = true,
+    this.preferFlat = false,
   });
 
   final String scene;
@@ -26,6 +27,7 @@ class GodotCityView extends StatefulWidget {
   final Widget fallback;
   final ValueChanged<String>? onSelect;
   final bool canRotate;
+  final bool preferFlat;
 
   static bool get supported => !kIsWeb && Platform.isAndroid;
 
@@ -118,11 +120,12 @@ class _GodotCityViewState extends State<GodotCityView> {
   Widget build(BuildContext context) {
     if (!GodotCityView.supported || _failed) return widget.fallback;
     final strings = context.localization;
+    final show3d = _ready && !widget.preferFlat;
     return Stack(
       fit: StackFit.expand,
       children: [
         IgnorePointer(
-          ignoring: !_ready,
+          ignoring: !show3d,
           child: Semantics(
             label: strings.deliveryMap3d,
             child: AndroidView(
@@ -139,12 +142,13 @@ class _GodotCityViewState extends State<GodotCityView> {
             ),
           ),
         ),
-        if (_ready)
+        if (show3d)
           PositionedDirectional(
             end: 8.w,
             top: 8.h,
             child: MapCameraControls(
               canRotate: widget.canRotate,
+              horizontal: !widget.canRotate,
               onCommand: (command) => unawaited(
                 _send('camera', switch (command) {
                   MapCameraCommand.zoomIn => 'in',
@@ -155,7 +159,7 @@ class _GodotCityViewState extends State<GodotCityView> {
               ),
             ),
           ),
-        if (!_ready) widget.fallback,
+        Offstage(offstage: show3d, child: widget.fallback),
       ],
     );
   }
