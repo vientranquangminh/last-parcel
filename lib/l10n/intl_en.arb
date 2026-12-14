@@ -1,5 +1,6 @@
 {
     "@@locale": "en",
+    "language": "Language",
     "login": "Login",
     "showPassword": "Show password",
     "hidePassword": "Hide password",

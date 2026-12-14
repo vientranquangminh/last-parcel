@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../common/extensions/build_context_ext.dart';
+import '../../../../common/resources/app_language.dart';
 import '../../../../common/widgets/app_circular_progress_indicator.dart';
 import '../../../../common/widgets/app_platform_elevated_button.dart';
 import '../../../../common/widgets/app_platform_outlined_button.dart';
@@ -125,6 +126,42 @@ class _DeliveryPageState extends ConsumerState<DeliveryPage>
     }
   }
 
+  Future<void> _chooseLanguage() async {
+    final current = Localizations.localeOf(context);
+    final locale = await showAppModalSheet<Locale>(
+      context,
+      builder: (sheetContext) => Padding(
+        padding: EdgeInsets.all(16.r),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              sheetContext.localization.language,
+              style: Theme.of(sheetContext).textTheme.titleLarge,
+            ),
+            for (final (code, name) in const [
+              ('en', 'English'),
+              ('vi', 'Tiếng Việt'),
+              ('ar', 'العربية'),
+            ])
+              Semantics(
+                selected: current.languageCode == code,
+                child: AppPlatformTextButton(
+                  text: name,
+                  icon: current.languageCode == code ? Icons.check : null,
+                  onPressed: () => Navigator.of(sheetContext).pop(Locale(code)),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (mounted && locale != null && locale != current) {
+      await ref.read(appLanguageProvider.notifier).select(locale);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final strings = context.localization;
@@ -158,12 +195,23 @@ class _DeliveryPageState extends ConsumerState<DeliveryPage>
           data: (session) => Column(
             children: [
               if (day.phase != DeliveryPhase.delivering)
-                AppPlatformTextButton(
-                  text: strings.backupAccount,
-                  onPressed: () => showAppModalSheet<void>(
-                    context,
-                    builder: (_) => const BackupAccountSheet(),
-                  ),
+                Wrap(
+                  alignment: WrapAlignment.center,
+                  spacing: 4.w,
+                  children: [
+                    AppPlatformTextButton(
+                      text: strings.backupAccount,
+                      onPressed: () => showAppModalSheet<void>(
+                        context,
+                        builder: (_) => const BackupAccountSheet(),
+                      ),
+                    ),
+                    AppPlatformTextButton(
+                      text: strings.language,
+                      icon: Icons.language,
+                      onPressed: _chooseLanguage,
+                    ),
+                  ],
                 ),
               if (session.cloud case final backup?)
                 if (backup.ready)

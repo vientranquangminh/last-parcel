@@ -1,5 +1,6 @@
 {
     "@@locale": "vi",
+    "language": "Ngôn ngữ",
     "login": "Đăng nhập",
     "showPassword": "Hiện mật khẩu",
     "hidePassword": "Ẩn mật khẩu",

@@ -17,7 +17,8 @@ var camera := Camera3D.new()
 var camera_offset := CAMERA_OFFSET
 var car: Node3D
 var ride: Tween
-var notice := "Chạm các điểm giao theo thứ tự bạn muốn."
+var notice_key := "PLAN_HINT"
+var notice_args: Array = []
 
 
 func _ready() -> void:
@@ -33,6 +34,7 @@ func _ready() -> void:
 	hud.dispatch_pressed.connect(_dispatch)
 	hud.expand_pressed.connect(_expand)
 	hud.skip_pressed.connect(_finish)
+	hud.language_changed.connect(_refresh)
 	_build_city()
 	_refresh()
 	_fit_camera(1)
@@ -148,7 +150,8 @@ func _toggle_order(id: String) -> void:
 	else:
 		selected.append(id)
 	var stops := game.plan(selected)
-	notice = "Chạm các điểm giao theo thứ tự bạn muốn."
+	notice_key = "PLAN_HINT"
+	notice_args.clear()
 	if not stops.is_empty():
 		var income := 0
 		var late := 0
@@ -156,16 +159,16 @@ func _toggle_order(id: String) -> void:
 			income += stop.pay
 			if not stop.on_time:
 				late += 1
-		notice = "%d điểm giao · Dự kiến %d xu" % [stops.size(), income]
-		if late > 0:
-			notice += " · %d đơn giao trễ" % late
+		notice_key = "PLAN_LATE" if late > 0 else "PLAN_TOTAL"
+		notice_args = [income, late] if late > 0 else [income]
 	_refresh()
 
 
 func _expand() -> void:
 	if game.expand():
 		var district: Dictionary = GRAPH.DISTRICTS[game.district_count - 1]
-		notice = "Đã mở %s · Có thêm 2 địa chỉ giao." % district.name.to_lower()
+		notice_key = "UNLOCKED"
+		notice_args = [district.name]
 		_build_city()
 		_refresh()
 
@@ -173,7 +176,8 @@ func _expand() -> void:
 func _dispatch() -> void:
 	if not game.dispatch(selected):
 		return
-	notice = "Xe sẽ giao theo thứ tự đã chọn."
+	notice_key = "DRIVING"
+	notice_args.clear()
 	_refresh()
 	ride = create_tween()
 	for stop: Dictionary in game.pending:
@@ -202,7 +206,8 @@ func _finish() -> void:
 	var income := game.finish()
 	selected.clear()
 	_park_van()
-	notice = "Đã giao %d đơn · +%d xu" % [count, income]
+	notice_key = "SETTLED"
+	notice_args = [count, income]
 	_refresh()
 
 
@@ -213,7 +218,10 @@ func _park_van() -> void:
 
 func _refresh() -> void:
 	var plan := game.plan(selected)
-	hud.update_board(game, selected, plan, notice)
+	var args := notice_args
+	if notice_key == "UNLOCKED":
+		args = [hud.language.message(notice_args[0])]
+	hud.update_board(game, selected, plan, hud.language.message(notice_key, args))
 	_clear(route)
 	var visited := {}
 	for stop: Dictionary in plan:

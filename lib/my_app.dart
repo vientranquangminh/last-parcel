@@ -6,6 +6,7 @@ import 'package:flutter_portal/flutter_portal.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:overlay_support/overlay_support.dart';
 
+import 'common/resources/app_language.dart';
 import 'common/resources/app_theme.dart';
 import 'common/widgets/app_keyboard_shortcuts.dart';
 import 'common/widgets/app_screen_util_scope.dart';
@@ -19,6 +20,9 @@ class MyApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final router = ref.watch(goRouterProvider);
+    final locale =
+        ref.watch(appLanguageProvider).asData?.value ??
+        AppLanguage.defaultLocale;
     return OverlaySupport.global(
       child: _isCupertinoPlatform
           ? CupertinoApp.router(
@@ -26,6 +30,7 @@ class MyApp extends ConsumerWidget {
                   AppLocalizations.of(context).deliveryTitle,
               localizationsDelegates: _localizationsDelegates,
               supportedLocales: AppLocalizations.supportedLocales,
+              locale: locale,
               debugShowCheckedModeBanner: false,
               builder: (context, child) =>
                   _buildRoot(context, child, cupertino: true),
@@ -36,6 +41,7 @@ class MyApp extends ConsumerWidget {
                   AppLocalizations.of(context).deliveryTitle,
               localizationsDelegates: _localizationsDelegates,
               supportedLocales: AppLocalizations.supportedLocales,
+              locale: locale,
               debugShowCheckedModeBanner: false,
               builder: (context, child) =>
                   _buildRoot(context, child, cupertino: false),

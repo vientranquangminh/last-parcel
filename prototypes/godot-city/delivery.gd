@@ -3,24 +3,24 @@ extends RefCounted
 
 const BLOCK := 5.4
 const DISTRICTS := [
-	{"name": "Khu dân cư", "origin": Vector2i(0, 0), "cost": 0, "color": Color("#80ba72")},
-	{"name": "Phố thương mại", "origin": Vector2i(3, 0), "cost": 20, "color": Color("#68b9a3")},
-	{"name": "Khu công nghiệp", "origin": Vector2i(3, 3), "cost": 50, "color": Color("#8fa8ce")},
+	{"name": "RESIDENTIAL", "origin": Vector2i(0, 0), "cost": 0, "color": Color("#80ba72")},
+	{"name": "COMMERCIAL", "origin": Vector2i(3, 0), "cost": 20, "color": Color("#68b9a3")},
+	{"name": "INDUSTRIAL", "origin": Vector2i(3, 3), "cost": 50, "color": Color("#8fa8ce")},
 ]
 const DEPOT := Vector2i(0, 1)
 const ORDERS := [
 	{"id": "home", "district": 0, "block": Vector2i(0, 0), "stop": Vector2i(1, 1),
-		"name": "Nhà Hồng", "deadline": 8, "pay": 12, "color": Color("#e3796a")},
+		"name": "HOME", "deadline": 8, "pay": 12, "color": Color("#e3796a")},
 	{"id": "bakery", "district": 0, "block": Vector2i(1, 1), "stop": Vector2i(2, 2),
-		"name": "Tiệm Bánh", "deadline": 3, "pay": 14, "color": Color("#e8ac4f")},
+		"name": "BAKERY", "deadline": 3, "pay": 14, "color": Color("#e8ac4f")},
 	{"id": "market", "district": 1, "block": Vector2i(0, 0), "stop": Vector2i(3, 1),
-		"name": "Chợ Sáng", "deadline": 6, "pay": 20, "color": Color("#49af97")},
+		"name": "MARKET", "deadline": 6, "pay": 20, "color": Color("#49af97")},
 	{"id": "cafe", "district": 1, "block": Vector2i(1, 1), "stop": Vector2i(5, 2),
-		"name": "Quán Cà Phê", "deadline": 11, "pay": 24, "color": Color("#e69265")},
+		"name": "CAFE", "deadline": 11, "pay": 24, "color": Color("#e69265")},
 	{"id": "workshop", "district": 2, "block": Vector2i(0, 0), "stop": Vector2i(3, 3),
-		"name": "Xưởng Lắp Ráp", "deadline": 9, "pay": 28, "color": Color("#8a83c4")},
+		"name": "WORKSHOP", "deadline": 9, "pay": 28, "color": Color("#8a83c4")},
 	{"id": "warehouse", "district": 2, "block": Vector2i(1, 1), "stop": Vector2i(5, 5),
-		"name": "Kho Vận", "deadline": 15, "pay": 32, "color": Color("#639bc6")},
+		"name": "WAREHOUSE", "deadline": 15, "pay": 32, "color": Color("#639bc6")},
 ]
 
 var district_count := 1

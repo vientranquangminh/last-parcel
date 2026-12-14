@@ -2,6 +2,7 @@ extends SceneTree
 
 const GRAPH := preload("res://delivery.gd")
 const CITY := preload("res://city.tscn")
+const LANGUAGE := preload("res://game_language.gd")
 
 var failures := 0
 
@@ -12,9 +13,12 @@ func _initialize() -> void:
 
 func _run() -> void:
 	var city := CITY.instantiate()
+	var preferences := "user://delivery-test-%d.cfg" % OS.get_process_id()
+	city.hud.language = LANGUAGE.new(preferences)
 	root.add_child(city)
 	await process_frame
 	var game: GRAPH = city.game
+	_expect(city.hud.heading.text == "Plan your route", "English is used on a fresh install.")
 	_expect(game.roads.size() == 12, "Only the residential grid is built at startup.")
 	_expect(game.offers().size() == 2, "Only residential addresses are offered.")
 	_expect(not game.expand(), "Expansion requires coins.")
@@ -26,6 +30,12 @@ func _run() -> void:
 
 	city.hud.marker_buttons["bakery"].pressed.emit()
 	city.hud.marker_buttons["home"].pressed.emit()
+	_expect(city.hud.language.set_locale("vi"), "Players can select Vietnamese.")
+	city.hud.language_changed.emit()
+	_expect(city.hud.heading.text == "Lập tuyến giao", "Changing the language translates the active HUD.")
+	_expect(city.hud.marker_buttons["bakery"].text == "1", "Changing the language preserves the selected route.")
+	_expect(city.hud.marker_buttons["bakery"].tooltip_text == "Tiệm Bánh", "Map destinations are translated.")
+	_expect(LANGUAGE.new(preferences).locale == "vi", "The language survives a fresh session.")
 	city.hud.dispatch_button.pressed.emit()
 	_expect(game.pending.size() == 2, "The scene dispatches the selected order.")
 	_expect(not game.dispatch(["home"]), "A second dispatch cannot override a trip underway.")
@@ -55,6 +65,7 @@ func _run() -> void:
 	city.ride.set_speed_scale(100)
 	await create_timer(0.5).timeout
 	_expect(game.pending.is_empty() and game.delivered == 5, "Driving the full route returns and settles automatically.")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(preferences))
 	print("Delivery prototype checks finished with %d failures." % failures)
 	quit(1 if failures else 0)
 
