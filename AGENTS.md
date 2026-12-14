@@ -1,0 +1,15 @@
+# Last Parcel
+
+## Start with the progress tracker
+
+Read the [Last Parcel progress tracker](https://github.com/vientranquangminh/last-parcel/issues/22), open pull requests, and the latest user direction before picking up work. The issue holds product decisions, active priorities, acceptance checks, and the most recent verified staging build.
+
+Record the work item you are taking, a way to identify your session, and its branch or PR in the tracker so another agent can see your scope. Keep parallel work in distinct areas and coordinate shared files or behavior before editing. At handoff, record what changed, the PR, the tests actually run, and anything still awaiting device verification.
+
+## Work in the existing app
+
+See [CLAUDE.md](CLAUDE.md), [.agents/INSTRUCTIONS.md](.agents/INSTRUCTIONS.md), and [.agents/CONTEXT.md](.agents/CONTEXT.md) for repository conventions.
+
+Flutter owns the campaign state, route planning, saves, store, and rewarded ads. Godot renders the map within the same Android app. Changes to the campaign scene or its shared art require regenerating the packaged map using the [Godot export instructions](prototypes/godot-city/README.md).
+
+Use descriptive branches and PRs targeting `main`. Use the repository owner's configured commit identity and keep merged branches for the owner. For the Android testing cycle, advance `staging` after merge and record the matching Firebase App Distribution build once it is published. Follow the latest user direction on release timing.
