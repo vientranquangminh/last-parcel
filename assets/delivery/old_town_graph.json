@@ -1,0 +1,444 @@
+{
+  "nodes": [
+    {
+      "id": "o_depot",
+      "x": 0.08,
+      "y": 0.92,
+      "districtId": "residential",
+      "kind": "depot"
+    },
+    {
+      "id": "o_lane",
+      "x": 0.284,
+      "y": 0.92,
+      "districtId": "residential",
+      "kind": "junction"
+    },
+    {
+      "id": "o_school",
+      "x": 0.08,
+      "y": 0.5,
+      "districtId": "residential",
+      "kind": "delivery"
+    },
+    {
+      "id": "o_bakery",
+      "x": 0.284,
+      "y": 0.5,
+      "districtId": "residential",
+      "kind": "delivery"
+    },
+    {
+      "id": "o_temple",
+      "x": 0.08,
+      "y": 0.08,
+      "districtId": "residential",
+      "kind": "delivery"
+    },
+    {
+      "id": "o_alley",
+      "x": 0.284,
+      "y": 0.08,
+      "districtId": "residential",
+      "kind": "junction"
+    },
+    {
+      "id": "o_market",
+      "x": 0.716,
+      "y": 0.92,
+      "districtId": "commercial",
+      "kind": "delivery"
+    },
+    {
+      "id": "o_clinic",
+      "x": 0.92,
+      "y": 0.92,
+      "districtId": "commercial",
+      "kind": "delivery"
+    },
+    {
+      "id": "o_gate",
+      "x": 0.716,
+      "y": 0.5,
+      "districtId": "commercial",
+      "kind": "junction"
+    },
+    {
+      "id": "o_florist",
+      "x": 0.92,
+      "y": 0.5,
+      "districtId": "commercial",
+      "kind": "delivery"
+    },
+    {
+      "id": "o_tea",
+      "x": 0.716,
+      "y": 0.08,
+      "districtId": "commercial",
+      "kind": "delivery"
+    },
+    {
+      "id": "o_mansion",
+      "x": 0.92,
+      "y": 0.08,
+      "districtId": "commercial",
+      "kind": "delivery"
+    }
+  ],
+  "edges": [
+    {
+      "id": "o_depot-o_lane",
+      "from": "o_depot",
+      "to": "o_lane",
+      "distanceMeters": 2150,
+      "baseSpeedKph": 45
+    },
+    {
+      "id": "o_lane-o_depot",
+      "from": "o_lane",
+      "to": "o_depot",
+      "distanceMeters": 2150,
+      "baseSpeedKph": 45
+    },
+    {
+      "id": "o_depot-o_school",
+      "from": "o_depot",
+      "to": "o_school",
+      "distanceMeters": 2400,
+      "baseSpeedKph": 25
+    },
+    {
+      "id": "o_school-o_depot",
+      "from": "o_school",
+      "to": "o_depot",
+      "distanceMeters": 2400,
+      "baseSpeedKph": 25
+    },
+    {
+      "id": "o_school-o_temple",
+      "from": "o_school",
+      "to": "o_temple",
+      "distanceMeters": 2400,
+      "baseSpeedKph": 25
+    },
+    {
+      "id": "o_temple-o_school",
+      "from": "o_temple",
+      "to": "o_school",
+      "distanceMeters": 2400,
+      "baseSpeedKph": 25
+    },
+    {
+      "id": "o_temple-o_alley",
+      "from": "o_temple",
+      "to": "o_alley",
+      "distanceMeters": 2150,
+      "baseSpeedKph": 25
+    },
+    {
+      "id": "o_alley-o_temple",
+      "from": "o_alley",
+      "to": "o_temple",
+      "distanceMeters": 2150,
+      "baseSpeedKph": 25
+    },
+    {
+      "id": "o_alley-o_bakery",
+      "from": "o_alley",
+      "to": "o_bakery",
+      "distanceMeters": 2400,
+      "baseSpeedKph": 25
+    },
+    {
+      "id": "o_bakery-o_alley",
+      "from": "o_bakery",
+      "to": "o_alley",
+      "distanceMeters": 2400,
+      "baseSpeedKph": 25
+    },
+    {
+      "id": "o_bakery-o_lane",
+      "from": "o_bakery",
+      "to": "o_lane",
+      "distanceMeters": 2400,
+      "baseSpeedKph": 25
+    },
+    {
+      "id": "o_lane-o_bakery",
+      "from": "o_lane",
+      "to": "o_bakery",
+      "distanceMeters": 2400,
+      "baseSpeedKph": 25
+    },
+    {
+      "id": "o_school-o_bakery",
+      "from": "o_school",
+      "to": "o_bakery",
+      "distanceMeters": 2150,
+      "baseSpeedKph": 25
+    },
+    {
+      "id": "o_bakery-o_school",
+      "from": "o_bakery",
+      "to": "o_school",
+      "distanceMeters": 2150,
+      "baseSpeedKph": 25
+    },
+    {
+      "id": "o_lane-o_market",
+      "from": "o_lane",
+      "to": "o_market",
+      "distanceMeters": 4550,
+      "baseSpeedKph": 45
+    },
+    {
+      "id": "o_market-o_lane",
+      "from": "o_market",
+      "to": "o_lane",
+      "distanceMeters": 4550,
+      "baseSpeedKph": 45
+    },
+    {
+      "id": "o_alley-o_tea",
+      "from": "o_alley",
+      "to": "o_tea",
+      "distanceMeters": 4550,
+      "baseSpeedKph": 30
+    },
+    {
+      "id": "o_tea-o_alley",
+      "from": "o_tea",
+      "to": "o_alley",
+      "distanceMeters": 4550,
+      "baseSpeedKph": 30
+    },
+    {
+      "id": "o_market-o_clinic",
+      "from": "o_market",
+      "to": "o_clinic",
+      "distanceMeters": 2150,
+      "baseSpeedKph": 25
+    },
+    {
+      "id": "o_clinic-o_market",
+      "from": "o_clinic",
+      "to": "o_market",
+      "distanceMeters": 2150,
+      "baseSpeedKph": 25
+    },
+    {
+      "id": "o_market-o_gate",
+      "from": "o_market",
+      "to": "o_gate",
+      "distanceMeters": 2400,
+      "baseSpeedKph": 25
+    },
+    {
+      "id": "o_gate-o_market",
+      "from": "o_gate",
+      "to": "o_market",
+      "distanceMeters": 2400,
+      "baseSpeedKph": 25
+    },
+    {
+      "id": "o_gate-o_florist",
+      "from": "o_gate",
+      "to": "o_florist",
+      "distanceMeters": 2150,
+      "baseSpeedKph": 25
+    },
+    {
+      "id": "o_florist-o_gate",
+      "from": "o_florist",
+      "to": "o_gate",
+      "distanceMeters": 2150,
+      "baseSpeedKph": 25
+    },
+    {
+      "id": "o_clinic-o_florist",
+      "from": "o_clinic",
+      "to": "o_florist",
+      "distanceMeters": 2400,
+      "baseSpeedKph": 25
+    },
+    {
+      "id": "o_florist-o_clinic",
+      "from": "o_florist",
+      "to": "o_clinic",
+      "distanceMeters": 2400,
+      "baseSpeedKph": 25
+    },
+    {
+      "id": "o_florist-o_mansion",
+      "from": "o_florist",
+      "to": "o_mansion",
+      "distanceMeters": 2400,
+      "baseSpeedKph": 25
+    },
+    {
+      "id": "o_mansion-o_florist",
+      "from": "o_mansion",
+      "to": "o_florist",
+      "distanceMeters": 2400,
+      "baseSpeedKph": 25
+    },
+    {
+      "id": "o_tea-o_mansion",
+      "from": "o_tea",
+      "to": "o_mansion",
+      "distanceMeters": 2150,
+      "baseSpeedKph": 25
+    },
+    {
+      "id": "o_mansion-o_tea",
+      "from": "o_mansion",
+      "to": "o_tea",
+      "distanceMeters": 2150,
+      "baseSpeedKph": 25
+    },
+    {
+      "id": "o_tea-o_gate",
+      "from": "o_tea",
+      "to": "o_gate",
+      "distanceMeters": 2400,
+      "baseSpeedKph": 25
+    },
+    {
+      "id": "o_gate-o_tea",
+      "from": "o_gate",
+      "to": "o_tea",
+      "distanceMeters": 2400,
+      "baseSpeedKph": 25
+    }
+  ],
+  "layout": {
+    "positions": {
+      "o_depot": [
+        -9,
+        5
+      ],
+      "o_lane": [
+        -4.5,
+        5
+      ],
+      "o_school": [
+        -9,
+        0
+      ],
+      "o_bakery": [
+        -4.5,
+        0
+      ],
+      "o_temple": [
+        -9,
+        -5
+      ],
+      "o_alley": [
+        -4.5,
+        -5
+      ],
+      "o_market": [
+        5,
+        5
+      ],
+      "o_clinic": [
+        9.5,
+        5
+      ],
+      "o_gate": [
+        5,
+        0
+      ],
+      "o_florist": [
+        9.5,
+        0
+      ],
+      "o_tea": [
+        5,
+        -5
+      ],
+      "o_mansion": [
+        9.5,
+        -5
+      ]
+    },
+    "islands": [
+      {
+        "center": [
+          -6,
+          0
+        ],
+        "size": [
+          11,
+          16.5
+        ],
+        "theme": 0,
+        "grass": 1,
+        "lots": [
+          [
+            -6.75,
+            2.5
+          ],
+          [
+            -6.75,
+            -2.5
+          ],
+          [
+            -2.2,
+            2.5
+          ],
+          [
+            -2.2,
+            -2.5
+          ],
+          [
+            -6.75,
+            6.8
+          ],
+          [
+            -6.75,
+            -6.8
+          ]
+        ]
+      },
+      {
+        "center": [
+          8,
+          0
+        ],
+        "size": [
+          11,
+          16.5
+        ],
+        "theme": 1,
+        "grass": 0,
+        "lots": [
+          [
+            7.25,
+            2.5
+          ],
+          [
+            7.25,
+            -2.5
+          ],
+          [
+            11.6,
+            2.5
+          ],
+          [
+            11.6,
+            -2.5
+          ],
+          [
+            7.25,
+            6.8
+          ],
+          [
+            7.25,
+            -6.8
+          ]
+        ]
+      }
+    ]
+  }
+}

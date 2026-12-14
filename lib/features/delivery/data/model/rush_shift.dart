@@ -12,10 +12,14 @@ const rushTravelScale = .4;
 double rushMinutes(RoadEdge edge, DeliveryVehicle vehicle) =>
     edge.minutesAt(vehicle.speedKph) * rushTravelScale;
 
+/// The city a rush level is played in.
+enum RushMap { homeTown, harbor, oldTown }
+
 /// One real-time shift: how long it lasts, how busy it gets and its star goals.
 class RushLevel extends Equatable {
   const RushLevel({
     required this.id,
+    this.map = RushMap.homeTown,
     required this.seed,
     required this.shiftMinutes,
     required this.orderEvery,
@@ -25,6 +29,7 @@ class RushLevel extends Equatable {
   });
 
   final String id;
+  final RushMap map;
   final int seed;
   final double shiftMinutes;
   final double orderEvery;
@@ -60,6 +65,46 @@ class RushLevel extends Equatable {
       expressShare: .4,
       stars: [50, 110, 170],
     ),
+    RushLevel(
+      id: 'rush-4',
+      map: RushMap.harbor,
+      seed: 404,
+      shiftMinutes: 70,
+      orderEvery: 4.5,
+      roadblocks: 2,
+      expressShare: .2,
+      stars: [60, 120, 180],
+    ),
+    RushLevel(
+      id: 'rush-5',
+      map: RushMap.harbor,
+      seed: 505,
+      shiftMinutes: 80,
+      orderEvery: 3.5,
+      roadblocks: 3,
+      expressShare: .35,
+      stars: [60, 130, 200],
+    ),
+    RushLevel(
+      id: 'rush-6',
+      map: RushMap.oldTown,
+      seed: 606,
+      shiftMinutes: 70,
+      orderEvery: 4,
+      roadblocks: 2,
+      expressShare: .25,
+      stars: [60, 120, 180],
+    ),
+    RushLevel(
+      id: 'rush-7',
+      map: RushMap.oldTown,
+      seed: 707,
+      shiftMinutes: 85,
+      orderEvery: 3,
+      roadblocks: 4,
+      expressShare: .4,
+      stars: [60, 130, 200],
+    ),
   ];
 
   /// Returns how many stars [score] earns.
@@ -68,6 +113,7 @@ class RushLevel extends Equatable {
   @override
   List<Object> get props => [
     id,
+    map,
     seed,
     shiftMinutes,
     orderEvery,
@@ -219,7 +265,7 @@ RushSchedule scheduleRush(
 }
 
 RoadGraph _closedGraph(RoadGraph graph, Iterable<RushRoadblock> blocks) =>
-    RoadGraph(graph.nodes.values, [
+    graph.withEdges([
       for (final edge in graph.edges)
         blocks.any((block) => block.covers(edge))
             ? RoadEdge(

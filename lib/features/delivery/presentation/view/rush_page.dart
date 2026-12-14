@@ -91,7 +91,8 @@ class _RushPageState extends ConsumerState<RushPage>
               title: Text(
                 shift == null
                     ? strings.rushTitle
-                    : strings.rushLevel(RushLevel.all.indexOf(shift.level) + 1),
+                    : '${strings.rushLevel(RushLevel.all.indexOf(shift.level) + 1)}'
+                          ' · ${rushMapName(context, shift.level.map)}',
               ),
               leading: AppPlatformIconButton(
                 icon: Icons.arrow_back,
@@ -162,6 +163,7 @@ class _RushPageState extends ConsumerState<RushPage>
                 ),
                 Text(
                   [
+                    rushMapName(context, level.map),
                     strings.rushLevelInfo(
                       level.shiftMinutes.round(),
                       level.roadblocks,
@@ -588,4 +590,14 @@ class RushStars extends StatelessWidget {
       ],
     );
   }
+}
+
+/// Returns the localized name of the city [map].
+String rushMapName(BuildContext context, RushMap map) {
+  final strings = context.localization;
+  return switch (map) {
+    RushMap.homeTown => strings.mapHomeTown,
+    RushMap.harbor => strings.mapHarbor,
+    RushMap.oldTown => strings.mapOldTown,
+  };
 }

@@ -66,10 +66,13 @@ class DeliveryMap extends StatelessWidget {
         return Stack(
           fit: StackFit.expand,
           children: [
-            Assets.delivery.residentialArt.image(
-              fit: BoxFit.fill,
-              excludeFromSemantics: true,
-            ),
+            if (graph.layout == null)
+              Assets.delivery.residentialArt.image(
+                fit: BoxFit.fill,
+                excludeFromSemantics: true,
+              )
+            else
+              ColoredBox(color: colors.surfaceContainerHighest),
             CustomPaint(
               painter: _RoadPainter(
                 graph: graph,
@@ -299,6 +302,10 @@ enum DeliveryLandmark {
   factory,
   market,
   florist,
+  pier,
+  lighthouse,
+  school,
+  clinic,
 }
 
 /// Returns the landmark drawn for the address at [nodeId], if it is one.
@@ -312,6 +319,24 @@ DeliveryLandmark? deliveryLandmark(String nodeId) => switch (nodeId) {
   'east' => DeliveryLandmark.factory,
   'market' => DeliveryLandmark.market,
   'flower' => DeliveryLandmark.florist,
+  'h_fish' => DeliveryLandmark.market,
+  'h_square' => DeliveryLandmark.plaza,
+  'h_cafe' => DeliveryLandmark.cafe,
+  'h_flower' => DeliveryLandmark.florist,
+  'h_pier' => DeliveryLandmark.pier,
+  'h_ship' => DeliveryLandmark.factory,
+  'h_light' => DeliveryLandmark.lighthouse,
+  'h_master' => DeliveryLandmark.mansion,
+  'h_ware' => DeliveryLandmark.warehouse,
+  'h_school' => DeliveryLandmark.school,
+  'o_school' => DeliveryLandmark.school,
+  'o_bakery' => DeliveryLandmark.bakery,
+  'o_temple' => DeliveryLandmark.plaza,
+  'o_market' => DeliveryLandmark.market,
+  'o_clinic' => DeliveryLandmark.clinic,
+  'o_florist' => DeliveryLandmark.florist,
+  'o_tea' => DeliveryLandmark.cafe,
+  'o_mansion' => DeliveryLandmark.mansion,
   _ => null,
 };
 
@@ -327,6 +352,24 @@ String deliveryStopName(BuildContext context, String nodeId) {
     'square' => strings.townSquare,
     'north' => strings.warehouseStop,
     'east' => strings.factoryStop,
+    'h_fish' => strings.placeFishMarket,
+    'h_square' => strings.placeHarborSquare,
+    'h_cafe' => strings.placeSeasideCafe,
+    'h_flower' => strings.placeFlowerStall,
+    'h_pier' => strings.placeFerryPier,
+    'h_ship' => strings.placeShipyard,
+    'h_light' => strings.placeLighthouse,
+    'h_master' => strings.placeHarbormaster,
+    'h_school' => strings.placeHarborSchool,
+    'o_school' => strings.placeOldSchool,
+    'o_bakery' => strings.placeOldBakery,
+    'o_temple' => strings.placeTempleSquare,
+    'o_market' => strings.placeNightMarket,
+    'o_clinic' => strings.placeClinic,
+    'o_tea' => strings.placeTeaHouse,
+    'o_mansion' => strings.placeOldMansion,
+    'h_ware' => strings.warehouseStop,
+    'o_florist' => strings.deliveryFlowerShop,
     _ => strings.deliveryMarket,
   };
 }

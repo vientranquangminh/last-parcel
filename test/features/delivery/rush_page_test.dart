@@ -37,10 +37,7 @@ void main() {
     final second = RushLevel.all[1];
     expect(find.text('Shift 1'), findsOneWidget);
     expect(find.byKey(ValueKey('rush-start-${second.id}')), findsNothing);
-    expect(
-      find.text('Win a star on the shift before to unlock'),
-      findsNWidgets(2),
-    );
+    expect(find.text('Win a star on the shift before to unlock'), findsWidgets);
 
     await tester.tap(find.byKey(ValueKey('rush-start-${first.id}')));
     await tester.pump();

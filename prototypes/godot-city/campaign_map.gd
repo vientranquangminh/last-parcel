@@ -21,6 +21,7 @@ const POSITIONS := {
 	"west": Vector2(-10.5, 5), "square": Vector2(-10.5, 0),
 	"north": Vector2(12.8, -4.8), "east": Vector2(12.8, 0.25),
 }
+const GRASS := [Color("#75ad70"), Color("#68b9a3"), Color("#8fa8ce"), Color("#d8c58a")]
 const ISLANDS := [
 	{"center": Vector3(0.7, 0.12, 1.25), "size": Vector2(16.9, 16.6), "grass": Color("#75ad70"),
 		"lots": [Vector2(-5.8, -4.6), Vector2(-0.1, -2.3), Vector2(6.5, -2.2), Vector2(6.6, 2.65),
@@ -39,6 +40,8 @@ var camera := Camera3D.new()
 var marker_layer := CanvasLayer.new()
 var bubble_layer := CanvasLayer.new()
 var markers: Array[Dictionary] = []
+var islands: Array = ISLANDS
+var positions: Dictionary = POSITIONS
 var landmark_spots: Array[Dictionary] = []
 var reactions: Array[Dictionary] = []
 var reacted := {}
@@ -243,6 +246,7 @@ func _show_name(text: String, at: Vector3) -> void:
 
 func set_scene(snapshot: Dictionary) -> void:
 	state = snapshot
+	_read_layout(state.get("layout"))
 	var route_roads := {}
 	var transit_zones := {}
 	for segment: Dictionary in state.segments + _helper_segments():
@@ -346,7 +350,7 @@ func _road_key(from: String, to: String) -> Array:
 func _point(id: String) -> Vector3:
 	var node: Dictionary = state.nodes[id]
 	var fallback := Vector2((node.x - 0.5) * 16.0, (node.y - 0.5) * 16.0)
-	var at: Vector2 = POSITIONS.get(id, fallback)
+	var at: Vector2 = positions.get(id, fallback)
 	return Vector3(at.x, 0.12, at.y)
 
 
@@ -355,8 +359,8 @@ func _build_land(roads: Array[Dictionary], transit_zones: Dictionary) -> void:
 	bounds.clear()
 	landmark_spots.clear()
 	var places := _place_landmarks()
-	for index in int(state.district) + 1:
-		var island: Dictionary = ISLANDS[index]
+	for index in mini(int(state.district) + 1, islands.size()):
+		var island: Dictionary = islands[index]
 		var center: Vector3 = island.center
 		var size: Vector2 = island.size
 		art.island_base(land, center, size, island.grass)
@@ -367,16 +371,16 @@ func _build_land(roads: Array[Dictionary], transit_zones: Dictionary) -> void:
 			art.box(land, at - Vector3.UP * 0.065, Vector3(3.0, 0.12, 2.85), island.grass.lightened(0.18))
 			var taker: Variant = places.get(Vector2i(index, lot_index))
 			if taker == null:
-				art.lot(land, at, index, Vector2i(lot_index % 2, floori(lot_index / 2.0) % 2))
+				art.lot(land, at, int(island.get("theme", index)), Vector2i(lot_index % 2, floori(lot_index / 2.0) % 2))
 				continue
 			var node: Dictionary = state.nodes[taker]
 			art.landmark(land, str(node.landmark), at, _point(taker))
 			landmark_spots.append({"id": taker, "name": str(node.get("name", taker)), "at": at})
 	var next_zone := int(state.district) + 1
-	for index in range(next_zone, ISLANDS.size()):
+	for index in range(next_zone, islands.size()):
 		if index != next_zone and not transit_zones.has(index):
 			continue
-		var next: Dictionary = ISLANDS[index]
+		var next: Dictionary = islands[index]
 		var at: Vector3 = next.center
 		var used := transit_zones.has(index)
 		var locked_base: Vector2 = next.size if used else Vector2(4.0, 4.4)
@@ -412,8 +416,8 @@ func _place_landmarks() -> Dictionary:
 		if not node.has("landmark") or not _is_open(id):
 			continue
 		var at := _point(id)
-		for index in mini(int(state.district) + 1, ISLANDS.size()):
-			var lots: Array = ISLANDS[index].lots
+		for index in mini(int(state.district) + 1, islands.size()):
+			var lots: Array = islands[index].lots
 			for lot_index in lots.size():
 				var place: Vector2 = lots[lot_index]
 				pairs.append([Vector2(at.x, at.z).distance_to(place), id, Vector2i(index, lot_index)])
@@ -426,6 +430,30 @@ func _place_landmarks() -> Dictionary:
 		places[pair[2]] = pair[1]
 		placed[pair[1]] = true
 	return places
+
+
+## Uses the map's own islands and addresses, or the home town when it has none.
+func _read_layout(layout: Variant) -> void:
+	if not layout is Dictionary:
+		islands = ISLANDS
+		positions = POSITIONS
+		return
+	positions = {}
+	for id: String in layout.positions:
+		var at: Array = layout.positions[id]
+		positions[id] = Vector2(at[0], at[1])
+	islands = []
+	for island: Dictionary in layout.islands:
+		var lots: Array = []
+		for lot: Array in island.lots:
+			lots.append(Vector2(lot[0], lot[1]))
+		islands.append({
+			"center": Vector3(island.center[0], 0.12, island.center[1]),
+			"size": Vector2(island.size[0], island.size[1]),
+			"grass": GRASS[int(island.get("grass", 0)) % GRASS.size()],
+			"theme": int(island.get("theme", 0)),
+			"lots": lots,
+		})
 
 
 func _bound_island(center: Vector3, size: Vector2, height: float) -> void:

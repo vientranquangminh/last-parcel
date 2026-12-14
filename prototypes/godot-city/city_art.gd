@@ -323,6 +323,14 @@ func landmark(parent: Node3D, kind: String, center: Vector3, toward: Vector3) ->
 			_mansion(lot)
 		"warehouse":
 			_warehouse(lot)
+		"pier":
+			_pier(lot)
+		"lighthouse":
+			_lighthouse(lot)
+		"school":
+			_school(lot)
+		"clinic":
+			_clinic(lot)
 		"factory":
 			_factory(lot, Color("#aaaad4"), Color("#757dac"))
 			for puff in 3:
@@ -441,3 +449,59 @@ func _warehouse(lot: Node3D) -> void:
 		box(lot, at + Vector3(0, 0.05, 0), Vector3(0.6, 0.1, 0.6), Color("#c48557"))
 		_parcel(lot, at + Vector3(-0.12, 0.25, 0), 0.28)
 		_parcel(lot, at + Vector3(0.15, 0.22, 0.08), 0.22)
+
+
+func _pier(lot: Node3D) -> void:
+	box(lot, Vector3(0, 0.02, 0), Vector3(2.9, 0.05, 2.7), Color("#c9b48a"))
+	for x in [-0.9, 0.9]:
+		box(lot, Vector3(x, 0.12, -0.2), Vector3(0.7, 0.14, 2.2), Color("#a8794f"))
+		for z in [-1.1, 0.0, 1.0]:
+			shape(lot, _cylinder, Vector3(x, 0.2, z - 0.2), Vector3(0.12, 0.4, 0.12), Color("#7a5537"))
+	var hull := shape(lot, _ball, Vector3(0, 0.22, -0.4), Vector3(0.7, 0.32, 1.6), Color("#e7724f"))
+	hull.rotation.x = 0.05
+	box(lot, Vector3(0, 0.46, -0.25), Vector3(0.48, 0.32, 0.6), CREAM)
+	shape(lot, _cylinder, Vector3(0, 0.85, -0.25), Vector3(0.1, 0.5, 0.1), INK)
+	box(lot, Vector3(-0.9, 0.55, 1.05), Vector3(0.55, 0.6, 0.4), Color("#4fb3d9"))
+	_parcel(lot, Vector3(0.9, 0.3, 0.9), 0.26)
+	_parcel(lot, Vector3(0.9, 0.52, 0.9), 0.2)
+
+
+func _lighthouse(lot: Node3D) -> void:
+	box(lot, Vector3(0, 0.02, 0), Vector3(2.9, 0.05, 2.7), Color("#d8c58a"))
+	for ring in 4:
+		var color := Color("#f4f1ea") if ring % 2 == 0 else Color("#d9534f")
+		shape(lot, _cylinder, Vector3(0, 0.35 + ring * 0.55, -0.2), Vector3(0.95 - ring * 0.1, 0.56, 0.95 - ring * 0.1), color)
+	shape(lot, _cylinder, Vector3(0, 2.62, -0.2), Vector3(0.62, 0.42, 0.62), GLASS.lightened(0.2))
+	shape(lot, _ball, Vector3(0, 2.62, -0.2), Vector3.ONE * 0.32, GOLD)
+	shape(lot, _roof, Vector3(0, 3.0, -0.2), Vector3(0.8, 0.4, 0.8), Color("#294653"))
+	box(lot, Vector3(0.95, 0.3, 0.85), Vector3(0.8, 0.6, 0.7), CREAM)
+	shape(lot, _roof, Vector3(0.95, 0.75, 0.85), Vector3(0.95, 0.3, 0.8), Color("#d9534f"))
+	for rock in 3:
+		shape(lot, _ball, Vector3(-1.0 + rock * 0.35, 0.1, 1.0), Vector3(0.4, 0.22, 0.32), Color("#9aa3a8"))
+
+
+func _school(lot: Node3D) -> void:
+	box(lot, Vector3(0, 0.62, -0.45), Vector3(2.6, 1.24, 1.2), Color("#f2c46d"))
+	shape(lot, _roof, Vector3(0, 1.48, -0.45), Vector3(2.8, 0.48, 1.4), Color("#c0504d"))
+	box(lot, Vector3(0, 1.55, 0.2), Vector3(0.5, 0.5, 0.12), CREAM)
+	shape(lot, _cylinder, Vector3(0, 1.55, 0.27), Vector3(0.32, 0.04, 0.32), INK).rotation.x = PI / 2
+	for x in [-0.9, -0.45, 0.45, 0.9]:
+		_window(lot, Vector3(x, 0.72, 0.16), 0.3, 0.36)
+	box(lot, Vector3(0, 0.36, 0.17), Vector3(0.36, 0.72, 0.05), INK)
+	box(lot, Vector3(0, 0.02, 0.95), Vector3(2.6, 0.05, 0.9), Color("#d26a4c"))
+	shape(lot, _cylinder, Vector3(1.15, 0.75, 1.0), Vector3(0.05, 1.5, 0.05), INK)
+	box(lot, Vector3(1.38, 1.32, 1.0), Vector3(0.42, 0.28, 0.03), Color("#4fb3d9"))
+	shape(lot, _ball, Vector3(-0.8, 0.14, 0.95), Vector3.ONE * 0.26, CREAM)
+
+
+func _clinic(lot: Node3D) -> void:
+	box(lot, Vector3(0, 0.85, -0.3), Vector3(2.4, 1.7, 1.5), Color("#f4f7f8"))
+	box(lot, Vector3(0, 1.74, -0.3), Vector3(2.5, 0.1, 1.6), Color("#9fc9d6"))
+	for x in [-0.75, 0.75]:
+		_window(lot, Vector3(x, 1.15, 0.46), 0.42, 0.42)
+	box(lot, Vector3(0, 0.42, 0.47), Vector3(0.6, 0.84, 0.05), GLASS)
+	box(lot, Vector3(0, 1.3, 0.5), Vector3(0.5, 0.16, 0.05), Color("#d9534f"))
+	box(lot, Vector3(0, 1.3, 0.5), Vector3(0.16, 0.5, 0.05), Color("#d9534f"))
+	box(lot, Vector3(0, 0.03, 1.05), Vector3(0.8, 0.06, 0.9), CURB)
+	_tree(lot, Vector3(-1.15, 0, 1.05), 0.55, Color("#5da757"))
+	_tree(lot, Vector3(1.15, 0, 1.05), 0.55, Color("#5da757"))

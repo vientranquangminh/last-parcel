@@ -193,6 +193,26 @@ func _run() -> void:
 	_expect(map_view.markers.size() == 1, "A delivered order has no marker.")
 	_expect(map_view.reactions.any(func(reaction): return reaction.control.mood == "satisfied"),
 		"A delivered order still shows its customer's reaction.")
+	snapshot.layout = {
+		"positions": {"depot": [-4, 4], "center": [4, 4], "square": [4, -4], "west": [-4, -4]},
+		"islands": [{"center": [0, 0], "size": [12, 12], "theme": 1, "grass": 3,
+			"lots": [[0, 0], [0, 6.5]]}],
+	}
+	snapshot.nodes.west.landmark = "lighthouse"
+	snapshot.nodes.west.name = "Lighthouse"
+	snapshot.district = 1
+	map_view.set_scene(snapshot)
+	await process_frame
+	_expect(map_view.islands.size() == 1, "A map with its own layout draws its own islands.")
+	_expect(map_view._point("center").is_equal_approx(Vector3(4, 0.12, 4)),
+		"Addresses sit where the map's layout puts them.")
+	_expect(map_view.landmark_spots.size() == 2, "Each landmark of the new map gets a lot.")
+	_expect(map_view.landmark_spots.any(func(spot): return spot.name == "Lighthouse"),
+		"New landmark kinds are drawn and named.")
+	snapshot.erase("layout")
+	snapshot.district = 0
+	map_view.set_scene(snapshot)
+	_expect(map_view.islands == map_view.ISLANDS, "Maps without a layout keep the home town.")
 	print("Campaign map checks finished with %d failures." % failures)
 	quit(1 if failures else 0)
 
