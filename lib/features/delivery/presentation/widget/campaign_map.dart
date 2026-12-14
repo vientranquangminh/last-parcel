@@ -106,6 +106,10 @@ class _CampaignMapState extends State<CampaignMap> {
             'x': node.x,
             'y': node.y,
             'district': District.values.byName(node.districtId).index,
+            if (deliveryLandmark(node.id) case final landmark?) ...{
+              'landmark': landmark.name,
+              'name': deliveryStopName(context, node.id),
+            },
           },
       },
       'roads': [
@@ -129,6 +133,12 @@ class _CampaignMapState extends State<CampaignMap> {
       'orders': [
         for (final order in map.available)
           {
+            if (_stopOf(order) case (final stop, final auto)) ...{
+              'arrive': stop.completionMinutes,
+              'mood': stop.mood.name,
+              'earned': stop.earned,
+              'helper': auto,
+            },
             'id': order.id,
             'at': order.destinationNodeId,
             'label': deliveryDestination(context, order),
@@ -171,6 +181,17 @@ class _CampaignMapState extends State<CampaignMap> {
     if (_scene == scene) return;
     _scene = scene;
     if (_ready) unawaited(_send('scene', _scene));
+  }
+
+  /// Returns the planned stop for [order] and whether the auto courier makes it.
+  (DeliveryStop, bool)? _stopOf(DeliveryOrder order) {
+    for (final stop in widget.map.plan.stops) {
+      if (stop.order == order) return (stop, false);
+    }
+    for (final stop in widget.helper?.stops ?? const <DeliveryStop>[]) {
+      if (stop.order == order) return (stop, true);
+    }
+    return null;
   }
 
   Future<void> _send(String method, Object? value) async {

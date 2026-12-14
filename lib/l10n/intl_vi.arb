@@ -266,5 +266,8 @@
     "mapZoomIn": "Phóng to",
     "mapZoomOut": "Thu nhỏ",
     "mapRotate": "Xoay bản đồ",
-    "mapReset": "Xem toàn bộ bản đồ"
+    "mapReset": "Xem toàn bộ bản đồ",
+    "customerHappy": "Khách vui vẻ",
+    "customerSatisfied": "Khách hài lòng",
+    "customerAngry": "Khách tức giận"
 }

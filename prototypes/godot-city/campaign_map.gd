@@ -3,6 +3,9 @@ extends Node3D
 
 const ART := preload("res://city_art.gd")
 const STYLE := preload("res://hud_theme.gd")
+const REACTION := preload("res://reaction_bubble.gd")
+const NAME_REACH := 2.4
+const NAME_SECONDS := 2.5
 const CAMERA_OFFSET := Vector3(20.5, 42.0, 31.0)
 const PORTRAIT_OFFSET := Vector3(41.0, 44.0, 19.0)
 const WATER := Color("#b4dcd1")
@@ -35,6 +38,12 @@ var route := Node3D.new()
 var camera := Camera3D.new()
 var marker_layer := CanvasLayer.new()
 var markers: Array[Dictionary] = []
+var landmark_spots: Array[Dictionary] = []
+var reactions: Array[Dictionary] = []
+var reacted := {}
+var last_time := -1.0
+var name_chip: Control
+var name_age := 0.0
 var bounds: Array[Vector3] = []
 var vehicle: Node3D
 var helper_vehicle: Node3D
@@ -157,6 +166,8 @@ func _input(event: InputEvent) -> void:
 			touches[event.index] = event.position
 		else:
 			touches.erase(event.index)
+			if touches.is_empty() and not gesture_moved:
+				show_name_at(event.position)
 	elif event is InputEventScreenDrag and touches.has(event.index):
 		var before := touches.duplicate()
 		touches[event.index] = event.position
@@ -178,12 +189,54 @@ func _input(event: InputEvent) -> void:
 			pan_by(middle - (a0 + b0) / 2.0)
 	elif event is InputEventMouseButton and event.pressed \
 			and event.device != InputEvent.DEVICE_ID_EMULATION:
-		if event.button_index == MOUSE_BUTTON_WHEEL_UP:
+		if event.button_index == MOUSE_BUTTON_LEFT:
+			show_name_at(event.position)
+		elif event.button_index == MOUSE_BUTTON_WHEEL_UP:
 			zoom_by(1.15, event.position)
 		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
 			zoom_by(1.0 / 1.15, event.position)
 	elif event is InputEventMagnifyGesture:
 		zoom_by(event.factor, event.position)
+
+
+## Shows the name of the landmark under the screen point [param at], if there is one.
+func show_name_at(at: Vector2) -> String:
+	var origin := camera.project_ray_origin(at)
+	var normal := camera.project_ray_normal(at)
+	if absf(normal.y) < 0.001:
+		return ""
+	var ground := origin + normal * ((0.12 - origin.y) / normal.y)
+	var best: Dictionary = {}
+	var nearest := NAME_REACH
+	for spot in landmark_spots:
+		var spot_at: Vector3 = spot.at
+		var distance := Vector2(spot_at.x - ground.x, spot_at.z - ground.z).length()
+		if distance < nearest:
+			nearest = distance
+			best = spot
+	if best.is_empty():
+		return ""
+	_show_name(str(best.name), best.at)
+	return str(best.name)
+
+
+func _show_name(text: String, at: Vector3) -> void:
+	if is_instance_valid(name_chip):
+		name_chip.queue_free()
+	name_chip = ui.panel(STYLE.CREAM, STYLE.NAVY, 12, 3)
+	var label := ui.label(text, 14, STYLE.INK, true)
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var margin := MarginContainer.new()
+	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for side in ["left", "right"]:
+		margin.add_theme_constant_override("margin_" + side, 10)
+	for side in ["top", "bottom"]:
+		margin.add_theme_constant_override("margin_" + side, 4)
+	margin.add_child(label)
+	name_chip.add_child(margin)
+	name_chip.set_meta("at", at + Vector3.UP * 2.6)
+	marker_layer.add_child(name_chip)
+	name_age = 0.0
 
 
 func set_scene(snapshot: Dictionary) -> void:
@@ -226,15 +279,58 @@ func set_scene(snapshot: Dictionary) -> void:
 	_move_vehicle()
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	if bounds.is_empty():
 		return
 	if get_viewport().get_visible_rect().size != viewport_size:
 		_fit_camera()
 	_move_vehicle()
+	_react()
 	for marker in markers:
 		var control: Control = marker.control
 		control.position = camera.unproject_position(marker.at) - control.size / 2.0
+	for reaction in reactions:
+		var bubble: Control = reaction.control
+		if is_instance_valid(bubble):
+			bubble.position = camera.unproject_position(reaction.at) - Vector2(bubble.size.x / 2.0, bubble.size.y + bubble.rise())
+	reactions = reactions.filter(func(reaction: Dictionary) -> bool: return is_instance_valid(reaction.control))
+	if is_instance_valid(name_chip):
+		name_age += delta
+		name_chip.modulate.a = clampf((NAME_SECONDS - name_age) / 0.4, 0.0, 1.0)
+		name_chip.position = camera.unproject_position(name_chip.get_meta("at")) - Vector2(name_chip.size.x / 2.0, name_chip.size.y)
+		if name_age >= NAME_SECONDS:
+			name_chip.queue_free()
+
+
+## Pops a customer reaction over each stop the couriers have reached since the last frame.
+func _react() -> void:
+	if progress == null:
+		reacted.clear()
+		last_time = -1.0
+		return
+	var share := clampf(float(progress), 0.0, 1.0)
+	if share < last_time:
+		reacted.clear()
+	last_time = share
+	for order: Dictionary in state.get("orders", []):
+		if not order.has("arrive") or reacted.has(order.id):
+			continue
+		var minutes := float(state.helper.minutes) if order.get("helper", false) and state.has("helper") else float(state.minutes)
+		if share * minutes + 0.001 < float(order.arrive):
+			continue
+		reacted[order.id] = true
+		react(str(order.get("mood", "satisfied")), int(order.get("earned", 0)), _point(order.at))
+
+
+## Shows a [param mood] bubble paying [param coins] above [param at].
+func react(mood: String, coins: int, at: Vector3) -> Control:
+	var bubble: Control = REACTION.new()
+	bubble.mood = mood
+	bubble.coins = coins
+	bubble.font = STYLE.BOLD
+	marker_layer.add_child(bubble)
+	reactions.append({"control": bubble, "at": at + Vector3.UP * 1.6})
+	return bubble
 
 
 func _is_open(id: String) -> bool:
@@ -255,6 +351,8 @@ func _point(id: String) -> Vector3:
 func _build_land(roads: Array[Dictionary], transit_zones: Dictionary) -> void:
 	_clear(land)
 	bounds.clear()
+	landmark_spots.clear()
+	var places := _place_landmarks()
 	for index in int(state.district) + 1:
 		var island: Dictionary = ISLANDS[index]
 		var center: Vector3 = island.center
@@ -265,7 +363,13 @@ func _build_land(roads: Array[Dictionary], transit_zones: Dictionary) -> void:
 			var place: Vector2 = island.lots[lot_index]
 			var at := Vector3(place.x, 0.04, place.y)
 			art.box(land, at - Vector3.UP * 0.065, Vector3(3.0, 0.12, 2.85), island.grass.lightened(0.18))
-			art.lot(land, at, index, Vector2i(lot_index % 2, floori(lot_index / 2.0) % 2))
+			var taker: Variant = places.get(Vector2i(index, lot_index))
+			if taker == null:
+				art.lot(land, at, index, Vector2i(lot_index % 2, floori(lot_index / 2.0) % 2))
+				continue
+			var node: Dictionary = state.nodes[taker]
+			art.landmark(land, str(node.landmark), at, _point(taker))
+			landmark_spots.append({"id": taker, "name": str(node.get("name", taker)), "at": at})
 	var next_zone := int(state.district) + 1
 	for index in range(next_zone, ISLANDS.size()):
 		if index != next_zone and not transit_zones.has(index):
@@ -296,6 +400,30 @@ func _build_land(roads: Array[Dictionary], transit_zones: Dictionary) -> void:
 		art.junction(land, point)
 		_bound_island(point, Vector2(1.8, 1.8), 1.1)
 	art.depot(land, _point(state.depot), state.depotSkin)
+
+
+## Returns which landmark node takes each open lot, keyed by island and lot index.
+func _place_landmarks() -> Dictionary:
+	var pairs: Array = []
+	for id: String in state.nodes:
+		var node: Dictionary = state.nodes[id]
+		if not node.has("landmark") or not _is_open(id):
+			continue
+		var at := _point(id)
+		for index in mini(int(state.district) + 1, ISLANDS.size()):
+			var lots: Array = ISLANDS[index].lots
+			for lot_index in lots.size():
+				var place: Vector2 = lots[lot_index]
+				pairs.append([Vector2(at.x, at.z).distance_to(place), id, Vector2i(index, lot_index)])
+	pairs.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0] or (a[0] == b[0] and str(a[1]) < str(b[1])))
+	var places := {}
+	var placed := {}
+	for pair in pairs:
+		if placed.has(pair[1]) or places.has(pair[2]):
+			continue
+		places[pair[2]] = pair[1]
+		placed[pair[1]] = true
+	return places
 
 
 func _bound_island(center: Vector3, size: Vector2, height: float) -> void:

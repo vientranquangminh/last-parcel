@@ -32,4 +32,5 @@ class AppParams {
   static const countUpDuration = Duration(milliseconds: 900);
   static const starPopDuration = Duration(milliseconds: 1100);
   static const splashDuration = Duration(milliseconds: 2600);
+  static const reactionPop = Duration(milliseconds: 700);
 }

@@ -298,3 +298,146 @@ func _barrier(parent: Node3D, at: Vector3) -> void:
 	box(parent, at + Vector3(0, 0.47, 0), Vector3(1.31, 0.23, 0.13), CREAM)
 	for stripe in [-1, 0, 1]:
 		box(parent, at + Vector3(0.39 * stripe, 0.47, 0.067), Vector3(0.20, 0.19, 0.02), Color("#ecb361"))
+
+
+## Builds the landmark of [param kind] on a lot at [param center], its front facing [param toward].
+func landmark(parent: Node3D, kind: String, center: Vector3, toward: Vector3) -> void:
+	var lot := Node3D.new()
+	parent.add_child(lot)
+	lot.position = center
+	lot.rotation.y = snappedf(atan2(toward.x - center.x, toward.z - center.z), PI / 2.0)
+	match kind:
+		"park":
+			_playground(lot)
+		"florist":
+			_florist(lot)
+		"bakery":
+			_bakery(lot)
+		"cafe":
+			_cafe(lot)
+		"market":
+			_market(lot)
+		"plaza":
+			_plaza(lot)
+		"mansion":
+			_mansion(lot)
+		"warehouse":
+			_warehouse(lot)
+		"factory":
+			_factory(lot, Color("#aaaad4"), Color("#757dac"))
+			for puff in 3:
+				shape(lot, _ball, Vector3(-0.92 + puff * 0.18, 2.35 + puff * 0.32, -0.71),
+					Vector3.ONE * (0.34 + puff * 0.1), Color("#e9edf0"))
+		_:
+			_house(lot, Color("#f2e29e"), Color("#64a8a4"))
+
+
+func _playground(lot: Node3D) -> void:
+	box(lot, Vector3(0, 0.02, 0), Vector3(2.9, 0.05, 2.7), Color("#8fcb6e"))
+	shape(lot, _cylinder, Vector3(-0.75, 0.06, 0.55), Vector3(1.15, 0.06, 1.15), Color("#f1d9a0"))
+	box(lot, Vector3(0.55, 0.5, -0.55), Vector3(0.55, 1.0, 0.55), Color("#e7724f"))
+	box(lot, Vector3(0.55, 1.03, -0.55), Vector3(0.65, 0.07, 0.65), Color("#ffbf54"))
+	box(lot, Vector3(0.55, 0.55, 0.15), Vector3(0.36, 0.06, 1.2), Color("#4fb3d9")).rotation.x = 0.72
+	for x in [-1.05, -0.35]:
+		box(lot, Vector3(x, 0.55, -0.75), Vector3(0.07, 1.1, 0.07), INK)
+	box(lot, Vector3(-0.7, 1.1, -0.75), Vector3(0.85, 0.07, 0.07), INK)
+	for x in [-0.88, -0.52]:
+		box(lot, Vector3(x, 0.72, -0.75), Vector3(0.02, 0.7, 0.02), CREAM)
+		box(lot, Vector3(x, 0.36, -0.75), Vector3(0.22, 0.04, 0.14), Color("#e7724f"))
+	_tree(lot, Vector3(1.15, 0, 1.0), 0.85, Color("#5da757"))
+	_tree(lot, Vector3(-1.2, 0, -1.15), 0.75, Color("#159b77"))
+	box(lot, Vector3(0.6, 0.18, 1.05), Vector3(0.75, 0.08, 0.26), Color("#c48557"))
+
+
+func _florist(lot: Node3D) -> void:
+	_shop(lot, Color("#f7c6d9"), Color("#d9668f"), 1.35)
+	var petals := [Color("#ff6f91"), Color("#ffd166"), Color("#c77dff"), Color("#ff9f1c")]
+	for index in 7:
+		var at := Vector3(-1.05 + index * 0.35, 0, 1.18)
+		box(lot, at + Vector3(0, 0.11, 0), Vector3(0.24, 0.22, 0.24), Color("#b36a45"))
+		shape(lot, _ball, at + Vector3(0, 0.33, 0), Vector3(0.26, 0.2, 0.26), Color("#4f9d5a"))
+		shape(lot, _ball, at + Vector3(0, 0.45, 0), Vector3.ONE * 0.15, petals[index % petals.size()])
+	for side in [-1.35, 1.35]:
+		for row in 3:
+			shape(lot, _ball, Vector3(side, 0.18, -0.8 + row * 0.55), Vector3.ONE * 0.22,
+				petals[(row + 1) % petals.size()])
+
+
+func _bakery(lot: Node3D) -> void:
+	_shop(lot, Color("#f3d9b1"), Color("#a8643c"), 1.35)
+	box(lot, Vector3(0.7, 1.75, -0.55), Vector3(0.3, 0.75, 0.3), Color("#9b5b3a"))
+	shape(lot, _ball, Vector3(0.7, 2.25, -0.55), Vector3.ONE * 0.28, Color("#eef0f2"))
+	var bread := shape(lot, _ball, Vector3(0, 1.72, 0.62), Vector3(0.85, 0.36, 0.32), Color("#d9913f"))
+	bread.rotation.z = 0.1
+	for x in [-0.22, 0.0, 0.22]:
+		box(lot, Vector3(x, 1.86, 0.62), Vector3(0.05, 0.05, 0.34), Color("#f6d49a"))
+
+
+func _cafe(lot: Node3D) -> void:
+	_shop(lot, Color("#8cd3bd"), Color("#429d90"), 1.35)
+	for x in [-0.75, 0.75]:
+		var at := Vector3(x, 0, 1.15)
+		shape(lot, _cylinder, at + Vector3(0, 0.28, 0), Vector3(0.44, 0.04, 0.44), CREAM)
+		shape(lot, _cylinder, at + Vector3(0, 0.14, 0), Vector3(0.06, 0.28, 0.06), INK)
+		shape(lot, _cylinder, at + Vector3(0, 0.62, 0), Vector3(0.035, 0.62, 0.035), INK)
+		var umbrella := shape(lot, _roof, at + Vector3(0, 0.98, 0), Vector3(0.95, 0.3, 0.95), Color("#e7724f"))
+		umbrella.rotation.y = PI / 4
+		for side in [-0.3, 0.3]:
+			box(lot, at + Vector3(side, 0.14, 0), Vector3(0.16, 0.28, 0.16), Color("#c48557"))
+
+
+func _market(lot: Node3D) -> void:
+	box(lot, Vector3(0, 0.02, 0), Vector3(2.8, 0.05, 2.6), Color("#e8d6ad"))
+	var canopies := [Color("#e7724f"), Color("#4fb3d9"), Color("#ffbf54")]
+	var produce := [Color("#ff6f61"), Color("#8bc34a"), Color("#ffb347")]
+	for index in 3:
+		var at := Vector3(-0.9 + index * 0.9, 0, 0.1 - (index % 2) * 0.5)
+		box(lot, at + Vector3(0, 0.3, 0), Vector3(0.72, 0.6, 0.5), Color("#b58157"))
+		for x in [-0.32, 0.32]:
+			box(lot, at + Vector3(x, 0.65, 0), Vector3(0.05, 1.3, 0.05), INK)
+		var roof := shape(lot, _roof, at + Vector3(0, 1.38, 0), Vector3(0.86, 0.28, 0.7), canopies[index])
+		roof.rotation.y = PI / 2
+		for item in 3:
+			shape(lot, _ball, at + Vector3(-0.22 + item * 0.22, 0.66, 0.1), Vector3.ONE * 0.18, produce[(index + item) % 3])
+	for crate in 3:
+		_parcel(lot, Vector3(1.05, 0.12 + crate * 0.22, 1.0), 0.22)
+
+
+func _plaza(lot: Node3D) -> void:
+	box(lot, Vector3(0, 0.02, 0), Vector3(2.9, 0.05, 2.7), Color("#ddd3c0"))
+	shape(lot, _cylinder, Vector3(0, 0.15, 0), Vector3(1.4, 0.24, 1.4), CURB)
+	shape(lot, _cylinder, Vector3(0, 0.26, 0), Vector3(1.2, 0.06, 1.2), GLASS)
+	shape(lot, _cylinder, Vector3(0, 0.55, 0), Vector3(0.18, 0.6, 0.18), CREAM)
+	shape(lot, _ball, Vector3(0, 0.95, 0), Vector3(0.5, 0.3, 0.5), GLASS.lightened(0.3))
+	for corner in [Vector3(-1.15, 0, -1.05), Vector3(1.15, 0, -1.05), Vector3(-1.15, 0, 1.05), Vector3(1.15, 0, 1.05)]:
+		shape(lot, _cylinder, corner + Vector3(0, 0.6, 0), Vector3(0.06, 1.2, 0.06), INK)
+		shape(lot, _ball, corner + Vector3(0, 1.25, 0), Vector3.ONE * 0.2, GOLD)
+	for x in [-0.75, 0.75]:
+		box(lot, Vector3(x, 0.2, 1.05), Vector3(0.7, 0.08, 0.24), Color("#c48557"))
+
+
+func _mansion(lot: Node3D) -> void:
+	box(lot, Vector3(0, 0.75, -0.25), Vector3(2.5, 1.5, 1.6), Color("#f6f1e4"))
+	shape(lot, _roof, Vector3(0, 1.82, -0.25), Vector3(2.75, 0.65, 1.85), Color("#5c6fa8"))
+	box(lot, Vector3(0, 1.05, 0.68), Vector3(1.4, 0.12, 0.42), CREAM)
+	for x in [-0.55, -0.18, 0.18, 0.55]:
+		shape(lot, _cylinder, Vector3(x, 0.5, 0.78), Vector3(0.14, 1.0, 0.14), CREAM)
+	box(lot, Vector3(0, 0.38, 0.56), Vector3(0.42, 0.76, 0.05), GOLD.darkened(0.2))
+	for x in [-0.95, 0.95]:
+		_window(lot, Vector3(x, 0.95, 0.56), 0.4, 0.5)
+	box(lot, Vector3(0, 0.03, 1.15), Vector3(0.6, 0.06, 0.8), Color("#c94f5d"))
+	_tree(lot, Vector3(-1.25, 0, 1.1), 0.6, Color("#159b77"))
+	_tree(lot, Vector3(1.25, 0, 1.1), 0.6, Color("#159b77"))
+
+
+func _warehouse(lot: Node3D) -> void:
+	box(lot, Vector3(0, 0.7, -0.25), Vector3(2.7, 1.4, 1.8), Color("#a6c1d8"))
+	shape(lot, _cylinder, Vector3(0, 1.4, -0.25), Vector3(1.8, 2.7, 1.0), Color("#689ba9")).rotation.z = PI / 2
+	for x in [-0.65, 0.65]:
+		box(lot, Vector3(x, 0.5, 0.66), Vector3(0.95, 1.0, 0.05), Color("#e9edf0"))
+		for stripe in 5:
+			box(lot, Vector3(x, 0.12 + stripe * 0.19, 0.69), Vector3(0.9, 0.03, 0.02), Color("#9aa8b5"))
+	for at in [Vector3(-0.9, 0, 1.2), Vector3(0.2, 0, 1.25), Vector3(1.0, 0, 1.1)]:
+		box(lot, at + Vector3(0, 0.05, 0), Vector3(0.6, 0.1, 0.6), Color("#c48557"))
+		_parcel(lot, at + Vector3(-0.12, 0.25, 0), 0.28)
+		_parcel(lot, at + Vector3(0.15, 0.22, 0.08), 0.22)

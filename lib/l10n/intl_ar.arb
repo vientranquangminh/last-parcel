@@ -266,5 +266,8 @@
     "mapZoomIn": "تكبير",
     "mapZoomOut": "تصغير",
     "mapRotate": "تدوير الخريطة",
-    "mapReset": "اعرض الخريطة كاملة"
+    "mapReset": "اعرض الخريطة كاملة",
+    "customerHappy": "عميل سعيد",
+    "customerSatisfied": "عميل راضٍ",
+    "customerAngry": "عميل غاضب"
 }

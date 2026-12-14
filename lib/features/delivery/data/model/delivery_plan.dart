@@ -52,14 +52,35 @@ class DeliveryVehicle extends Equatable {
   List<Object> get props => [tag, speedKph, capacity, costPerKm];
 }
 
+/// How a customer feels about when their parcel arrived.
+enum CustomerMood { happy, satisfied, angry }
+
 class DeliveryStop extends Equatable {
   const DeliveryStop(this.order, this.completionMinutes);
 
   final DeliveryOrder order;
   final double completionMinutes;
 
+  static const earlyShare = .6;
+
   bool get isOnTime => completionMinutes <= order.deadlineMinutes;
-  int get earned => isOnTime ? order.reward : order.reward ~/ 2;
+
+  /// Whether the parcel arrived well before its deadline.
+  bool get isEarly => completionMinutes <= order.deadlineMinutes * earlyShare;
+
+  /// Returns how the customer feels about this delivery.
+  CustomerMood get mood => isEarly
+      ? CustomerMood.happy
+      : isOnTime
+      ? CustomerMood.satisfied
+      : CustomerMood.angry;
+
+  /// Returns the coins paid: a tip when early, a refund when late.
+  int get earned => switch (mood) {
+    CustomerMood.happy => order.reward + order.reward ~/ 5,
+    CustomerMood.satisfied => order.reward,
+    CustomerMood.angry => -(order.reward ~/ 4),
+  };
 
   @override
   List<Object> get props => [order, completionMinutes];

@@ -149,6 +149,37 @@ func _run() -> void:
 	_expect(not map_view.gesture_moved, "A new touch can tap a marker again.")
 	preview.push_input(_touch(0, Vector2(150, 150), false))
 	map_view.camera_command("reset")
+	var generic := _descendants(map_view.land)
+	snapshot.nodes.center.landmark = "florist"
+	snapshot.nodes.center.name = "Flower shop"
+	map_view.set_scene(snapshot)
+	await process_frame
+	_expect(map_view.landmark_spots.size() == 1, "A named address gets its own landmark lot.")
+	_expect(_descendants(map_view.land) != generic, "The landmark replaces a generic building.")
+	var spot: Vector3 = map_view.landmark_spots[0].at
+	_expect(map_view.show_name_at(map_view.camera.unproject_position(spot)) == "Flower shop",
+		"Tapping a landmark shows its name.")
+	_expect(is_instance_valid(map_view.name_chip), "The name appears as a chip on the map.")
+	_expect(map_view.show_name_at(Vector2(2, 2)) == "", "Tapping open water names nothing.")
+	snapshot.orders[0].arrive = 8.0
+	snapshot.orders[0].mood = "happy"
+	snapshot.orders[0].earned = 30
+	map_view.set_scene(snapshot)
+	map_view.progress = 0.1
+	await process_frame
+	_expect(map_view.reactions.is_empty(), "No reaction before the parcel arrives.")
+	map_view.progress = 0.5
+	await process_frame
+	await process_frame
+	_expect(map_view.reactions.size() == 1, "The customer reacts when the parcel arrives.")
+	_expect(map_view.reactions[0].control.mood == "happy", "An early parcel makes the customer happy.")
+	await process_frame
+	_expect(map_view.reactions.size() == 1, "Each customer reacts once per journey.")
+	map_view.progress = null
+	await process_frame
+	_expect(map_view.reacted.is_empty(), "A new journey can show the reactions again.")
+	var angry: Control = map_view.react("angry", -6, spot)
+	_expect(angry.coins == -6 and angry.mood == "angry", "A late parcel shows an angry customer and the refund.")
 	print("Campaign map checks finished with %d failures." % failures)
 	quit(1 if failures else 0)
 
