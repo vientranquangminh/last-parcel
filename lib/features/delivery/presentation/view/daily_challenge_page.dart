@@ -9,11 +9,13 @@ import '../../../../common/widgets/app_circular_progress_indicator.dart';
 import '../../../../common/widgets/app_platform_app_bar.dart';
 import '../../../../common/widgets/app_platform_elevated_button.dart';
 import '../../../../common/widgets/app_platform_icon_button.dart';
+import '../../../../common/widgets/app_platform_modal_sheet.dart';
 import '../../../../common/widgets/app_scaffold.dart';
 import '../../../../flavor_config.dart';
 import '../../data/model/daily_offers.dart';
 import '../../data/notifier/daily_challenge_notifier.dart';
 import '../widget/campaign_map.dart';
+import '../widget/daily_leaderboard_card.dart';
 import '../widget/delivery_map.dart';
 import '../widget/delivery_order_list.dart';
 import '../widget/shift_result.dart';
@@ -45,6 +47,20 @@ class DailyChallengePage extends ConsumerWidget {
                 tooltip: MaterialLocalizations.of(context).backButtonTooltip,
                 onPressed: () => context.pop(),
               ),
+              trailingActions: [
+                if (challenge.value case final day?)
+                  AppPlatformIconButton(
+                    icon: Icons.emoji_events_rounded,
+                    tooltip: strings.leaderboardTitle,
+                    onPressed: () => showAppModalSheet<void>(
+                      context,
+                      builder: (_) => Padding(
+                        padding: EdgeInsets.all(16.r),
+                        child: DailyLeaderboardCard(day: day.challenge.key),
+                      ),
+                    ),
+                  ),
+              ],
             ),
             body: SafeArea(
               child: challenge.when(
@@ -145,29 +161,46 @@ class DailyChallengePage extends ConsumerWidget {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    CoinCountUp(
-                      coins: plan.profit,
-                      style: theme.textTheme.headlineSmall?.copyWith(
-                        color: colors.primary,
-                        fontWeight: FontWeight.w800,
+                    ConstrainedBox(
+                      constraints: BoxConstraints(
+                        maxHeight: MediaQuery.sizeOf(context).height * .42,
+                      ),
+                      child: SingleChildScrollView(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            CoinCountUp(
+                              coins: plan.profit,
+                              style: theme.textTheme.headlineSmall?.copyWith(
+                                color: colors.primary,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                            if (best != null && best > 0)
+                              Text(
+                                strings.dailyScore(
+                                  plan.profit,
+                                  (plan.profit * 100 / best).round().clamp(
+                                    0,
+                                    100,
+                                  ),
+                                ),
+                                textAlign: TextAlign.center,
+                                style: theme.textTheme.titleSmall,
+                              ),
+                            if (day.benchmark case final benchmark?)
+                              RouteCoachCard(
+                                plan: plan,
+                                benchmark: benchmark,
+                                challenge: null,
+                                stamps: const {},
+                              ),
+                            DailyLeaderboardCard(day: day.challenge.key),
+                          ],
+                        ),
                       ),
                     ),
-                    if (best != null && best > 0)
-                      Text(
-                        strings.dailyScore(
-                          plan.profit,
-                          (plan.profit * 100 / best).round().clamp(0, 100),
-                        ),
-                        textAlign: TextAlign.center,
-                        style: theme.textTheme.titleSmall,
-                      ),
-                    if (day.benchmark case final benchmark?)
-                      RouteCoachCard(
-                        plan: plan,
-                        benchmark: benchmark,
-                        challenge: null,
-                        stamps: const {},
-                      ),
+                    SizedBox(height: 6.h),
                     AppPlatformElevatedButton(
                       text: strings.dailyRetry,
                       onPressed: notifier.retry,

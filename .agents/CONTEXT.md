@@ -73,6 +73,8 @@ Achievements (`data/model/achievement.dart`) pay coins once when first reached. 
 
 The daily challenge is a route at `/daily` (`presentation/view/daily_challenge_page.dart`), opened from the delivery header. `DailyChallenge` (`data/model/daily_challenge.dart`) generates the same all-districts puzzle for every player from the UTC date, played with the scooter. `dailyChallengeProvider` keeps the selection outside the campaign checkpoint and stores the day's best score and the play streak in SharedPreferences; `challengeClockProvider` lets tests fix the date. The result reuses `RouteCoachCard` to compare with the best route.
 
+The daily leaderboard lives in Firestore at `daily/{yyyy-mm-dd}/scores/{uid}` (`score`, `name`, `updatedAt`), behind `DailyLeaderboardRepository` (`data/repository/daily_leaderboard_repository.dart`; null without Firebase, so tests override it). Entries belong to the verified backup account, and `name` is the account's display name, set from `DailyLeaderboardCard`. Signed-out players can read the board, and the card offers `BackupAccountSheet`. A new local best is sent on dispatch, and `dailyLeaderboardProvider` sends the day's local best once the player signs in. `firestore.rules` allows public reads and owner writes on the day itself or the day before, and only lets a score go up; `tool/check_firestore_rules.mjs` covers it.
+
 Outside the production flavor (`FlavorConfig.isProduction`), a lightbulb button beside Dispatch shows the answer for testers. In the campaign it loads the route with the most stars (`DeliveryDayNotifier.showAnswer`), and in the daily challenge the most profitable route (`DailyChallengeNotifier.showAnswer`).
 
 The app opens on `/splash` (`features/splash/presentation/view/splash_page.dart`). It plays `ParcelDeliveryScene`, a painted van dropping a parcel at a door, for `AppParams.splashDuration`, then goes to `/`; a tap skips it. The Android launch background uses `orange_tide_whisper` so the hand-off has no flash.
@@ -106,6 +108,7 @@ The app opens on `/splash` (`features/splash/presentation/view/splash_page.dart`
 | `assets/color/values/colors.xml`, an asset or an `@injectable` class | `fvm dart run build_runner build --delete-conflicting-outputs` |
 | The app id or name | The flavors in `android/app/build.gradle`, `ios/Runner.xcodeproj/project.pbxproj`, `flutterfire-config.sh` and `.ps1`, `azure-pipelines.yml`, `.github/workflows/distribute-staging.yml` and `docs/ci-cd.md` |
 | A build-time key | `.env.sample`, `lib/env.dart`, the "Create .env.staging" step in `.github/workflows/distribute-staging.yml`, the table in `docs/ci-cd.md`, the `env.production` secure file and the "Check production env keys" step |
+| A Firestore collection or field | `firestore.rules`, `tool/check_firestore_rules.mjs`, then deploy the rules to `last-parcel-flutter` |
 | A shared widget or `AppParams` value | The tables in `CLAUDE.md` and this file |
 
 Account profile deletion uses a password reauthentication and a local marker to suspend cloud uploads during retries. App Check startup is opt-in in production and staging.

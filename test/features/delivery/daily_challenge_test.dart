@@ -4,13 +4,64 @@ import 'dart:io';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_template/features/delivery/data/model/daily_challenge.dart';
+import 'package:flutter_template/features/delivery/data/model/daily_leaderboard.dart';
 import 'package:flutter_template/features/delivery/data/model/road_graph.dart';
+import 'package:flutter_template/features/delivery/data/notifier/backup_account.dart';
 import 'package:flutter_template/features/delivery/data/notifier/daily_challenge_notifier.dart';
 import 'package:flutter_template/features/delivery/data/notifier/delivery_day_notifier.dart';
+import 'package:flutter_template/features/delivery/data/repository/daily_leaderboard_repository.dart';
 import 'package:flutter_template/features/delivery/data/state/delivery_day_state.dart';
 import 'package:flutter_template/my_app.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+/// In-memory leaderboard for one signed-in player.
+class FakeLeaderboard implements DailyLeaderboardRepository {
+  FakeLeaderboard({this.me});
+
+  String? me;
+  final scores = <String, Map<String, int>>{};
+  final names = <String, String>{};
+  final submitted = <(String, int)>[];
+
+  @override
+  Future<void> submit(String day, int score) async {
+    final id = me;
+    if (id == null) return;
+    submitted.add((day, score));
+    scores.putIfAbsent(day, () => {})[id] = score;
+  }
+
+  @override
+  Future<void> rename(String day, String name) async {
+    if (me case final id?) names[id] = leaderboardName(name);
+  }
+
+  @override
+  Future<DailyLeaderboard> load(String day) async {
+    final entries = scores[day] ?? const {};
+    final sorted = entries.entries.toList()
+      ..sort((a, b) => b.value.compareTo(a.value));
+    final mine = entries[me];
+    return DailyLeaderboard(
+      top: [
+        for (final entry in sorted.take(DailyLeaderboard.size))
+          LeaderboardEntry(
+            id: entry.key,
+            score: entry.value,
+            name: names[entry.key] ?? '',
+          ),
+      ],
+      players: entries.length,
+      me: me,
+      name: names[me] ?? '',
+      score: mine,
+      rank: mine == null
+          ? null
+          : entries.values.where((value) => value > mine).length + 1,
+    );
+  }
+}
 
 void main() {
   final base = RoadGraph.fromJson(
@@ -163,14 +214,45 @@ void main() {
     expect(notifier.preview(base).profit, best.profit);
   });
 
-  testWidgets('the delivery header opens a playable daily challenge', (
-    tester,
-  ) async {
+  test('a signed-in board catches up with the local best', () async {
+    SharedPreferences.setMockInitialValues({'daily_best_2026-12-14': 90});
+    final board = FakeLeaderboard(me: 'player-one')
+      ..scores['2026-12-14'] = {'rival-abcd': 120, 'player-one': 40};
     final container = ProviderContainer(
       overrides: [
         challengeClockProvider.overrideWithValue(
           () => DateTime.utc(2026, 12, 14),
         ),
+        dailyLeaderboardRepositoryProvider.overrideWithValue(board),
+        backupUserProvider.overrideWith((ref) => Stream.value(null)),
+      ],
+    );
+    addTearDown(container.dispose);
+    await container.read(dailyChallengeProvider.future);
+    final loaded = await container.read(
+      dailyLeaderboardProvider('2026-12-14').future,
+    );
+    expect(board.submitted, [('2026-12-14', 90)]);
+    expect(loaded!.score, 90);
+    expect(loaded.rank, 2);
+    expect(loaded.players, 2);
+    expect(courierCode('rival-abcd'), 'ABCD');
+    expect(leaderboardName('  ${'x' * 30} '), 'x' * DailyLeaderboard.maxName);
+  });
+
+  testWidgets('the delivery header opens a playable daily challenge', (
+    tester,
+  ) async {
+    final board = FakeLeaderboard(me: 'player-one')
+      ..scores['2026-12-14'] = {'rival-abcd': 9999}
+      ..names['rival-abcd'] = 'Speedy';
+    final container = ProviderContainer(
+      overrides: [
+        challengeClockProvider.overrideWithValue(
+          () => DateTime.utc(2026, 12, 14),
+        ),
+        dailyLeaderboardRepositoryProvider.overrideWithValue(board),
+        backupUserProvider.overrideWith((ref) => Stream.value(null)),
         gameSessionProvider.overrideWith(
           (ref) async => (
             graph: base,
@@ -204,6 +286,12 @@ void main() {
     await tester.runAsync(() => Future<void>.delayed(Duration.zero));
     await tester.pumpAndSettle();
     expect(find.textContaining('of the best'), findsOneWidget);
+    await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+    await tester.pumpAndSettle();
+    expect(board.submitted, hasLength(1));
+    expect(find.text('Speedy'), findsOneWidget);
+    expect(find.textContaining('(you)'), findsOneWidget);
+    expect(find.textContaining('Playing as Courier'), findsOneWidget);
     await tester.tap(find.text('Try again'));
     await tester.pumpAndSettle();
     expect(find.text('Dispatch'), findsOneWidget);

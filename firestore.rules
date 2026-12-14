@@ -38,5 +38,39 @@ service cloud.firestore {
       allow update: if ownsSave() && validSnapshot()
         && request.resource.data.revision == resource.data.revision + 1;
     }
+
+    match /daily/{day}/scores/{uid} {
+      function ownsEntry() {
+        return request.auth != null
+          && request.auth.uid == uid
+          && request.auth.token.email_verified == true;
+      }
+
+      function openDay() {
+        let date = timestamp.date(int(day[0:4]), int(day[5:7]), int(day[8:10]));
+        return day.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}')
+          && request.time > date - duration.value(1, 'd')
+          && request.time < date + duration.value(2, 'd');
+      }
+
+      function validEntry() {
+        let entry = request.resource.data;
+        let keys = ['score', 'name', 'updatedAt'];
+        return entry.keys().hasAll(keys)
+          && entry.keys().hasOnly(keys)
+          && entry.score is int
+          && entry.score > 0
+          && entry.score <= 100000
+          && entry.name is string
+          && entry.name.size() <= 20
+          && entry.updatedAt == request.time;
+      }
+
+      allow read: if true;
+      allow delete: if ownsEntry();
+      allow create: if ownsEntry() && openDay() && validEntry();
+      allow update: if ownsEntry() && openDay() && validEntry()
+        && request.resource.data.score >= resource.data.score;
+    }
   }
 }

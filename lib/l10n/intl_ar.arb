@@ -237,5 +237,17 @@
     "dailyRetry": "حاول مجددًا",
     "dailyPlay": "العب تحدي اليوم",
     "devShowAnswer": "اعرض الحل (للاختبار فقط)",
-    "splashTagline": "كل طرد يجد بابه."
+    "splashTagline": "كل طرد يجد بابه.",
+    "leaderboardTitle": "لوحة صدارة اليوم",
+    "leaderboardPlayers": "{count, plural, =1{مندوب واحد} other{{count} مندوبين}}",
+    "leaderboardRefresh": "حدّث لوحة الصدارة",
+    "leaderboardOffline": "تحتاج لوحة الصدارة إلى اتصال.",
+    "leaderboardEmpty": "لا توجد نتائج بعد. كن الأول!",
+    "leaderboardCourier": "المندوب {code}",
+    "leaderboardScore": "{coins} عملة",
+    "leaderboardMe": "{name} (أنت)",
+    "leaderboardSignIn": "سجّل الدخول لتضع اسمك على اللوحة",
+    "leaderboardNameAs": "تلعب باسم {name} · غيّر الاسم",
+    "leaderboardNameTitle": "اسمك كمندوب",
+    "leaderboardNameSave": "حفظ"
 }
