@@ -62,6 +62,7 @@ class _CampaignMapState extends State<CampaignMap> {
         oldWidget.helper != widget.helper ||
         oldWidget.helperVehicle != widget.helperVehicle ||
         before.graph != map.graph ||
+        before.event != map.event ||
         before.plan != map.plan ||
         before.vehicle != map.vehicle ||
         !listEquals(before.orders, map.orders) ||
@@ -93,6 +94,7 @@ class _CampaignMapState extends State<CampaignMap> {
     ];
     final scene = jsonEncode({
       'district': widget.district.index,
+      'event': map.event?.name ?? '',
       'depot': graph.depot.id,
       'depotLabel': strings.deliveryDepot,
       'nodes': {
@@ -112,7 +114,7 @@ class _CampaignMapState extends State<CampaignMap> {
                 ? strings.roadwork
                 : roads.any((edge) => edge.isRough)
                 ? strings.roughRoad
-                : roads.any((edge) => edge.trafficMultiplier > 1)
+                : roads.any((edge) => DayEvent.isJammed(edge, map.event))
                 ? strings.congestion
                 : '',
             'closed': roads.every((edge) => edge.isClosed),

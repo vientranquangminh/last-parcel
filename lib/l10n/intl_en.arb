@@ -697,5 +697,8 @@
                 "type": "int"
             }
         }
-    }
+    },
+    "eventRain": "Rain · every road is slower and fragile parcels pay 40% more",
+    "eventRushHour": "Rush hour · main roads jam, one more express order and express pays 50% more",
+    "eventMarketDay": "Market day · one more order and the pair bonus is doubled"
 }

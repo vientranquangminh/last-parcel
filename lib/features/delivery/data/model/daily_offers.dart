@@ -6,15 +6,83 @@ import 'prototype_day.dart';
 import 'road_graph.dart';
 import 'shift_challenge.dart';
 
+/// A condition that changes one day's roads and payouts.
+enum DayEvent {
+  rain(trafficRoads: 1.25, mainRoads: 1.25),
+  rushHour(trafficRoads: 1, mainRoads: 1.6),
+  marketDay(trafficRoads: 1, mainRoads: 1);
+
+  const DayEvent({required this.trafficRoads, required this.mainRoads});
+
+  static const mainRoadKph = 45.0;
+
+  final double trafficRoads;
+  final double mainRoads;
+
+  /// Returns the event of [day], or null on an ordinary day.
+  static DayEvent? forDay(int day, {int contentVersion = 1, int seed = 0}) {
+    if (day < 4) return null;
+    final roll = Random(day * 7919 + contentVersion + seed * 31).nextInt(10);
+    return switch (roll) {
+      < 2 => rain,
+      < 4 => rushHour,
+      < 6 => marketDay,
+      _ => null,
+    };
+  }
+
+  /// Returns [graph] with this event's slowdowns applied.
+  RoadGraph apply(RoadGraph graph) {
+    if (trafficRoads == 1 && mainRoads == 1) return graph;
+    return RoadGraph(
+      graph.nodes.values,
+      graph.edges.map(
+        (edge) => RoadEdge(
+          id: edge.id,
+          from: edge.from,
+          to: edge.to,
+          distanceMeters: edge.distanceMeters,
+          baseSpeedKph: edge.baseSpeedKph,
+          allowedVehicleTags: edge.allowedVehicleTags,
+          isClosed: edge.isClosed,
+          isRough: edge.isRough,
+          trafficMultiplier:
+              edge.trafficMultiplier *
+              (edge.baseSpeedKph >= mainRoadKph ? mainRoads : trafficRoads),
+        ),
+      ),
+    );
+  }
+
+  /// Returns whether [edge] is slower than this event alone makes it.
+  static bool isJammed(RoadEdge edge, DayEvent? event) {
+    final factor = event == null
+        ? 1.0
+        : edge.baseSpeedKph >= mainRoadKph
+        ? event.mainRoads
+        : event.trafficRoads;
+    return edge.trafficMultiplier > factor + 1e-9;
+  }
+
+  /// Returns the reward of an order of [type] on this event's day.
+  int reward(OrderType type, int base) => switch ((this, type)) {
+    (DayEvent.rain, OrderType.fragile) => (base * 1.4).round(),
+    (DayEvent.rushHour, OrderType.express) => (base * 1.5).round(),
+    _ => base,
+  };
+}
+
 class DailyOffers {
   DailyOffers(
     this.graph,
     Iterable<DeliveryOrder> offers, {
     this.pair,
     this.day = 1,
+    this.event,
   }) : orders = List.unmodifiable(offers);
 
   final RoadGraph graph;
+  final DayEvent? event;
   final List<DeliveryOrder> orders;
   final DeliveryPair? pair;
   final int day;
@@ -78,6 +146,11 @@ DailyOffers generateDay(
   if (day < 1) throw ArgumentError.value(day);
   if (day == 1) return DailyOffers(base, prototypeOffers);
   final random = Random(day * 65537 + contentVersion + seed * 1000003);
+  final event = DayEvent.forDay(
+    day,
+    contentVersion: contentVersion,
+    seed: seed,
+  );
   final district = District.current(day, onTime);
   final targets = base.nodes.values
       .where(
@@ -91,7 +164,8 @@ DailyOffers generateDay(
       range.$1 + random.nextInt(range.$2 - range.$1 + 1);
   DailyOffers? unpaired;
   for (var attempt = 0; attempt < attempts; attempt++) {
-    final graph = day < 4 ? base : _traffic(base, random);
+    final dry = day < 4 ? base : _traffic(base, random);
+    final graph = event?.apply(dry) ?? dry;
     final connected = District.values
         .take(district.index + 1)
         .every(
@@ -112,12 +186,14 @@ DailyOffers generateDay(
       if (day >= 10) OrderType.standard,
       if (day >= 16) OrderType.fragile,
       if (day >= 24) OrderType.standard,
+      if (event == DayEvent.rushHour) OrderType.express,
+      if (event == DayEvent.marketDay) OrderType.standard,
     ];
     final orders = <DeliveryOrder>[];
     for (final node in targets.take(types.length)) {
       final type = types[orders.length];
       final range = _ranges[type]!;
-      final path = graph.shortestPath(
+      final path = dry.shortestPath(
         graph.depot.id,
         node.id,
         vehicleSpeedKph: prototypeBicycle.speedKph,
@@ -135,7 +211,7 @@ DailyOffers generateDay(
           destinationNodeId: node.id,
           type: type,
           size: min(capacity, pick(range.size)),
-          reward: pick(range.reward),
+          reward: event?.reward(type, pick(range.reward)) ?? pick(range.reward),
           deadlineMinutes: travel.ceil() + range.service + pick(range.slack),
           serviceMinutes: range.service,
         ),
@@ -144,9 +220,18 @@ DailyOffers generateDay(
     if (orders.length == min(targets.length, types.length) &&
         orders.length >= 4 &&
         orders.any((order) => _profitable(graph, order))) {
-      final pair = _choosePair(graph, orders, random);
-      if (pair != null) return DailyOffers(graph, orders, pair: pair, day: day);
-      unpaired ??= DailyOffers(graph, orders, day: day);
+      final chosen = _choosePair(graph, orders, random);
+      final pair = chosen == null || event != DayEvent.marketDay
+          ? chosen
+          : (
+              firstId: chosen.firstId,
+              secondId: chosen.secondId,
+              reward: chosen.reward * 2,
+            );
+      if (pair != null) {
+        return DailyOffers(graph, orders, pair: pair, day: day, event: event);
+      }
+      unpaired ??= DailyOffers(graph, orders, day: day, event: event);
     }
   }
   if (unpaired != null) return unpaired;

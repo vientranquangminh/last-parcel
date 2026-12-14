@@ -34,6 +34,10 @@ var markers: Array[Dictionary] = []
 var bounds: Array[Vector3] = []
 var vehicle: Node3D
 var helper_vehicle: Node3D
+var environment := Environment.new()
+var sun := DirectionalLight3D.new()
+var rain: CPUParticles3D
+var weather := ""
 var helper_key := ""
 var state: Dictionary = {}
 var layout_key := ""
@@ -89,6 +93,7 @@ func set_scene(snapshot: Dictionary) -> void:
 	if key != layout_key:
 		layout_key = key
 		_build_land(roads, transit_zones)
+	_set_weather(str(state.get("event", "")))
 	_build_route()
 	_build_markers(roads)
 	_fit_camera()
@@ -314,7 +319,6 @@ func _fit_camera() -> void:
 
 
 func _light_scene() -> void:
-	var environment := Environment.new()
 	environment.background_mode = Environment.BG_COLOR
 	environment.background_color = WATER
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
@@ -323,7 +327,6 @@ func _light_scene() -> void:
 	var world := WorldEnvironment.new()
 	world.environment = environment
 	add_child(world)
-	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-57, -28, 0)
 	sun.light_energy = 0.74
 	sun.light_color = Color("#fff3de")
@@ -335,6 +338,40 @@ func _light_scene() -> void:
 	camera.position = CAMERA_OFFSET
 	add_child(camera)
 	camera.look_at(Vector3.ZERO)
+
+
+func _set_weather(event: String) -> void:
+	if event == weather:
+		return
+	weather = event
+	var wet := event == "rain"
+	environment.background_color = WATER.darkened(0.28) if wet else WATER
+	environment.ambient_light_energy = 0.34 if wet else 0.43
+	sun.light_energy = 0.5 if wet else 0.74
+	if is_instance_valid(rain):
+		rain.queue_free()
+	rain = null
+	if wet:
+		rain = CPUParticles3D.new()
+		rain.amount = 260
+		rain.lifetime = 1.2
+		rain.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+		rain.emission_box_extents = Vector3(22, 0.5, 16)
+		rain.position = Vector3(1, 14, 1)
+		rain.direction = Vector3(0.15, -1, 0)
+		rain.spread = 4
+		rain.gravity = Vector3(0, -30, 0)
+		rain.initial_velocity_min = 8
+		rain.initial_velocity_max = 11
+		var drop := BoxMesh.new()
+		drop.size = Vector3(0.03, 0.42, 0.03)
+		var material := StandardMaterial3D.new()
+		material.albedo_color = Color(0.86, 0.93, 1.0, 0.55)
+		material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		drop.material = material
+		rain.mesh = drop
+		add_child(rain)
 
 
 func _clear(parent: Node) -> void:

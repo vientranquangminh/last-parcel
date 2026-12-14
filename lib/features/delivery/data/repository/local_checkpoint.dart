@@ -16,11 +16,13 @@ class UnsupportedCheckpoint implements Exception {}
 
 class LocalCheckpoint {
   LocalCheckpoint(this.directory);
-  static const latestSchema = 6;
+  static const latestSchema = 7;
   static const _pairSchema = 3;
   static const _stampSchema = 4;
   static const _projectSchema = 5;
   static const _ruleSchema = 6;
+  static const _eventSchema = 7;
+  static const maxOffers = 10;
   final Directory directory;
   File get _primary => File('${directory.path}/guest.json');
   File get _backup => File('${directory.path}/guest.backup');
@@ -107,6 +109,7 @@ class LocalCheckpoint {
       if (helper != null)
         'helper': helper.stops.map((stop) => stop.order.id).toList(),
       if (pair != null) 'pair': [pair.firstId, pair.secondId, pair.reward],
+      if (state.daily?.event case final event?) 'event': event.name,
       'roads': {
         for (final edge in state.daily?.graph.edges ?? const <RoadEdge>[])
           if (edge.isClosed || edge.isRough || edge.trafficMultiplier != 1)
@@ -202,7 +205,7 @@ class LocalCheckpoint {
         ),
     ];
     if (offers.isEmpty ||
-        offers.length > 9 ||
+        offers.length > maxOffers ||
         offers.map((o) => o.id).toSet().length != offers.length ||
         offers.any(
           (o) =>
@@ -343,7 +346,15 @@ class LocalCheckpoint {
       tutorialSkipped: data['tutorialSkipped'] as bool? ?? false,
       phase: phase,
       dispatchedPlan: plan,
-      daily: DailyOffers(graph, offers, pair: pair, day: day),
+      daily: DailyOffers(
+        graph,
+        offers,
+        pair: pair,
+        day: day,
+        event: schema >= _eventSchema && data['event'] != null
+            ? DayEvent.values.byName(data['event'] as String)
+            : null,
+      ),
     );
   }
 }
