@@ -426,5 +426,9 @@
   "trialWatchHint": "شاهد إعلانًا واحدًا لكشف الرحلة الأولى",
   "trialRevealHint": "اكشف الرحلة الأولى",
   "trialFirstTripHint": "الرحلة الأولى: {stops}",
-  "trialCheckingHint": "جارٍ التحقق من توفر الفيديو…"
+  "trialCheckingHint": "جارٍ التحقق من توفر الفيديو…",
+  "trialSettings": "الإعدادات",
+  "trialWarehouseMode": "وضع المستودع",
+  "trialBackToTrials": "العودة إلى التحديات",
+  "trialWarehouseBackup": "نسخة احتياطية للمستودع"
 }

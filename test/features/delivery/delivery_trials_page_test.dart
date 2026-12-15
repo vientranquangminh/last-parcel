@@ -26,7 +26,7 @@ void main() {
     expect(tester.takeException(), isNull);
     await tester.tap(find.byTooltip('Choose a level'));
     await tester.pumpAndSettle();
-    expect(find.byTooltip('Go to depot'), findsOneWidget);
+    expect(find.byTooltip('Settings'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

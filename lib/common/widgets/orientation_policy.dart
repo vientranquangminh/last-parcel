@@ -1,13 +1,16 @@
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../navigation/route_const.dart';
 import '../resources/window_size.dart';
 
 /// Locks phones to portrait and lets tablets and unfolded foldables turn freely, re-checking when the display changes.
 class OrientationPolicy extends StatefulWidget {
-  const OrientationPolicy({super.key, required this.child});
+  const OrientationPolicy({super.key, required this.child, this.router});
 
   final Widget child;
+  final GoRouter? router;
 
   /// Returns the orientations allowed on a large display or on a phone.
   static List<DeviceOrientation> orientationsFor({
@@ -22,14 +25,6 @@ class OrientationPolicy extends StatefulWidget {
         ]
       : const [DeviceOrientation.portraitUp];
 
-  static VoidCallback preferLandscape(BuildContext context) {
-    final policy = context
-        .getInheritedWidgetOfExactType<_OrientationScope>()
-        ?.policy;
-    policy?._setLandscape(true);
-    return () => policy?._setLandscape(false);
-  }
-
   @override
   State<OrientationPolicy> createState() => _OrientationPolicyState();
 }
@@ -38,12 +33,13 @@ class OrientationPolicy extends StatefulWidget {
 class _OrientationPolicyState extends State<OrientationPolicy>
     with WidgetsBindingObserver {
   bool? _large;
-  bool _landscape = false;
+  bool? _landscape;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    widget.router?.routerDelegate.addListener(_apply);
   }
 
   @override
@@ -53,11 +49,21 @@ class _OrientationPolicyState extends State<OrientationPolicy>
   }
 
   @override
+  void didUpdateWidget(OrientationPolicy oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.router == widget.router) return;
+    oldWidget.router?.routerDelegate.removeListener(_apply);
+    widget.router?.routerDelegate.addListener(_apply);
+    _apply();
+  }
+
+  @override
   void didChangeMetrics() => _apply();
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    widget.router?.routerDelegate.removeListener(_apply);
     super.dispose();
   }
 
@@ -65,35 +71,26 @@ class _OrientationPolicyState extends State<OrientationPolicy>
   void _apply() {
     if (!mounted) return;
     final large = View.of(context).display.isLargeScreen;
-    if (large == _large) return;
+    final route = widget
+        .router
+        ?.routerDelegate
+        .currentConfiguration
+        .lastOrNull
+        ?.route
+        .name;
+    final landscape =
+        widget.router != null &&
+        (route == null ||
+            route == AppRouteName.splash ||
+            route == AppRouteName.trials);
+    if (large == _large && landscape == _landscape) return;
     _large = large;
-    _applyPreference();
-  }
-
-  void _setLandscape(bool landscape) {
-    if (!mounted || landscape == _landscape) return;
     _landscape = landscape;
-    _applyPreference();
-  }
-
-  void _applyPreference() {
-    final large = _large;
-    if (large == null) return;
     SystemChrome.setPreferredOrientations(
-      OrientationPolicy.orientationsFor(large: large, landscape: _landscape),
+      OrientationPolicy.orientationsFor(large: large, landscape: landscape),
     );
   }
 
   @override
-  Widget build(BuildContext context) =>
-      _OrientationScope(policy: this, child: widget.child);
-}
-
-class _OrientationScope extends InheritedWidget {
-  const _OrientationScope({required this.policy, required super.child});
-
-  final _OrientationPolicyState policy;
-
-  @override
-  bool updateShouldNotify(_OrientationScope oldWidget) => false;
+  Widget build(BuildContext context) => widget.child;
 }

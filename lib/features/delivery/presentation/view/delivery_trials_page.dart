@@ -9,13 +9,14 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../../../common/extensions/build_context_ext.dart';
 import '../../../../common/resources/app_theme.dart';
 import '../../../../common/utils/game_diagnostics.dart';
-import '../../../../common/widgets/orientation_policy.dart';
+import '../../../../common/widgets/app_platform_modal_sheet.dart';
 import '../../../../navigation/route_const.dart';
 import '../../data/model/delivery_reward.dart';
 import '../../data/model/delivery_trial.dart';
 import '../../data/model/trial_campaign.dart';
 import '../../data/repository/rewarded_video.dart';
 import '../widget/trial_map.dart';
+import '../widget/trials_settings_sheet.dart';
 
 class DeliveryTrialsPage extends StatefulWidget {
   const DeliveryTrialsPage({super.key});
@@ -37,7 +38,6 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
 
   late final Ticker _ticker;
   Duration _last = Duration.zero;
-  VoidCallback? _restoreOrientation;
   SharedPreferences? _preferences;
   Map<int, int> _records = {};
   Map<int, int> _failures = {};
@@ -58,12 +58,6 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
   }
 
   @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    _restoreOrientation ??= OrientationPolicy.preferLandscape(context);
-  }
-
-  @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     final run = _run;
     if (run != null &&
@@ -78,7 +72,6 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    _restoreOrientation?.call();
     _ticker.dispose();
     _hintVideoGrace?.cancel();
     _video?.dispose();
@@ -237,7 +230,32 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
     });
   }
 
-  void _exit() => context.go(AppRoutePath.delivery);
+  Future<void> _showSettings() async {
+    final run = _run;
+    final pause = run != null && run.started && !run.finished && !run.paused;
+    if (pause) _togglePause();
+    final openWarehouse = await showAppModalSheet<bool>(
+      context,
+      builder: (_) =>
+          TrialsSettingsSheet(canOpenWarehouse: run == null, video: _video),
+    );
+    if (!mounted) return;
+    if (openWarehouse == true) {
+      context.go(AppRoutePath.delivery);
+    } else if (pause &&
+        identical(run, _run) &&
+        (WidgetsBinding.instance.lifecycleState ?? AppLifecycleState.resumed) ==
+            AppLifecycleState.resumed) {
+      _togglePause();
+    }
+  }
+
+  Widget _settingsButton(BuildContext context) => IconButton(
+    key: const ValueKey('trial-settings'),
+    tooltip: context.localization.trialSettings,
+    onPressed: _showSettings,
+    icon: const Icon(Icons.settings_rounded, color: _light),
+  );
 
   String _title(BuildContext context, int level) {
     final strings = context.localization;
@@ -327,8 +345,11 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
                                 style: const TextStyle(color: _light),
                               ),
                               TextButton(
-                                onPressed: _exit,
-                                child: Text(strings.trialCampaign),
+                                onPressed: () {
+                                  setState(() => _loadError = false);
+                                  unawaited(_load());
+                                },
+                                child: Text(strings.deliveryRetry),
                               ),
                             ],
                           )
@@ -373,11 +394,6 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
       children: [
         Row(
           children: [
-            IconButton(
-              onPressed: _exit,
-              icon: const Icon(Icons.warehouse_outlined, color: _light),
-              tooltip: strings.trialCampaign,
-            ),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -397,6 +413,7 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
               ),
             ),
             if (!compact && playNext != null) Flexible(child: playNext),
+            _settingsButton(context),
           ],
         ),
         if (compact && playNext != null) playNext,
@@ -581,9 +598,10 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
         Row(
           children: [
             IconButton(
+              key: const ValueKey('trial-home'),
               tooltip: strings.trialLevels,
               onPressed: () => _open(null),
-              icon: const Icon(Icons.grid_view_rounded, color: _light),
+              icon: const Icon(Icons.home_rounded, color: _light),
             ),
             Expanded(
               child: Column(
@@ -648,6 +666,7 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
               )
             else
               const SizedBox(width: 8),
+            _settingsButton(context),
           ],
         ),
         Expanded(

@@ -85,6 +85,8 @@ class TrialMap extends StatelessWidget {
             'x': node.x,
             'y': node.y,
             'district': level.districtOf(node.id),
+            if (node.id == trialDepot && level.depotSite != null)
+              'site': [level.depotSite!.x, level.depotSite!.y],
             if (parcels[node.id] case final parcel?) ...{
               'name': trialPlaceName(context, parcel.place),
               'site': [
@@ -256,7 +258,7 @@ class _FlatTrialMap extends StatelessWidget {
           ),
           label(
             trialDepot,
-            run.level.points[trialDepot]!,
+            run.level.depotSite ?? run.level.points[trialDepot]!,
             context.localization.deliveryDepot,
             const Color(0xffc8eee4),
             null,
@@ -360,26 +362,38 @@ class _TrialPainter extends CustomPainter {
           );
       }
     }
-    for (final parcel in run.level.parcels) {
-      final building = project(run.level.buildings[parcel.place]!);
-      final curb = project(run.level.points[parcel.id]!);
+    void drawBuilding(TrialPoint site, String stop, Color color) {
+      final building = project(site);
+      final curb = project(run.level.points[stop]!);
       final footprint = Rect.fromCenter(
         center: building,
         width: scale * 2.3,
         height: scale * 1.7,
       );
       final span = building - curb;
-      if (span.distance > scale * 1.82) {
+      final roadEdge = span.dx == 0 || span.dy == 0 ? .82 : 1.16;
+      if (span.distance > scale * (roadEdge + 1)) {
         final direction = span / span.distance;
         canvas.drawLine(
-          curb + direction * scale * .82,
+          curb + direction * scale * roadEdge,
           building - direction * scale,
           paint
             ..color = const Color(0xffc7ae8e)
             ..strokeWidth = scale * .46,
         );
       }
-      canvas.drawRect(footprint, paint..color = const Color(0xffffd198));
+      canvas.drawRect(footprint, paint..color = color);
+    }
+
+    for (final parcel in run.level.parcels) {
+      drawBuilding(
+        run.level.buildings[parcel.place]!,
+        parcel.id,
+        const Color(0xffffd198),
+      );
+    }
+    if (run.level.depotSite case final site?) {
+      drawBuilding(site, trialDepot, const Color(0xfff2ca79));
     }
     final streets = run.level.graph.edges.where(
       (edge) => edge.from.compareTo(edge.to) < 0,

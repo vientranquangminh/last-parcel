@@ -141,8 +141,8 @@ class TrialCampaign {
         ),
     ];
     final sites = {
-      near: point(-west, 3),
-      far: point(east, -3),
+      near: point(-west - 3, 0),
+      far: point(east + 3, 0),
       westTop: point(-west, -north - 3),
       eastTop: point(east, -north - 3),
       westBottom: point(-west, south + 3),
@@ -186,17 +186,17 @@ class TrialCampaign {
         buildings: {
           for (final parcel in parcels) parcel.place: sites[parcel.place]!,
         },
+        depotSite: point(3, 3),
         islands: [
           TrialIsland(
             0,
             0,
-            2 * math.max<int>(west, east) + 8,
+            2 * math.max<int>(west, east) + 12,
             2 * math.max<int>(north, south) + 12,
             [
               (-lotW * flipX, -4 * flipY),
               (lotX * flipX, -4 * flipY),
               (-lotW * flipX, 4 * flipY),
-              (lotX * flipX, 4 * flipY),
             ],
           ),
         ],
@@ -281,6 +281,7 @@ class TrialCampaign {
     buildings: layout.buildings,
     islands: layout.islands,
     gate: layout.gate,
+    depotSite: layout.depotSite,
   );
 
   static TrialRun _follow(DeliveryTrial level, List<List<TrialPlace>> trips) {

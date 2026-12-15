@@ -59,7 +59,9 @@ lib/
 
 ## Delivery prototype
 
-The splash launches the landscape Trials campaign at `/trials`. `DeliveryTrial` defines nine authored lessons.
+The landscape splash opens the Trials campaign at `/trials`. The in-level Home action opens the level list.
+Trials settings link to warehouse mode, and the warehouse title links back to Trials.
+`DeliveryTrial` defines nine authored lessons.
 `TrialCampaign` adds 36 deterministic stages whose solutions are checked in `TrialRun`. `TrialRun` uses the existing `RoadGraph.shortestPath` at each junction, advances in
 seconds, carries up to two orders, and awards stars from on-time deliveries in a single attempt. Graphs specify only
 horizontal and vertical links. A timed closure swaps to a graph without the closed link. A fragile load stops at a

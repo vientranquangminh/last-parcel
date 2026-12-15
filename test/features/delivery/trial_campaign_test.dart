@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter_template/features/delivery/data/model/delivery_trial.dart';
 import 'package:flutter_template/features/delivery/data/model/trial_campaign.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -87,5 +89,29 @@ void main() {
       ..dispatch()
       ..advance(.75);
     expect(run.routeRevision, before + 1);
+  });
+
+  test('generated lots clear every road and stay within the island', () {
+    for (var number = 10; number <= TrialCampaign.levelCount; number++) {
+      final level = TrialCampaign.level(number);
+      final island = level.islands.single;
+      for (final site in [...level.buildings.values, level.depotSite!]) {
+        expect((site.x - island.x).abs() + 1.5, lessThan(island.width / 2));
+        expect((site.y - island.y).abs() + 1.5, lessThan(island.height / 2));
+        for (final street in level.streets) {
+          final a = level.points[street.from]!;
+          final b = level.points[street.to]!;
+          final x =
+              site.x - site.x.clamp(math.min(a.x, b.x), math.max(a.x, b.x));
+          final y =
+              site.y - site.y.clamp(math.min(a.y, b.y), math.max(a.y, b.y));
+          expect(
+            math.sqrt(x * x + y * y),
+            greaterThanOrEqualTo(3.0),
+            reason: 'level $number, lot $site, street $street',
+          );
+        }
+      }
+    }
   });
 }

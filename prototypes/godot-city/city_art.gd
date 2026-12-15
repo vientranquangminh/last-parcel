@@ -71,7 +71,7 @@ func rough_street(parent: Node3D, a: Vector3, b: Vector3) -> void:
 
 func trial_walkway(parent: Node3D, curb: Vector3, building: Vector3) -> void:
 	var span := Vector3(building.x - curb.x, 0, building.z - curb.z)
-	const road_edge := 0.82
+	var road_edge := 0.82 if is_zero_approx(span.x) or is_zero_approx(span.z) else 1.16
 	const entrance := 1.0
 	var length := span.length() - road_edge - entrance
 	if length <= 0.0:
@@ -199,7 +199,19 @@ func closed_plot(parent: Node3D, origin: Vector2i, theme: int) -> void:
 
 func depot(parent: Node3D, point: Vector3 = Vector3.INF, supporter := false) -> void:
 	var origin := GRAPH.world(GRAPH.DEPOT) if point == Vector3.INF else point
-	var at := origin + Vector3(-0.25, -0.24, 2.1)
+	_depot_building(parent, origin + Vector3(-0.25, -0.24, 2.1), supporter)
+
+
+func trial_depot(parent: Node3D, curb: Vector3, site: Vector3, supporter: bool) -> void:
+	trial_walkway(parent, curb, site)
+	var building := Node3D.new()
+	parent.add_child(building)
+	building.position = site
+	building.rotation.y = atan2(curb.x - site.x, curb.z - site.z)
+	_depot_building(building, Vector3.ZERO, supporter)
+
+
+func _depot_building(parent: Node3D, at: Vector3, supporter: bool) -> void:
 	box(parent, at + Vector3(0, 0.45, 0), Vector3(1.46, 1.04, 1.38), Color("#f2ca79"))
 	box(parent, at + Vector3(0, 1.02, 0), Vector3(1.7, 0.21, 1.56), Color("#dc7158"))
 	box(parent, at + Vector3(0, 1.15, 0), Vector3(1.65, 0.13, 1.52), Color("#f79768"))

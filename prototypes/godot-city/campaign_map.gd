@@ -506,7 +506,11 @@ func _build_land(roads: Array[Dictionary], transit_zones: Dictionary) -> void:
 	for point: Vector3 in junctions.values():
 		art.junction(land, point)
 		_bound_island(point, Vector2(1.8, 1.8), 1.1)
-	art.depot(land, _point(state.depot), state.depotSkin)
+	var depot_curb := _point(state.depot)
+	if trial and state.nodes[state.depot].has("site"):
+		art.trial_depot(land, depot_curb, _trial_site(state.depot), state.depotSkin)
+	else:
+		art.depot(land, depot_curb, state.depotSkin)
 
 
 func _bank_exit(a: Vector3, b: Vector3, district: int) -> float:
@@ -671,6 +675,8 @@ func _build_markers(roads: Array[Dictionary]) -> void:
 	var trial: bool = state.get("trial", false)
 	var depot_text := str(state.depotLabel) if trial else str(state.depotLabel).left(1)
 	var depot_at := _point(state.depot) + (Vector3(-0.25, 1.7, 2.1) if trial else Vector3.UP * 1.25)
+	if trial and state.nodes[state.depot].has("site"):
+		depot_at = _trial_site(state.depot) + Vector3.UP * 1.7
 	_marker(depot_text, state.depotLabel, depot_at,
 		STYLE.NAVY, STYLE.CREAM, trial)
 	for road in roads:
