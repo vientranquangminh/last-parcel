@@ -433,29 +433,38 @@ class _DeliveryPageState extends ConsumerState<DeliveryPage>
                 ),
               ),
               SizedBox(width: 5.w),
-              DepotPlate(
-                face: colors.secondaryContainer,
-                edge: colors.inverseSurface,
-                padding: EdgeInsets.symmetric(horizontal: 6.w, vertical: 7.h),
-                radius: AppParams.radius12,
-                depth: 4,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      Icons.toll,
-                      color: colors.onSecondaryContainer,
-                      size: 17.r,
-                    ),
-                    SizedBox(width: 3.w),
-                    Text(
-                      strings.deliveryCoins(day.coins),
-                      style: theme.textTheme.labelLarge?.copyWith(
+              ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxWidth: MediaQuery.sizeOf(context).width * .40,
+                ),
+                child: DepotPlate(
+                  face: colors.secondaryContainer,
+                  edge: colors.inverseSurface,
+                  padding: EdgeInsets.symmetric(horizontal: 6.w, vertical: 7.h),
+                  radius: AppParams.radius12,
+                  depth: 4,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.toll,
                         color: colors.onSecondaryContainer,
-                        fontWeight: FontWeight.w800,
+                        size: 17.r,
                       ),
-                    ),
-                  ],
+                      SizedBox(width: 3.w),
+                      Flexible(
+                        child: Text(
+                          strings.deliveryCoins(day.coins),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.labelLarge?.copyWith(
+                            color: colors.onSecondaryContainer,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
               if (!isDelivering)
