@@ -19,7 +19,11 @@ void main() {
       File('assets/delivery/residential_graph.json').readAsStringSync(),
     ),
   );
-  setUp(() => SharedPreferences.setMockInitialValues({}));
+  setUp(
+    () => SharedPreferences.setMockInitialValues({
+      'career_v1': '{"seen":["intro"]}',
+    }),
+  );
 
   /// Opens the app with an offline session on the fixture graph.
   Future<void> open(WidgetTester tester) async {

@@ -17,6 +17,7 @@ import '../../data/model/delivery_trial.dart';
 import '../../data/model/trial_campaign.dart';
 import '../../data/repository/rewarded_video.dart';
 import '../widget/career_motion.dart';
+import '../widget/career_story.dart';
 import '../widget/career_widgets.dart';
 import '../widget/trial_map.dart';
 import '../widget/trials_dialog.dart';
@@ -50,6 +51,7 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
   Map<int, int> _bestTimes = {};
   TrialRun? _recordRun;
   Career _career = Career();
+  final _announced = <int>{};
   CareerPayout? _payout;
   TrialRun? _payoutRun;
   CareerLoss? _loss;
@@ -288,12 +290,16 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
   int get _totalStars =>
       _records.values.fold(0, (total, stars) => total + stars);
 
-  CareerDisaster? get _forecast {
-    final disaster = Career.forecastAfter(_cleared);
-    return disaster == null || _career.faced.containsKey(disaster.level)
+  CareerDisaster? get _rumour {
+    final disaster = Career.hintAfter(_cleared);
+    return disaster == null ||
+            _career.faced.containsKey(disaster.level) ||
+            _career.spared.contains(disaster.level)
         ? null
         : disaster;
   }
+
+  bool get _married => _career.goals.contains(LifeGoal.wedding);
 
   String get _today {
     final now = DateTime.now();
@@ -315,34 +321,66 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
     _saveError();
   }
 
-  /// Tells the story beats John has not seen yet: the intro and the next forecast.
+  /// Tells the story beats John has not seen yet: the prologue and the latest rumour.
   Future<void> _tellStory() async {
     if (!mounted || ModalRoute.isCurrentOf(context) == false) return;
-    final strings = context.localization;
     if (_career.seen.add('intro')) {
       unawaited(_saveCareer());
-      await showStory(context, [
-        (speaker: StorySpeaker.john, text: strings.storyIntro1),
-        (speaker: StorySpeaker.mai, text: strings.storyIntro2),
-      ], age: _career.age);
+      await showPrologue(context);
       if (!mounted) return;
     }
-    final forecast = _forecast;
+    final hint = _rumour;
     if (_run == null &&
-        forecast != null &&
-        _career.seen.add('forecast-${forecast.level}')) {
+        hint != null &&
+        _career.seen.add('hint-${hint.level}')) {
       unawaited(_saveCareer());
-      await showStory(context, [
-        (
-          speaker: StorySpeaker.radio,
-          text: strings.storyForecast(
-            forecastOdds(context, forecast),
-            forecast.level,
-          ),
-        ),
-      ], age: _career.age);
+      await showStory(
+        context,
+        [hintLine(context, hint.rumoured)],
+        age: _career.age,
+        married: _married,
+      );
     }
   }
+
+  /// Reveals, as level [number] begins, whether its rumoured disaster really came.
+  Future<void> _announce(int number) async {
+    final disaster = Career.disasterOn(number);
+    if (!mounted ||
+        disaster == null ||
+        _career.faced.containsKey(number) ||
+        _career.spared.contains(number) ||
+        !_announced.add(number)) {
+      return;
+    }
+    final kind = _career.strikeOf(disaster);
+    GameDiagnostics.event('career_alarm', {
+      'level': number,
+      'kind': kind?.name ?? 'none',
+    });
+    await showTrialsDialog<void>(
+      context,
+      (_) => CareerAlarmDialog(
+        kind: kind ?? disaster.rumoured,
+        struck: kind != null,
+        protected: kind != null && _career.defenseOf(kind) > 0,
+      ),
+    );
+  }
+
+  Future<void> _showGarage() async {
+    final vehicle = await showTrialsDialog<TrialVehicle>(
+      context,
+      (_) => CareerGarageDialog(career: _career),
+    );
+    if (!mounted || vehicle == null) return;
+    setState(() => _career.drive = vehicle);
+    GameDiagnostics.event('career_vehicle', {'vehicle': vehicle.name});
+    unawaited(_saveCareer());
+  }
+
+  Future<void> _showCast() =>
+      showTrialsDialog<void>(context, (_) => CareerCastDialog(career: _career));
 
   Future<void> _showGoals() async {
     final goal = await showTrialsDialog<LifeGoal>(
@@ -359,7 +397,12 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
     GameDiagnostics.event('career_goal', {'goal': goal.name});
     await _saveCareer();
     if (!mounted) return;
-    await showStory(context, goalStory(context, goal), age: _career.age);
+    await showStory(
+      context,
+      goalStory(context, goal),
+      age: _career.age,
+      married: _married,
+    );
     if (mounted) await _tellStory();
   }
 
@@ -367,7 +410,7 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
     context,
     (_) => CareerPrepareDialog(
       career: _career,
-      forecast: _forecast,
+      hint: _rumour,
       onChanged: () {
         setState(() {});
         unawaited(_saveCareer());
@@ -497,6 +540,10 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
     });
     if (level == null) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _tellStory());
+    } else {
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => _announce(level.number),
+      );
     }
   }
 
@@ -680,9 +727,11 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
             Expanded(
               child: CareerHeader(
                 career: _career,
-                forecast: _forecast,
+                hint: _rumour,
                 onGoals: () => unawaited(_showGoals()),
                 onPrepare: () => unawaited(_showPrepare()),
+                onGarage: () => unawaited(_showGarage()),
+                onCast: () => unawaited(_showCast()),
               ),
             ),
             const SizedBox(width: 8),
@@ -771,7 +820,7 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
               final number = first + index;
               final unlocked =
                   number <= _nextLevel || (_records[number] ?? 0) > 0;
-              final face = Career.disasterOn(number) != null
+              final face = _career.faced.containsKey(number)
                   ? TrialsColors.goldLight
                   : (_records[number] ?? 0) > 0
                   ? TrialsColors.mintLight
@@ -784,7 +833,7 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
                       ? () => _open(TrialCampaign.level(number))
                       : null,
                   face: face,
-                  edge: Career.disasterOn(number) != null
+                  edge: _career.faced.containsKey(number)
                       ? TrialsColors.coralDeep
                       : TrialsColors.slabEdge,
                   child: Column(
@@ -806,14 +855,11 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
                         Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            if (Career.disasterOn(number) case final disaster?)
+                            if (_career.faced[number] case final kind?)
                               Tooltip(
                                 message: strings.careerDisasterLevel,
                                 child: Icon(
-                                  hazardIcon(
-                                    _career.faced[number] ??
-                                        disaster.odds.keys.first,
-                                  ),
+                                  hazardIcon(kind),
                                   key: ValueKey('trial-disaster-$number'),
                                   size: 16,
                                   color: TrialsColors.coralDeep,

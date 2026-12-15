@@ -58,7 +58,7 @@ void main() {
               expect(sorted.started, isTrue);
               sorted.advance(1);
             } else {
-              for (final parcel in available.take(TrialRun.capacity)) {
+              for (final parcel in available.take(sorted.capacity)) {
                 sorted.choose(parcel);
               }
               drive(sorted, choice);
@@ -125,4 +125,29 @@ void main() {
     }
     expect(TrialCampaign.parSeconds(1), 7);
   });
+
+  test(
+    'each vehicle keeps every level winnable and the van keeps its goals',
+    () {
+      for (var number = 1; number <= TrialCampaign.levelCount; number++) {
+        final base = TrialCampaign.level(number);
+        for (final vehicle in TrialVehicle.values) {
+          final level = TrialCampaign.forVehicle(base, vehicle);
+          expect(level.vehicle, vehicle);
+          expect(level.goals.first, greaterThanOrEqualTo(1));
+          expect(level.goals.last, lessThanOrEqualTo(base.goals.last));
+          if (vehicle == TrialVehicle.van) expect(level.goals, base.goals);
+        }
+      }
+      expect(
+        TrialVehicle.truck.capacity,
+        greaterThan(TrialVehicle.van.capacity),
+      );
+      expect(
+        TrialVehicle.van.capacity,
+        greaterThan(TrialVehicle.scooter.capacity),
+      );
+      expect(TrialVehicle.rentedScooter.speed, lessThan(1));
+    },
+  );
 }

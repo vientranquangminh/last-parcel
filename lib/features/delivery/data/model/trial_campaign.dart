@@ -12,6 +12,7 @@ class TrialCampaign {
   static const chapterCount = 5;
   static const levelCount = 180;
   static const _reloadSeconds = 4.0;
+  static const _load = 2;
   static final _generated = <int, _Stage>{};
 
   static DeliveryTrial level(int number) => number <= authoredCount
@@ -188,8 +189,8 @@ class TrialCampaign {
         [near, outside.removeAt(0)],
       ],
     };
-    for (var index = 0; index < outside.length; index += TrialRun.capacity) {
-      trips.add(outside.skip(index).take(TrialRun.capacity).toList());
+    for (var index = 0; index < outside.length; index += _load) {
+      trips.add(outside.skip(index).take(_load).toList());
     }
     final opensAt = ((2 * west + east) * .4).ceil() + 1;
     final parcels = [
@@ -349,6 +350,43 @@ class TrialCampaign {
     gate: layout.gate,
     depotSite: layout.depotSite,
   );
+
+  static final _vehicles = <String, DeliveryTrial>{};
+
+  /// [level] driven with [vehicle]: goals shrink by what that vehicle cannot deliver on time.
+  static DeliveryTrial forVehicle(DeliveryTrial level, TrialVehicle vehicle) {
+    if (vehicle == level.vehicle) return level;
+    final key =
+        '${level.number}-${level.hazard?.kind.name}-'
+        '${level.hazard?.protected}-${level.parcels.map((p) => p.deadline).join()}-'
+        '${vehicle.name}';
+    return _vehicles.putIfAbsent(key, () {
+      final draft = level.withVehicle(vehicle, level.goals);
+      final plan = _plan(level.number);
+      final merged = <List<TrialPlace>>[];
+      for (final place in plan.expand((trip) => trip)) {
+        if (merged.isEmpty || merged.last.length >= vehicle.capacity) {
+          merged.add([]);
+        }
+        merged.last.add(place);
+      }
+      final best = [
+        _follow(draft, plan).onTime,
+        _follow(draft, merged).onTime,
+        _follow(draft, [
+          for (final trip in plan)
+            for (final place in trip) [place],
+        ]).onTime,
+        _deadlineFirst(draft, TrialRoute.detour).onTime,
+        _deadlineFirst(draft, TrialRoute.shortcut).onTime,
+      ].reduce(math.max);
+      final top = level.goals.last;
+      final goals = best >= top
+          ? level.goals
+          : [for (final goal in level.goals) math.max(1, goal - (top - best))];
+      return level.withVehicle(vehicle, goals);
+    });
+  }
 
   static final _hazards = <String, DeliveryTrial>{};
 
@@ -528,7 +566,7 @@ class TrialCampaign {
         run.advance(1);
         continue;
       }
-      for (final parcel in available.take(TrialRun.capacity)) {
+      for (final parcel in available.take(run.capacity)) {
         run.choose(parcel);
       }
       _drive(run, route);

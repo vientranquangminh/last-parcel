@@ -8,14 +8,14 @@ import 'trials_dialog.dart';
 bool careerMotion(BuildContext context) =>
     !MediaQuery.disableAnimationsOf(context);
 
-/// Springs its child in, delayed by [index] for a staggered list.
+/// Eases its child in, delayed by [index] for a staggered list.
 class PopIn extends StatefulWidget {
   const PopIn({
     super.key,
     required this.child,
     this.index = 0,
-    this.from = const Offset(0, .35),
-    this.scale = .6,
+    this.from = const Offset(0, .12),
+    this.scale = .94,
   });
 
   final Widget child;
@@ -30,7 +30,7 @@ class PopIn extends StatefulWidget {
 class _PopInState extends State<PopIn> with SingleTickerProviderStateMixin {
   late final _controller = AnimationController(
     vsync: this,
-    duration: Duration(milliseconds: 520 + widget.index * 70),
+    duration: Duration(milliseconds: _baseMs + widget.index * _staggerMs),
   );
 
   @override
@@ -51,14 +51,14 @@ class _PopInState extends State<PopIn> with SingleTickerProviderStateMixin {
 
   @override
   Widget build(BuildContext context) {
-    final start = math.min(.6, widget.index * 70 / _durationMs);
+    final start = math.min(.7, widget.index * _staggerMs / _durationMs);
     final curve = CurvedAnimation(
       parent: _controller,
-      curve: Interval(start, 1, curve: Curves.elasticOut),
+      curve: Interval(start, 1, curve: _soft),
     );
     final fade = CurvedAnimation(
       parent: _controller,
-      curve: Interval(start, math.min(1, start + .25)),
+      curve: Interval(start, math.min(1, start + .45), curve: Curves.easeOut),
     );
     return AnimatedBuilder(
       animation: _controller,
@@ -79,7 +79,11 @@ class _PopInState extends State<PopIn> with SingleTickerProviderStateMixin {
     );
   }
 
-  double get _durationMs => 520.0 + widget.index * 70;
+  static const _baseMs = 320;
+  static const _staggerMs = 45;
+  static const _soft = Cubic(.22, 1.1, .36, 1);
+
+  double get _durationMs => (_baseMs + widget.index * _staggerMs).toDouble();
 }
 
 /// Counts a number up from its previous value with a little bounce.
@@ -119,17 +123,17 @@ class Stamp extends StatelessWidget {
     if (!careerMotion(context)) return child;
     return TweenAnimationBuilder<double>(
       tween: Tween(begin: 0, end: 1),
-      duration: Duration(milliseconds: (700 + delay * 1000).round()),
+      duration: Duration(milliseconds: (420 + delay * 1000).round()),
       builder: (context, raw, child) {
-        final lead = delay / (.7 + delay);
+        final lead = delay / (.42 + delay);
         final t = raw <= lead
             ? 0.0
-            : Curves.easeOutBack.transform((raw - lead) / (1 - lead));
+            : const Cubic(.3, 1.25, .5, 1).transform((raw - lead) / (1 - lead));
         return Opacity(
           opacity: (t * 3).clamp(0.0, 1.0),
           child: Transform.rotate(
-            angle: (1 - t) * -.3,
-            child: Transform.scale(scale: 2.2 - 1.2 * t, child: child),
+            angle: (1 - t) * -.12,
+            child: Transform.scale(scale: 1.5 - .5 * t, child: child),
           ),
         );
       },
@@ -151,9 +155,9 @@ class Shake extends StatelessWidget {
       tween: Tween(begin: 0, end: 1),
       duration: const Duration(milliseconds: 900),
       builder: (context, t, child) => Transform.translate(
-        offset: Offset(math.sin(t * math.pi * 9) * 7 * (1 - t), 0),
+        offset: Offset(math.sin(t * math.pi * 8) * 3 * (1 - t), 0),
         child: Transform.rotate(
-          angle: math.sin(t * math.pi * 7) * .12 * (1 - t),
+          angle: math.sin(t * math.pi * 6) * .06 * (1 - t),
           child: child,
         ),
       ),

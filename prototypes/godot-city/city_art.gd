@@ -247,11 +247,89 @@ func van() -> Node3D:
 
 
 func courier(vehicle: String, scooter_skin: bool) -> Node3D:
-	if vehicle == "van":
-		return van()
+	var model: Node3D
+	match vehicle:
+		"van":
+			model = van()
+			_exhaust(model, Vector3(0.22, 0.22, -0.68))
+		"truck":
+			model = truck()
+			_exhaust(model, Vector3(0.28, 0.26, -1.02))
+		_:
+			model = _two_wheeler(vehicle, scooter_skin)
+			_exhaust(model, Vector3(0.0, 0.26, -0.55))
+	return model
+
+
+func truck() -> Node3D:
+	# The local forward axis is +Z.
+	var car := Node3D.new()
+	box(car, Vector3(0, 0.30, 0), Vector3(0.82, 0.22, 2.0), INK)
+	box(car, Vector3(0, 0.80, -0.30), Vector3(0.86, 0.86, 1.32), Color("#f6eace"))
+	box(car, Vector3(0, 1.245, -0.30), Vector3(0.80, 0.05, 1.26), Color("#ffe19a"))
+	box(car, Vector3(0.435, 0.84, -0.30), Vector3(0.02, 0.30, 0.9), Color("#ed9f38"))
+	box(car, Vector3(-0.435, 0.84, -0.30), Vector3(0.02, 0.30, 0.9), Color("#ed9f38"))
+	box(car, Vector3(0, 0.66, 0.66), Vector3(0.80, 0.62, 0.56), Color("#ed9f38"))
+	box(car, Vector3(0, 0.99, 0.66), Vector3(0.74, 0.06, 0.50), Color("#ffcb62"))
+	box(car, Vector3(0, 0.80, 0.945), Vector3(0.64, 0.24, 0.03), Color("#375d6f"))
+	box(car, Vector3(0, 0.42, 0.97), Vector3(0.78, 0.15, 0.08), GOLD)
+	for side in [-1, 1]:
+		box(car, Vector3(0.25 * side, 0.45, 1.0), Vector3(0.14, 0.09, 0.03), CREAM)
+		for axle in [-0.70, -0.25, 0.66]:
+			var tire := shape(car, _cylinder, Vector3(0.40 * side, 0.20, axle),
+				Vector3(0.36, 0.16, 0.36), INK)
+			tire.rotation.z = PI / 2
+			var hub := shape(car, _cylinder, Vector3(0.49 * side, 0.20, axle),
+				Vector3(0.17, 0.03, 0.17), CREAM)
+			hub.rotation.z = PI / 2
+	return car
+
+
+func _exhaust(model: Node3D, at: Vector3) -> void:
+	var puffs := CPUParticles3D.new()
+	puffs.name = "Exhaust"
+	puffs.position = at
+	puffs.local_coords = false
+	puffs.amount = 16
+	puffs.lifetime = 1.2
+	puffs.emitting = false
+	puffs.direction = Vector3(0, 0.6, -1)
+	puffs.spread = 18.0
+	puffs.initial_velocity_min = 0.35
+	puffs.initial_velocity_max = 0.6
+	puffs.gravity = Vector3(0, 0.6, 0)
+	puffs.damping_min = 0.6
+	puffs.damping_max = 1.0
+	puffs.scale_amount_min = 1.0
+	puffs.scale_amount_max = 1.6
+	var grow := Curve.new()
+	grow.add_point(Vector2(0, 0.35))
+	grow.add_point(Vector2(0.5, 1.0))
+	grow.add_point(Vector2(1, 0.0))
+	puffs.scale_amount_curve = grow
+	var fade := Gradient.new()
+	fade.set_color(0, Color(1, 0.99, 0.94, 0.9))
+	fade.set_color(1, Color(1, 0.99, 0.94, 0.0))
+	puffs.color_ramp = fade
+	var mesh := SphereMesh.new()
+	mesh.radius = 0.2
+	mesh.height = 0.4
+	mesh.radial_segments = 10
+	mesh.rings = 5
+	var material := StandardMaterial3D.new()
+	material.vertex_color_use_as_albedo = true
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mesh.material = material
+	puffs.mesh = mesh
+	model.add_child(puffs)
+
+
+func _two_wheeler(vehicle: String, scooter_skin: bool) -> Node3D:
 	var bike := Node3D.new()
-	var scooter := vehicle == "scooter"
-	var frame := Color("#65b7d7") if scooter and scooter_skin else Color("#f0aa49")
+	var scooter := vehicle == "scooter" or vehicle == "rented"
+	var frame := Color("#b7ab95") if vehicle == "rented" \
+		else Color("#65b7d7") if scooter and scooter_skin else Color("#f0aa49")
 	for axle in [-0.38, 0.39]:
 		var wheel := shape(bike, _cylinder, Vector3(0, 0.18, axle),
 			Vector3(0.35, 0.12, 0.35), INK)

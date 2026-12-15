@@ -75,8 +75,8 @@ Working together:
 | Check | Last result |
 | --- | --- |
 | `flutter analyze` | No issues in staging build 20 |
-| `flutter test` | 127 passed after #61, including the speed medal, new-best save and route fade |
-| Godot `campaign_map_test.gd`, `delivery_test.gd` | Both passed in #61, including dashes hidden behind the van; Android pack re-exported |
+| `flutter test` | 147 passed in #64, including the prologue, garage, hidden disaster reveal and goals timeline |
+| Godot `campaign_map_test.gd`, `delivery_test.gd` | Both passed in #64, including exhaust on every vehicle model; Android pack re-exported |
 | Browser playthrough and exported 3D renderer | Chromium rendered level 10 with the Market, Pier, and Depot clear of the roads |
 | Economy and rush simulators | Both pass for the staging 9 follow-up |
 | Firestore rules emulator | 32 of 32 passed. Rules deployed by workflow run 49259078180 |
@@ -113,6 +113,8 @@ Working together:
 | #57 | Trials Home and settings, warehouse return, landscape splash, and generated lot clearance |
 | #59 | Trials-styled settings, aligned toolbar, and animated level-clear dialog |
 | #61 | 3D level-clear popup, route that fades behind the van, and speed medals with personal best times |
+| #63 | John's career story: stages, life goals, disasters, defenses, vans, debt and the 3D career UI |
+| #64 | Story polish from the first playtest: prologue and cast, hidden disasters, vehicles, calmer motion, timeline |
 
 Checkpoint schema is 8. The district gates are unchanged: Commercial from day 6 with 8 on-time deliveries, Industrial
 from day 16 with 30.
@@ -241,6 +243,23 @@ finishes in about 300 plays, growth-only and defense-only later, videos at most 
 goals, prepare, story and aftermath were checked at 760×350. Not yet checked on a phone: play through the first
 disaster (level 14 rain) on staging.
 
+## Story polish from the first career playtest (#64)
+
+The owner's notes on staging `52bd8ba` and what changed on `feature/story-polish`:
+
+| Note | Change |
+| --- | --- |
+| The story before play is thin; nobody knows who John and Mai are | Eight-page prologue over drawn scenes, cast cards (John, Mai, Tuan, Harbor FM; Lan later), speaker roles on every story card, a cast button in the header |
+| Popups bounce too much | `PopIn` and `Stamp` overshoot cut down; dialogs open with a fade, rise and slight scale instead of a spring |
+| Disasters should not be announced | Only a vague rumour from a cast member three levels before; each disaster comes with a 60–80% chance; a popup reveals a strike or a false alarm when the level opens |
+| The next goal shows one step at a time | By design in the header; the ❤ dialog is now a full life timeline with later stages as "???" |
+| Exhaust puffs behind the vehicle | Puffs in the Godot map (`CPUParticles3D` "Exhaust") and on the 2D board |
+| The story says scooter but the game shows a truck | `TrialVehicle`: rented scooter, own scooter, van, truck with their own speed and capacity, a garage dialog, matching 3D and 2D models |
+
+Verified: analyze clean, 147 Flutter tests, both Godot suites, `tool/simulate_career.dart` passes (balanced 292 plays).
+Screenshots checked at 760×350 and 390×800: prologue pages, cast, garage, goals timeline, prepare, strike and false
+alarm. Not yet checked on a phone.
+
 ## Map pinch verification
 
 Pinches keep the map point under the midpoint of the two fingers. The remaining finger starts a fresh drag threshold
@@ -259,10 +278,11 @@ Status values: planned, in progress (branch), done (PR).
 | S2 | Disasters in levels: rain, flood, storm, earthquake, heat; forecast, defenses, insurance, aftermath | done (#63) |
 | S3 | Career UI: John's timeline header, goals, dialogue cards, prepare shop, payout with rewarded video | done (#63) |
 | S4 | 180 story levels and endless Company mode after retirement | done (#63) |
-| S5 | Staging playtest of the full story and balance tuning from the owner's notes | next: waiting for the owner's notes |
+| S5 | Staging playtest of the full story and balance tuning from the owner's notes | in progress: first notes done in #64 |
 | S6 | Weekly events in Company mode | planned |
 | S7 | 3D look pass on the remaining screens: in-level HUD and order panel, settings, warehouse mode, Rush shifts | planned |
 | S8 | Godot disaster visuals: darker rain lighting, flood water, fallen trees, cracked bridges | planned |
+| S9 | Story polish: prologue and cast, hidden disasters with rumours, vehicles with speed and capacity, calmer motion, life timeline, exhaust | done (#64) |
 
 Other open work, not part of the story roadmap yet:
 

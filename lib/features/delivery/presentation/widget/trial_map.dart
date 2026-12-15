@@ -159,7 +159,7 @@ class TrialMap extends StatelessWidget {
       ],
       'interactive': !run.finished && !run.paused,
       'parked': run.node,
-      'van': 'van',
+      'van': trialVehicleScene(run.level.vehicle),
       'depotSkin': false,
       'scooterSkin': false,
       'minutes': 1,
@@ -514,16 +514,41 @@ class _TrialPainter extends CustomPainter {
     final shake = edge?.isRough == true
         ? math.sin(run.edgeProgress * 24 * math.pi) * scale * .16
         : 0.0;
+    if (edge != null) {
+      final ahead = project(run.level.points[edge.to]!) - position;
+      final direction = ahead.distance == 0
+          ? Offset.zero
+          : ahead / ahead.distance;
+      for (var puff = 0; puff < 4; puff++) {
+        final age = (run.now * 1.6 + puff / 4) % 1;
+        canvas.drawCircle(
+          cursor -
+              direction * scale * (.75 + age * 1.3) +
+              Offset(0, -age * scale * .45),
+          scale * (.16 + age * .26),
+          paint
+            ..color = const Color(0xfffffbec).withValues(alpha: (1 - age) * .6),
+        );
+      }
+    }
+    final (length, depth) = switch (run.level.vehicle) {
+      TrialVehicle.rentedScooter || TrialVehicle.scooter => (.85, .55),
+      TrialVehicle.van => (1.15, .75),
+      TrialVehicle.truck => (1.45, .8),
+    };
     canvas.drawRRect(
       RRect.fromRectAndRadius(
         Rect.fromCenter(
           center: cursor + Offset(shake, -shake.abs()),
-          width: scale * 1.15,
-          height: scale * .75,
+          width: scale * length,
+          height: scale * depth,
         ),
         Radius.circular(scale * .16),
       ),
-      paint..color = const Color(0xfff3ad4a),
+      paint
+        ..color = run.level.vehicle == TrialVehicle.rentedScooter
+            ? const Color(0xffb7ab95)
+            : const Color(0xfff3ad4a),
     );
   }
 
@@ -689,6 +714,14 @@ class _TrialPulse extends StatelessWidget {
     );
   }
 }
+
+/// The Godot courier model for [vehicle].
+String trialVehicleScene(TrialVehicle vehicle) => switch (vehicle) {
+  TrialVehicle.rentedScooter => 'rented',
+  TrialVehicle.scooter => 'scooter',
+  TrialVehicle.van => 'van',
+  TrialVehicle.truck => 'truck',
+};
 
 /// Returns how visible a route dash at [at] along its street is once the van has covered [passed] of it.
 double trailFade(double at, double passed) => passed <= 0

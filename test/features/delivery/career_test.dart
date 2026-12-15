@@ -98,7 +98,7 @@ void main() {
   });
 
   test('a disaster bigger than savings becomes debt', () {
-    final career = Career(savings: 10)
+    final career = Career(seed: 2, savings: 10)
       ..goals.addAll([
         ...LifeGoal.of(CareerStage.courier),
         ...LifeGoal.of(CareerStage.shop),
@@ -114,14 +114,23 @@ void main() {
   });
 
   test(
-    'forecasts name the disaster three levels ahead and the save fixes it',
+    'rumours start three levels ahead and the save fixes whether it strikes',
     () {
-      expect(Career.forecastAfter(11)?.level, 14);
-      expect(Career.forecastAfter(9), isNull);
+      expect(Career.hintAfter(11)?.level, 14);
+      expect(Career.hintAfter(9), isNull);
       final disaster = Career.disasterOn(44)!;
       final career = Career(seed: 5);
       expect(career.strikeOf(disaster), career.strikeOf(disaster));
-      expect(disaster.odds.keys, contains(career.strikeOf(disaster)));
+      final kinds = {
+        for (var seed = 1; seed <= 60; seed++)
+          Career(seed: seed).strikeOf(disaster),
+      };
+      expect(kinds, contains(isNull));
+      expect(kinds.whereType<TrialHazardKind>(), isNotEmpty);
+      expect(
+        disaster.odds.keys,
+        containsAll(kinds.whereType<TrialHazardKind>()),
+      );
       expect(Career.disasterOn(188), isNotNull);
     },
   );

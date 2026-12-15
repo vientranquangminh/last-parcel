@@ -5,7 +5,7 @@ import 'package:flutter_template/features/delivery/presentation/widget/trials_re
 import 'package:flutter_template/generated/l10n.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-const _told = {'career_v1': '{"seen":["intro"]}'};
+const _told = {'career_v1': '{"seen":["intro"],"goals":["scooter"]}'};
 
 void main() {
   testWidgets('the campaign fits a narrow screen with enlarged text', (

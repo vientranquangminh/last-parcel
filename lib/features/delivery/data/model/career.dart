@@ -34,12 +34,18 @@ enum LifeGoal {
 
 /// A disaster announced ahead of a story level, with the odds the forecast shows.
 class CareerDisaster {
-  const CareerDisaster(this.level, this.odds);
+  const CareerDisaster(this.level, this.odds, {this.chance = 100});
 
   final int level;
   final Map<TrialHazardKind, int> odds;
+  final int chance;
 
-  int get forecastAt => level - 3;
+  int get hintAt => level - 3;
+
+  /// The kind the rumours point at: the most likely one, which may not be the one that comes.
+  TrialHazardKind get rumoured => odds.entries
+      .reduce((best, entry) => entry.value > best.value ? entry : best)
+      .key;
 }
 
 /// What a finished level paid, before and after upkeep and debt.
@@ -106,12 +112,15 @@ class Career {
     Set<LifeGoal>? goals,
     Map<int, TrialHazardKind>? faced,
     Set<String>? seen,
+    Set<int>? spared,
     this.adDay = '',
     this.adsWatched = 0,
+    this.drive,
   }) : defenses = defenses ?? {},
        goals = goals ?? {},
        faced = faced ?? {},
-       seen = seen ?? {};
+       seen = seen ?? {},
+       spared = spared ?? {};
 
   factory Career.fromJson(Map<String, Object?> json) => Career(
     seed: json['seed'] as int? ?? 1,
@@ -137,8 +146,12 @@ class Career {
         int.parse(key as String): ?_hazard(value as String),
     },
     seen: {...((json['seen'] as List?) ?? const []).cast<String>()},
+    spared: {...((json['spared'] as List?) ?? const []).cast<int>()},
     adDay: json['adDay'] as String? ?? '',
     adsWatched: json['adsWatched'] as int? ?? 0,
+    drive: TrialVehicle.values
+        .where((vehicle) => vehicle.name == json['vehicle'])
+        .firstOrNull,
   );
 
   static const maxVans = 8;
@@ -171,18 +184,48 @@ class Career {
 
   /// The story's disasters, in level order.
   static const disasters = [
-    CareerDisaster(14, {TrialHazardKind.rain: 100}),
-    CareerDisaster(26, {TrialHazardKind.heat: 60, TrialHazardKind.rain: 40}),
-    CareerDisaster(44, {TrialHazardKind.flood: 70, TrialHazardKind.rain: 30}),
-    CareerDisaster(58, {TrialHazardKind.storm: 60, TrialHazardKind.heat: 40}),
-    CareerDisaster(78, {TrialHazardKind.flood: 50, TrialHazardKind.storm: 50}),
-    CareerDisaster(96, {TrialHazardKind.heat: 50, TrialHazardKind.storm: 50}),
-    CareerDisaster(108, {TrialHazardKind.quake: 100}),
-    CareerDisaster(122, {TrialHazardKind.storm: 60, TrialHazardKind.flood: 40}),
-    CareerDisaster(134, {TrialHazardKind.flood: 70, TrialHazardKind.rain: 30}),
-    CareerDisaster(150, {TrialHazardKind.heat: 60, TrialHazardKind.storm: 40}),
-    CareerDisaster(164, {TrialHazardKind.quake: 50, TrialHazardKind.flood: 50}),
-    CareerDisaster(176, {TrialHazardKind.storm: 50, TrialHazardKind.heat: 50}),
+    CareerDisaster(14, {TrialHazardKind.rain: 100}, chance: 75),
+    CareerDisaster(26, {
+      TrialHazardKind.heat: 60,
+      TrialHazardKind.rain: 40,
+    }, chance: 65),
+    CareerDisaster(44, {
+      TrialHazardKind.flood: 70,
+      TrialHazardKind.rain: 30,
+    }, chance: 70),
+    CareerDisaster(58, {
+      TrialHazardKind.storm: 60,
+      TrialHazardKind.heat: 40,
+    }, chance: 60),
+    CareerDisaster(78, {
+      TrialHazardKind.flood: 50,
+      TrialHazardKind.storm: 50,
+    }, chance: 70),
+    CareerDisaster(96, {
+      TrialHazardKind.heat: 50,
+      TrialHazardKind.storm: 50,
+    }, chance: 60),
+    CareerDisaster(108, {TrialHazardKind.quake: 100}, chance: 80),
+    CareerDisaster(122, {
+      TrialHazardKind.storm: 60,
+      TrialHazardKind.flood: 40,
+    }, chance: 65),
+    CareerDisaster(134, {
+      TrialHazardKind.flood: 70,
+      TrialHazardKind.rain: 30,
+    }, chance: 70),
+    CareerDisaster(150, {
+      TrialHazardKind.heat: 60,
+      TrialHazardKind.storm: 40,
+    }, chance: 60),
+    CareerDisaster(164, {
+      TrialHazardKind.quake: 50,
+      TrialHazardKind.flood: 50,
+    }, chance: 75),
+    CareerDisaster(176, {
+      TrialHazardKind.storm: 50,
+      TrialHazardKind.heat: 50,
+    }, chance: 65),
   ];
 
   final int seed;
@@ -197,6 +240,8 @@ class Career {
   final Set<LifeGoal> goals;
   final Map<int, TrialHazardKind> faced;
   final Set<String> seen;
+  final Set<int> spared;
+  TrialVehicle? drive;
   String adDay;
   int adsWatched;
 
@@ -217,8 +262,10 @@ class Career {
       for (final MapEntry(:key, :value) in faced.entries) '$key': value.name,
     },
     'seen': [...seen],
+    'spared': [...spared],
     'adDay': adDay,
     'adsWatched': adsWatched,
+    'vehicle': ?drive?.name,
   };
 
   static TrialHazardKind? _hazard(String name) =>
@@ -275,8 +322,25 @@ class Career {
     goals.add(goal);
     vans = math.min(maxVans, vans + goal.vans);
     if (goal == LifeGoal.retire) retired = true;
+    if (_vehicleOf[goal] case final vehicle?) drive = vehicle;
     return true;
   }
+
+  static const _vehicleOf = {
+    LifeGoal.scooter: TrialVehicle.scooter,
+    LifeGoal.van: TrialVehicle.van,
+    LifeGoal.fleet: TrialVehicle.truck,
+  };
+
+  /// The vehicles John can drive, from the rented scooter to the ones he bought.
+  List<TrialVehicle> get garage => [
+    TrialVehicle.rentedScooter,
+    for (final MapEntry(key: goal, value: vehicle) in _vehicleOf.entries)
+      if (goals.contains(goal)) vehicle,
+  ];
+
+  /// The vehicle John drives in the next level.
+  TrialVehicle get vehicle => garage.contains(drive) ? drive! : garage.last;
 
   int get vanPrice => _vanPrices[stage.index];
   bool get canBuyVan =>
@@ -353,22 +417,27 @@ class Career {
       return CareerDisaster(
         level,
         first == second ? {first: 100} : {first: 60, second: 40},
+        chance: 60,
       );
     }
     return null;
   }
 
   /// The disaster forecast for the levels just after [level], if any.
-  static CareerDisaster? forecastAfter(int level) {
+  static CareerDisaster? hintAfter(int level) {
     for (var ahead = 1; ahead <= 3; ahead++) {
       if (disasterOn(level + ahead) case final disaster?) return disaster;
     }
     return disasterOn(level);
   }
 
-  /// Which forecast disaster actually strikes on [disaster], fixed by this save.
-  TrialHazardKind strikeOf(CareerDisaster disaster) {
+  /// Which rumoured disaster actually strikes on [disaster], or null when it passes by; fixed by this save.
+  TrialHazardKind? strikeOf(CareerDisaster disaster) {
     if (faced[disaster.level] case final kind?) return kind;
+    if (spared.contains(disaster.level)) return null;
+    if ((seed * 31_337 + disaster.level * 7907) % 100 >= disaster.chance) {
+      return null;
+    }
     var roll = (seed * 7919 + disaster.level * 104_729) % 100;
     for (final MapEntry(:key, :value) in disaster.odds.entries) {
       if (roll < value) return key;
@@ -380,13 +449,15 @@ class Career {
   /// The level John plays for [number], under its disaster when it has one.
   DeliveryTrial levelFor(int number) {
     final disaster = disasterOn(number);
-    if (disaster == null) return TrialCampaign.level(number);
-    final kind = strikeOf(disaster);
-    return TrialCampaign.withHazard(
-      number,
-      kind,
-      protected: defenseOf(kind) > 0,
-    );
+    final kind = disaster == null ? null : strikeOf(disaster);
+    final base = kind == null
+        ? TrialCampaign.level(number)
+        : TrialCampaign.withHazard(
+            number,
+            kind,
+            protected: defenseOf(kind) > 0,
+          );
+    return TrialCampaign.forVehicle(base, vehicle);
   }
 
   /// Pays for a finished run of [number] and returns the payout.
@@ -438,6 +509,10 @@ class Career {
     final disaster = disasterOn(number);
     if (disaster == null || faced.containsKey(number)) return null;
     final kind = strikeOf(disaster);
+    if (kind == null) {
+      spared.add(number);
+      return null;
+    }
     faced[number] = kind;
     final at = CareerStage.values[TrialCampaign.chapter(number)];
     final exposure = ((savings + _baseDamage[at.index]) * _severity[kind]!)
