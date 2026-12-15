@@ -35,6 +35,18 @@ abstract final class TrialsColors {
   static const skyDawn = Color(0xffffd9a0);
   static const sea = Color(0xff4fa3a5);
   static const seaDeep = Color(0xff2f7f86);
+  static const grass = Color(0xffa8d58a);
+  static const grassDeep = Color(0xff79b46a);
+  static const leaf = Color(0xff5f9e5b);
+  static const leafDeep = Color(0xff3f7a46);
+  static const trunk = Color(0xff8a5a36);
+  static const road = Color(0xff56656c);
+  static const roadEdge = Color(0xff34444b);
+  static const lane = Color(0xfffff1c4);
+  static const sand = Color(0xfff0d9a4);
+  static const dusk = Color(0xffc9a7c9);
+  static const duskDeep = Color(0xff8f78a6);
+  static const brick = Color(0xffe58f6b);
 }
 
 Future<T?> showTrialsDialog<T>(BuildContext context, WidgetBuilder builder) =>

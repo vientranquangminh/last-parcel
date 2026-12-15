@@ -16,7 +16,9 @@ import '../../data/model/delivery_reward.dart';
 import '../../data/model/delivery_trial.dart';
 import '../../data/model/trial_campaign.dart';
 import '../../data/repository/rewarded_video.dart';
+import '../widget/career_briefing.dart';
 import '../widget/career_motion.dart';
+import '../widget/career_road.dart';
 import '../widget/career_story.dart';
 import '../widget/career_widgets.dart';
 import '../widget/trial_map.dart';
@@ -52,6 +54,11 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
   TrialRun? _recordRun;
   Career _career = Career();
   final _announced = <int>{};
+  int _speed = 1;
+  double _clock = 0;
+  double _nextTipAt = 3;
+  _Tip? _tip;
+  int _tipCoins = 0;
   CareerPayout? _payout;
   TrialRun? _payoutRun;
   CareerLoss? _loss;
@@ -144,7 +151,12 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
     final delta = elapsed - _last;
     _last = elapsed;
     final run = _run!;
-    setState(() => run.advance(delta.inMicroseconds / 1e6));
+    final seconds = delta.inMicroseconds / 1e6;
+    setState(() {
+      run.advance(seconds * _speed);
+      if (run.fork != null) _speed = 1;
+      _tickTips(run, seconds);
+    });
     if (!run.finished) return;
     _ticker.stop();
     unawaited(_save(run));
@@ -163,8 +175,64 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
   bool _hasNext(TrialRun run) =>
       run.stars > 0 && run.level.number < _career.lastOpenLevel;
 
-  void _openNext(TrialRun run) =>
-      _open(_hasNext(run) ? TrialCampaign.level(run.level.number + 1) : null);
+  void _openNext(TrialRun run) => _hasNext(run)
+      ? unawaited(_start(run.level.number + 1, leave: true))
+      : _open(null);
+
+  /// Spawns and expires tap-to-collect tips while the vehicle is on the road.
+  void _tickTips(TrialRun run, double seconds) {
+    _clock += seconds;
+    final tip = _tip;
+    if (tip != null && _clock > tip.until) _tip = null;
+    if (run.finished || run.paused || run.active == null) return;
+    if (_tip == null && _clock >= _nextTipAt) {
+      final seed = (run.level.number * 7919 + (_clock * 10).round() * 104_729);
+      _tip = _Tip(
+        id: seed,
+        at: Offset(.18 + (seed % 61) / 100, .22 + (seed ~/ 61 % 50) / 100),
+        coins: 1 + _career.stage.index,
+        until: _clock + 2.6,
+      );
+      _nextTipAt = _clock + 4 + seed % 3;
+    }
+  }
+
+  void _collectTip() {
+    final tip = _tip;
+    if (tip == null) return;
+    setState(() {
+      _tipCoins += tip.coins;
+      _tip = null;
+    });
+    GameDiagnostics.event('trial_tip', {'coins': tip.coins});
+  }
+
+  /// Shows the briefing for [number] and opens it when the player starts.
+  Future<void> _start(int number, {bool leave = false}) async {
+    final base = TrialCampaign.level(number);
+    final start = await showTrialsDialog<bool>(
+      context,
+      (_) => CareerBriefingDialog(
+        career: _career,
+        level: TrialCampaign.forVehicle(base, _career.vehicle),
+        title: _title(context, number),
+        best: _records[number] ?? 0,
+        hint: _rumour,
+        onChanged: () {
+          setState(() {});
+          unawaited(_saveCareer());
+        },
+        onGarage: _showGarage,
+        onPrepare: _showPrepare,
+      ),
+    );
+    if (!mounted) return;
+    if (start == true) {
+      _open(base);
+    } else if (leave) {
+      _open(null);
+    }
+  }
 
   Future<void> _showResult(TrialRun run) async {
     final action = await showTrialsDialog<TrialResultAction>(
@@ -231,6 +299,7 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
         replay: previousBest > 0,
       );
       _payoutRun = run;
+      _career.savings += _tipCoins;
       _loss = _career.strike(
         number: level,
         onTime: run.onTime,
@@ -535,6 +604,11 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
     }
     setState(() {
       _run = level == null ? null : TrialRun(_career.levelFor(level.number));
+      _speed = 1;
+      _clock = 0;
+      _nextTipAt = 3;
+      _tip = null;
+      _tipCoins = 0;
       if (level != null) _chapter = TrialCampaign.chapter(level.number);
       _planningMap = false;
     });
@@ -712,7 +786,7 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
         ? _action(
             strings.trialContinue(_nextLevel),
             key: const ValueKey('trial-continue'),
-            onPressed: () => _open(TrialCampaign.level(_nextLevel)),
+            onPressed: () => unawaited(_start(_nextLevel)),
           )
         : null;
     final chapters = [
@@ -805,84 +879,27 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
             ],
           ],
         ),
+        const SizedBox(height: 4),
         Expanded(
-          child: GridView.builder(
-            key: PageStorageKey('trial-chapter-grid-$_chapter'),
-            gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-              maxCrossAxisExtent: 245,
-              mainAxisSpacing: 8,
-              crossAxisSpacing: 8,
-              mainAxisExtent: 84,
-            ),
-            padding: const EdgeInsets.symmetric(vertical: 8),
-            itemCount: last - first + 1,
-            itemBuilder: (context, index) {
-              final number = first + index;
-              final unlocked =
-                  number <= _nextLevel || (_records[number] ?? 0) > 0;
-              final face = _career.faced.containsKey(number)
-                  ? TrialsColors.goldLight
-                  : (_records[number] ?? 0) > 0
-                  ? TrialsColors.mintLight
-                  : TrialsColors.cream;
-              return PopIn(
-                index: index % 9,
-                child: ChunkyTile(
-                  key: ValueKey('trial-level-$number'),
-                  onPressed: unlocked
-                      ? () => _open(TrialCampaign.level(number))
-                      : null,
-                  face: face,
-                  edge: _career.faced.containsKey(number)
-                      ? TrialsColors.coralDeep
-                      : TrialsColors.slabEdge,
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Text(
-                        strings.trialLevel(number),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      Text(
-                        _title(context, number),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(fontWeight: FontWeight.w900),
-                      ),
-                      if (unlocked)
-                        Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            if (_career.faced[number] case final kind?)
-                              Tooltip(
-                                message: strings.careerDisasterLevel,
-                                child: Icon(
-                                  hazardIcon(kind),
-                                  key: ValueKey('trial-disaster-$number'),
-                                  size: 16,
-                                  color: TrialsColors.coralDeep,
-                                ),
-                              ),
-                            _StarRow(
-                              count: _records[number] ?? 0,
-                              medal: _hasMedal(number),
-                            ),
-                          ],
-                        )
-                      else
-                        Tooltip(
-                          message: number > _career.lastOpenLevel
-                              ? strings.careerStageLocked
-                              : strings.trialLocked,
-                          child: const Icon(Icons.lock_outline, size: 16),
-                        ),
-                    ],
-                  ),
+          child: CareerRoad(
+            key: ValueKey('trial-road-$_chapter'),
+            stage: CareerStage.values[_chapter],
+            stageName: chapters[_chapter],
+            current: _nextLevel,
+            currentTitle: _title(context, _nextLevel),
+            age: _career.age,
+            vehicle: _career.vehicle,
+            onOpen: (number) => unawaited(_start(number)),
+            stops: [
+              for (var number = first; number <= last; number++)
+                (
+                  number: number,
+                  stars: _records[number] ?? 0,
+                  medal: _hasMedal(number),
+                  unlocked: number <= _nextLevel || (_records[number] ?? 0) > 0,
+                  faced: _career.faced[number],
                 ),
-              );
-            },
+            ],
           ),
         ),
       ],
@@ -1014,6 +1031,42 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
                     ),
                   ),
                 ),
+              ),
+            ),
+          if (_tip case final tip? when !run.paused && !run.finished)
+            Align(
+              alignment: Alignment(tip.at.dx * 2 - 1, tip.at.dy * 2 - 1),
+              child: TipBubble(
+                key: ValueKey('trial-tip-${tip.id}'),
+                label: strings.trialTip(tip.coins),
+                onPressed: _collectTip,
+              ),
+            ),
+          if (_tipCoins > 0)
+            PositionedDirectional(
+              top: 8,
+              end: 8,
+              child: IgnorePointer(
+                child: TipTotal(
+                  key: const ValueKey('trial-tips'),
+                  coins: _tipCoins,
+                  label: strings.trialTips(_tipCoins),
+                ),
+              ),
+            ),
+          if (run.started &&
+              !run.finished &&
+              !run.paused &&
+              run.fork == null &&
+              !run.atDepot)
+            PositionedDirectional(
+              bottom: 10,
+              end: 10,
+              child: SpeedButton(
+                key: const ValueKey('trial-speed'),
+                speed: _speed,
+                tooltip: strings.trialSpeed(_speed == 3 ? 1 : _speed + 1),
+                onPressed: () => setState(() => _speed = _speed % 3 + 1),
               ),
             ),
           if (run.fork case final fork? when !run.paused)
@@ -1753,11 +1806,10 @@ class _MedalChip extends StatelessWidget {
 }
 
 class _StarRow extends StatelessWidget {
-  const _StarRow({required this.count, this.goals, this.medal = false});
+  const _StarRow({required this.count, this.goals});
 
   final int count;
   final List<int>? goals;
-  final bool medal;
   @override
   Widget build(BuildContext context) => Semantics(
     label: context.localization.trialStars(count),
@@ -1781,17 +1833,22 @@ class _StarRow extends StatelessWidget {
               ),
             ),
         ],
-        if (medal)
-          Tooltip(
-            message: context.localization.trialMedal,
-            child: const Icon(
-              Icons.bolt_rounded,
-              key: ValueKey('trial-medal'),
-              color: Color(0xff9e5018),
-              size: 16,
-            ),
-          ),
       ],
     ),
   );
+}
+
+/// A tip that floats over the map until it is tapped or fades.
+class _Tip {
+  const _Tip({
+    required this.id,
+    required this.at,
+    required this.coins,
+    required this.until,
+  });
+
+  final int id;
+  final Offset at;
+  final int coins;
+  final double until;
 }

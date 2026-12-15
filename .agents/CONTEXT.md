@@ -101,7 +101,10 @@ rumour, cast and garage buttons), `CareerGoalsDialog` (the life timeline), `Care
 `CareerAftermathDialog`, `CareerPayoutPanel` (the `extra` of `TrialsResultDialog`) and `showStory` dialogue cards.
 `presentation/widget/career_story.dart` holds the full-screen `showPrologue`, `CastCard` and `CareerCastDialog`,
 `CareerGarageDialog`, `CareerAlarmDialog` (strike or false alarm when a disaster level opens) and the speaker, rumour
-and vehicle names. `DeliveryTrialsPage` wires them: the prologue and rumour stories via `_tellStory`, the reveal via
+and vehicle names. `career_road.dart` draws the level select (`CareerRoad`: one winding road per stage, `RoadStop`
+records, keys `trial-level-<n>`), and `career_briefing.dart` holds `CareerBriefingDialog`, shown by the page's
+`_start` before every level. `TipBubble`, `TipTotal` and `SpeedButton` in `career_motion.dart` drive the tips and
+fast-forward that `_tickTips` and `_speed` run in the page. `DeliveryTrialsPage` wires them: the prologue and rumour stories via `_tellStory`, the reveal via
 `_announce`, payout and disaster in `_save`, rewarded videos through the `careerBoost` placement
 (`ADMOB_CAREER_UNIT`). The shared 3D and motion pieces (`Raised`, `ChunkyTile`, `ChunkyRoundButton`, `ChunkyBar`,
 `PopIn`, `CountUp`, `Stamp`, `Shake`, `HazardStripes`) are in `presentation/widget/career_motion.dart`; use them for

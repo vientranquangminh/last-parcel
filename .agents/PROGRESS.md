@@ -75,7 +75,7 @@ Working together:
 | Check | Last result |
 | --- | --- |
 | `flutter analyze` | No issues in staging build 20 |
-| `flutter test` | 147 passed in #64, including the prologue, garage, hidden disaster reveal and goals timeline |
+| `flutter test` | 148 passed in #65, including the briefing insurance toggle, fast-forward and tip collection |
 | Godot `campaign_map_test.gd`, `delivery_test.gd` | Both passed in #64, including exhaust on every vehicle model; Android pack re-exported |
 | Browser playthrough and exported 3D renderer | Chromium rendered level 10 with the Market, Pier, and Depot clear of the roads |
 | Economy and rush simulators | Both pass for the staging 9 follow-up |
@@ -114,6 +114,7 @@ Working together:
 | #59 | Trials-styled settings, aligned toolbar, and animated level-clear dialog |
 | #61 | 3D level-clear popup, route that fades behind the van, and speed medals with personal best times |
 | #63 | John's career story: stages, life goals, disasters, defenses, vans, debt and the 3D career UI |
+| #65 | Road map level select, level briefing with insurance, drive fast-forward and tips |
 | #64 | Story polish from the first playtest: prologue and cast, hidden disasters, vehicles, calmer motion, timeline |
 
 Checkpoint schema is 8. The district gates are unchanged: Commercial from day 6 with 8 on-time deliveries, Industrial
@@ -260,6 +261,20 @@ Verified: analyze clean, 147 Flutter tests, both Godot suites, `tool/simulate_ca
 Screenshots checked at 760×350 and 390×800: prologue pages, cast, garage, goals timeline, prepare, strike and false
 alarm. Not yet checked on a phone.
 
+## Level select and waiting time (#65)
+
+Owner's notes on staging `0f19246`: the level list looked cramped and not cute, insurance before a level was hard to
+find (it was only in the shield dialog), and waiting while the vehicle drives was boring. Changes:
+
+- `CareerRoad` replaces the grid: a winding road per stage with themed scenery, 3D stops, star pills, a "you are
+  here" marker with John and his vehicle, a stage sign and a finish flag; horizontal in landscape, vertical in portrait.
+- `CareerBriefingDialog` opens before every level (from the road, Play and Next): facts, star goals, vehicle with a
+  garage shortcut, rumour, an insurance toggle and the prepare shop.
+- A ×1/×2/×3 speed button on the map while driving (resets at forks) and tap-to-collect tip bubbles.
+
+Verified: analyze clean, 148 Flutter tests, screenshots at 1280×606 and 390×800 (courier and carrier roads, briefing,
+drive with a tip). Not yet checked on a phone.
+
 ## Map pinch verification
 
 Pinches keep the map point under the midpoint of the two fingers. The remaining finger starts a fresh drag threshold
@@ -282,6 +297,7 @@ Status values: planned, in progress (branch), done (PR).
 | S6 | Weekly events in Company mode | planned |
 | S7 | 3D look pass on the remaining screens: in-level HUD and order panel, settings, warehouse mode, Rush shifts | planned |
 | S8 | Godot disaster visuals: darker rain lighting, flood water, fallen trees, cracked bridges | planned |
+| S10 | Level select road map, pre-level briefing with insurance, fast-forward and tap-to-collect tips | done (#65) |
 | S9 | Story polish: prologue and cast, hidden disasters with rumours, vehicles with speed and capacity, calmer motion, life timeline, exhaust | done (#64) |
 
 Other open work, not part of the story roadmap yet:

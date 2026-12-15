@@ -55,6 +55,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('trial-continue')));
     await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('career-briefing-start')));
+    await tester.pumpAndSettle();
     final hint = find.byKey(const ValueKey('trial-reveal-hint'));
     for (var attempt = 1; attempt <= 2; attempt++) {
       await tester.tap(find.byKey(const ValueKey('trial-parcel-pier')));
@@ -102,6 +104,8 @@ void main() {
     );
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('trial-level-4')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('career-briefing-start')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('trial-map-mode')));
     await tester.pumpAndSettle();
@@ -244,6 +248,62 @@ void main() {
     expect(find.byKey(const ValueKey('trial-result-star-2')), findsOneWidget);
     expect(find.byKey(const ValueKey('trial-result-star-3')), findsNothing);
     expect(find.text('31s'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the briefing sells insurance, then the drive can speed up and '
+      'drop tips', (tester) async {
+    SharedPreferences.setMockInitialValues({
+      ..._told,
+      for (var level = 1; level <= 3; level++) 'trial_stars_$level': 3,
+    });
+    tester.view.physicalSize = const Size(1000, 650);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(
+      const MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: DeliveryTrialsPage(),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('career-road')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('trial-level-4')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('career-briefing')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('career-briefing-insure')));
+    await tester.pumpAndSettle();
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getString('career_v1'), contains('"insured":true'));
+    await tester.tap(find.byKey(const ValueKey('career-briefing-start')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('trial-map')), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('trial-pin-factory')));
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('trial-dispatch')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    final speed = find.byKey(const ValueKey('trial-speed'));
+    expect(speed, findsOneWidget);
+    await tester.tap(speed);
+    await tester.pump();
+    expect(find.text('×2'), findsOneWidget);
+    final tip = find.byWidgetPredicate(
+      (widget) =>
+          widget.key is ValueKey<String> &&
+          (widget.key! as ValueKey<String>).value.startsWith('trial-tip-'),
+    );
+    for (var i = 0; i < 60 && tip.evaluate().isEmpty; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(tip, findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.tap(tip);
+    await tester.pump();
+    expect(find.byKey(const ValueKey('trial-tips')), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }
