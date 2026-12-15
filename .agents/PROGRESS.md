@@ -1,6 +1,7 @@
 # Last Parcel: progress and handoff
 
-Snapshot of where the project stands, for the next agent. The live tracker is
+Snapshot of where the project stands, for the next agent. **Product direction:** [docs/story-design.md](../docs/story-design.md)
+(John's career story with disasters). The [roadmap](#roadmap) below is the one tracker every agent and developer uses. The live tracker is
 [issue #22](https://github.com/vientranquangminh/last-parcel/issues/22). Read it, its latest comments and the open
 pull requests before you start. Architecture and file locations are in [CONTEXT.md](CONTEXT.md); conventions are in
 [CLAUDE.md](../CLAUDE.md).
@@ -19,6 +20,21 @@ Last updated 2026-12-15 after Firebase distribution of staging build 20.
 - For Trials, start with [the run model](../lib/features/delivery/data/model/delivery_trial.dart), [the landscape HUD](../lib/features/delivery/presentation/view/delivery_trials_page.dart),
   [the Flutter map and scene data](../lib/features/delivery/presentation/widget/trial_map.dart), and [the Godot renderer](../prototypes/godot-city/campaign_map.gd).
 
+## Direction (agreed 2026-12-15)
+
+The game becomes a story: John, a 24-year-old courier, saves for life goals and grows from a scooter to a delivery
+company through five life stages (about 180 levels), surviving forecast disasters he can prepare for. Trials levels
+are the gameplay; money comes from playing well; the only monetization is capped rewarded video. Read
+[docs/story-design.md](../docs/story-design.md) before starting any feature.
+
+Working together:
+
+- Pick the next open roadmap item, mark it **in progress** with your branch name in the same PR that starts it (or a
+  tiny docs PR first), and mark it **done** with the PR number when it merges.
+- Don't start work that is not on the roadmap. Add it to the roadmap first, in line with the direction doc.
+- If you change the design, update `docs/story-design.md` in the same PR. Keep issue #22 pointing here instead of
+  copying the roadmap into it.
+
 ## Owner's working rules
 
 - The owner writes in Vietnamese; answer them in Vietnamese. GitHub issues, PRs, commits and docs stay in English.
@@ -27,8 +43,9 @@ Last updated 2026-12-15 after Firebase distribution of staging build 20.
   builds to finish.
 - Push to `staging` only when the owner asks. Use `git push origin origin/main:refs/heads/staging` after checking that
   it is a fast-forward. The push sends a build to Firebase App Distribution.
-- Monetization: no skins for sale, no coin packs and no loot boxes. Vehicles, roads and rules are earned in play.
-  Allowed: optional rewarded ads and the existing supporter cosmetics (depot and scooter).
+- Monetization: rewarded videos the player chooses, capped at three a day, are the only new monetization. No forced
+  ads, no "remove ads" purchase, no coin packs, no paid defenses, no loot boxes, no skins for sale. The existing
+  supporter cosmetics (depot and scooter) stay.
 - Commits follow Conventional Commits. PR bodies mirror the repository template.
 
 ## Environment notes
@@ -212,18 +229,25 @@ when the other finger lifts. Both Godot suites passed on 4.5.1 and the Android p
 [run 49434037822](https://github.com/vientranquangminh/last-parcel/actions/runs/49434037822). Verify the pinch and
 release on a phone in Trials 3D.
 
-## Open work, roughly in priority order
+## Roadmap
 
-1. **Next Android playtest.** Clear a level to see the 3D popup and the medal; watch the route fade behind the van. Open Settings from the list and during a run. Clear an early level and check the
-   individual star animations, time, and delivery count. Try replay, next level, and closing the result to inspect the map.
-2. **Measure campaign pacing and hints.** Compare clear attempts and retries by chapter. After two misses on a
-   generated level, try declining and completing the test ad. Verify immediate retry and that the hint survives
-   restart. Follow the [test notes](../docs/delivery-trials-research.md#what-to-measure) before changing pressure.
-3. Rush follow-ups include a guided first shift, campaign coin rewards and cloud backup of scores.
-4. **Anti-cheat** for leaderboard scores through Cloud Functions. This needs the Firebase Blaze plan; the owner has not
+Status values: planned, in progress (branch), done (PR).
+
+| # | Item | Status |
+| --- | --- | --- |
+| S0 | Direction doc, shared roadmap and tracker rules | done (#62) |
+| S1 | Career model: stages, life goals, pay, business income, debt, saves, `tool/simulate_career.dart` | in progress (`feature/career-story`) |
+| S2 | Disasters in levels: rain, flood, storm, earthquake, heat; forecast, defenses, insurance, aftermath | in progress (`feature/career-story`) |
+| S3 | Career UI: John's timeline header, goals, dialogue cards, prepare shop, payout with rewarded video | in progress (`feature/career-story`) |
+| S4 | 180 story levels and endless Company mode after retirement | in progress (`feature/career-story`) |
+| S5 | Staging playtest of the full story and balance tuning from the owner's notes | planned |
+| S6 | Weekly events in Company mode | planned |
+
+Other open work, not part of the story roadmap yet:
+
+1. Measure campaign pacing and hints. Follow the [test notes](../docs/delivery-trials-research.md#what-to-measure).
+2. **Anti-cheat** for leaderboard scores through Cloud Functions. This needs the Firebase Blaze plan; the owner has not
    upgraded yet.
-5. **Google sign-in** and **Analytics**. The owner postponed both ("làm sau").
-6. Deleting an account does not yet remove its `daily/*/scores/{uid}` leaderboard entries.
-7. Weekly events (postponed).
-8. Release milestones M1–M4 in issue #22: device validation, saves and monetization QA, closed test. These are still
-   open.
+3. **Google sign-in** and **Analytics**. The owner postponed both ("làm sau").
+4. Deleting an account does not yet remove its `daily/*/scores/{uid}` leaderboard entries.
+5. Release milestones M1–M4 in issue #22: device validation, saves and monetization QA, closed test.

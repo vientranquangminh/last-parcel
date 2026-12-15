@@ -2,8 +2,11 @@
 
 ## Read first
 
+- `docs/story-design.md`: the product direction (John's career story, disasters, balance and
+  monetization). Build toward it; change it in the same PR if the design changes.
 - `.agents/PROGRESS.md`: what is done, what was verified, the owner's working rules and the
-  open work. Update it when you finish a piece of work.
+  roadmap, the one tracker all agents share. Mark your item in progress when you start and
+  done when it merges.
 - `.agents/CONTEXT.md`: the code map. It shows the architecture, the folder layout and the
   patterns each layer follows. Read it before searching the tree, so you open only the
   files you need and don't miss related ones.
