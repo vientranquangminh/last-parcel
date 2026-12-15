@@ -10,9 +10,9 @@ void main() {
   }
 
   test(
-    'all six maps use horizontal or vertical roads and landlocked stops',
+    'all nine maps use horizontal or vertical roads and landlocked stops',
     () {
-      expect(DeliveryTrial.levels, hasLength(6));
+      expect(DeliveryTrial.levels, hasLength(9));
       for (final level in DeliveryTrial.levels) {
         expect(
           level.points.keys.every((id) => level.districtOf(id) >= 0),
@@ -43,7 +43,7 @@ void main() {
     },
   );
 
-  test('each level has a gold route with four seconds to reload', () {
+  test('each original level has a gold route with four seconds to reload', () {
     const plans = [
       [
         [0],
@@ -182,7 +182,7 @@ void main() {
   });
 
   test('rush hour punishes grouping the fragile order with the urgent factory stop', () {
-    final run = TrialRun(DeliveryTrial.levels.last);
+    final run = TrialRun(DeliveryTrial.levels[5]);
     dispatch(run, [0, 4]);
     run.advance(3);
     expect(run.fork, isNotNull);
@@ -191,6 +191,105 @@ void main() {
       ..advance(25);
     final factory = run.level.parcels.first;
     expect(run.arrivalOf(factory)!.onTime(factory), isFalse);
+  });
+
+  test('the receiving window rewards market first and explains the wait', () {
+    final level = DeliveryTrial.levels[6];
+    final [pier, market] = level.parcels;
+    final deadlineFirst = TrialRun(level);
+    dispatch(deadlineFirst, [0, 1]);
+    deadlineFirst.advance(7);
+    expect(deadlineFirst.waitingFor, pier);
+    expect(deadlineFirst.arrivalOf(pier), isNull);
+    deadlineFirst.advance(25);
+    expect(deadlineFirst.arrivalOf(pier)!.time, 15);
+    expect(deadlineFirst.arrivalOf(pier)!.waited, 9);
+    expect(deadlineFirst.arrivalOf(market)!.time, closeTo(25, .001));
+    expect(deadlineFirst.stars, 0);
+
+    final marketFirst = TrialRun(level)
+      ..choose(market)
+      ..choose(pier);
+    expect(marketFirst.receivingEstimates, {market: 4, pier: 15});
+    marketFirst
+      ..dispatch()
+      ..advance(32);
+    expect(marketFirst.arrivalOf(pier)!.waited, 1);
+    expect(marketFirst.stars, 3);
+  });
+
+  test('a courier can leave a closed receiver and come back', () {
+    final level = DeliveryTrial.levels[6];
+    final run = TrialRun(level);
+    dispatch(run, [0, 1]);
+    run
+      ..advance(7)
+      ..choose(level.parcels[1])
+      ..advance(30);
+    expect(run.waitingFor, isNull);
+    expect(run.arrivalOf(level.parcels[0])!.waited, 0);
+    expect(run.arrivalOf(level.parcels[1])!.onTime(level.parcels[1]), isTrue);
+    expect(run.stars, 0);
+  });
+
+  test('the express parcel loads only at the depot after release', () {
+    final level = DeliveryTrial.levels[7];
+    final express = level.parcels[1];
+    final run = TrialRun(level);
+    expect(run.canChoose(express), isFalse);
+    dispatch(run, [0]);
+    run
+      ..advance(4)
+      ..choose(express);
+    expect(run.queuedPickup, express);
+    expect(run.cargo, isNot(contains(express)));
+    run.advance(9.6);
+    expect(run.atDepot, isTrue);
+    expect(run.queuedPickup, isNull);
+    expect(run.cargo, [express]);
+    dispatch(run, [2]);
+    run.advance(24);
+    expect(run.stars, 3);
+
+    final withoutPickup = TrialRun(level);
+    dispatch(withoutPickup, [0, 2]);
+    withoutPickup.advance(22);
+    dispatch(withoutPickup, [1]);
+    withoutPickup.advance(16);
+    expect(withoutPickup.arrivalOf(express)!.onTime(express), isFalse);
+    expect(withoutPickup.stars, 0);
+  });
+
+  test('pairing the urgent parcel with the clinic keeps the flowers safe', () {
+    final level = DeliveryTrial.levels[8];
+    final [factory, flowers, clinic] = level.parcels;
+    for (final choice in TrialRoute.values) {
+      final deadlineFirst = TrialRun(level);
+      dispatch(deadlineFirst, [0, 1]);
+      deadlineFirst
+        ..advance(3)
+        ..selectRoute(choice)
+        ..advance(26);
+      dispatch(deadlineFirst, [2]);
+      deadlineFirst.advance(24);
+      expect(
+        deadlineFirst.arrivalOf(factory)!.onTime(factory),
+        choice == TrialRoute.shortcut,
+      );
+      expect(
+        deadlineFirst.arrivalOf(flowers)!.damaged,
+        choice == TrialRoute.shortcut,
+      );
+      expect(deadlineFirst.stars, 0);
+    }
+
+    final split = TrialRun(level);
+    dispatch(split, [0, 2]);
+    split.advance(28);
+    expect(split.arrivalOf(clinic)!.onTime(clinic), isTrue);
+    dispatch(split, [1]);
+    split.advance(30);
+    expect(split.stars, 3);
   });
 
   test(
