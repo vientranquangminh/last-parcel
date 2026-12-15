@@ -315,7 +315,7 @@ Status values: planned, in progress (branch), done (PR).
 | S2 | Disasters in levels: rain, flood, storm, earthquake, heat; forecast, defenses, insurance, aftermath | done (#63) |
 | S3 | Career UI: John's timeline header, goals, dialogue cards, prepare shop, payout with rewarded video | done (#63) |
 | S4 | 180 story levels and endless Company mode after retirement | done (#63) |
-| S5 | Staging playtest of the full story and balance tuning from the owner's notes | in progress: #64, #65; device scoring and solvability follow-up on `feature/career-fair-scoring` |
+| S5 | Staging playtest of the full story and balance tuning from the owner's notes | in progress: feedback addressed in #64, #65 and #67; awaiting the next device test |
 | S6 | Weekly events in Company mode | planned |
 | S7 | 3D look pass on the remaining screens. Next and most visible: the in-level HUD and order panel (still flat Material), the route-fork prompt and pause overlay; then settings, warehouse mode, Rush shifts | planned (next) |
 | S8 | Godot disaster visuals: darker rain lighting, flood water, fallen trees, cracked bridges | planned |
@@ -324,9 +324,10 @@ Status values: planned, in progress (branch), done (PR).
 | S11 | More to do while driving: tips and customer moments drawn in the Godot scene at the vehicle, small events (a dog crossing, a shortcut sign) | planned |
 | S12 | Header polish: labels or a first-time tooltip tour for the cast, garage, goals and prepare buttons; lighter locked stops on the road | planned |
 
-The latest scoring fix comes from the level 6 device report. The rented scooter used to lower all three thresholds to
+Scoring and solvability follow-up is done in #67. The fix comes from the level 6 device report. The rented scooter used to lower all three thresholds to
 one on-time parcel. Three stars now require all parcels on time and intact. The current campaign has a tested perfect
-rehearsal for every story level and vehicle, including all story disaster outcomes with and without defenses. The
+rehearsal for every story level and vehicle, including all story disaster outcomes with and without defenses.
+Analysis and 151 Flutter tests passed. An additional sweep played 4,744 Company configurations across levels 181–1000. The
 level 96 and 150 heat-wave schedules previously asked for a bakery delivery in five seconds with a drive longer than
 six seconds. On the next Android release, replay level 6 with the rented scooter and check the briefing and result
 at one and five on-time deliveries. Existing saves retain best stars and unlocked levels.
