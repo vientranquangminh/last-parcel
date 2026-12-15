@@ -5,14 +5,15 @@ Snapshot of where the project stands, for the next agent. The live tracker is
 pull requests before you start. Architecture and file locations are in [CONTEXT.md](CONTEXT.md); conventions are in
 [CLAUDE.md](../CLAUDE.md).
 
-Last updated 2026-12-15 after Firebase distribution of staging build 19.
+Last updated 2026-12-15 after Firebase distribution of staging build 20.
 
 ## Start here
 
-- Install staging **build 19** at `705dc39` from [Firebase App Distribution](https://appdistribution.firebase.google.com/testerapps/1:257870871135:android:5ae5165fa4910d3d0079ea/releases/4b2kk42u13b38).
-  [Run 49477615150](https://github.com/vientranquangminh/last-parcel/actions/runs/49477615150) passed analysis, 124 tests, APK signing, and distribution on the second attempt.
-- Build 19 adds Trials settings, a direct warehouse return, a landscape splash, and corrected generated building
-  lots (#57). Try Home and Settings from an active level, then check the Market, Pier, and Depot in level 10.
+- Install staging **build 20** at `6519790` from [Firebase App Distribution](https://appdistribution.firebase.google.com/testerapps/1:257870871135:android:5ae5165fa4910d3d0079ea/releases/2pmidm6s9lrq0).
+  [Run 49485806590](https://github.com/vientranquangminh/last-parcel/actions/runs/49485806590) passed analysis, 125 tests, APK signing, and distribution.
+- Build 20 brings the settings dialog into the Trials palette, aligns the gear with map and pause controls, and adds a
+  clear popup with staggered stars, elapsed time, and the on-time delivery count (#59). Try clearing level 1 to see
+  three individual bursts and then use Replay, Next, or Close.
 - For the generated 45-level campaign, see [the campaign model](../lib/features/delivery/data/model/trial_campaign.dart)
   and [the pacing research](../docs/delivery-trials-research.md#campaign-difficulty-and-rewarded-hints).
 - For Trials, start with [the run model](../lib/features/delivery/data/model/delivery_trial.dart), [the landscape HUD](../lib/features/delivery/presentation/view/delivery_trials_page.dart),
@@ -53,14 +54,15 @@ Last updated 2026-12-15 after Firebase distribution of staging build 19.
 
 | Check | Last result |
 | --- | --- |
-| `flutter analyze` | No issues in staging build 19 |
-| `flutter test` | 124 passed, including warehouse return, landscape splash, shared language, and generated lot clearance |
+| `flutter analyze` | No issues in staging build 20 |
+| `flutter test` | 125 passed, including timed star reveal, reduced motion, and next-level navigation |
 | Godot `campaign_map_test.gd`, `delivery_test.gd` | Both passed in PR #57, including the generated depot marker and curb |
 | Browser playthrough and exported 3D renderer | Chromium rendered level 10 with the Market, Pier, and Depot clear of the roads |
 | Economy and rush simulators | Both pass for the staging 9 follow-up |
 | Firestore rules emulator | 32 of 32 passed. Rules deployed by workflow run 49259078180 |
-| Latest staging build | Build 19 at `705dc39`. [Firebase APK](https://appdistribution.firebase.google.com/testerapps/1:257870871135:android:5ae5165fa4910d3d0079ea/releases/4b2kk42u13b38) · [Workflow](https://github.com/vientranquangminh/last-parcel/actions/runs/49477615150) |
-| Physical Android device | Owner playtested build 18. Verify build 19 startup orientation, settings, warehouse return, and level 10 lots on a handset |
+| Flutter dialog render | Settings and clear dialog captured at 760 × 350, including the third star burst in progress |
+| Latest staging build | Build 20 at `6519790`. [Firebase APK](https://appdistribution.firebase.google.com/testerapps/1:257870871135:android:5ae5165fa4910d3d0079ea/releases/2pmidm6s9lrq0) · [Workflow](https://github.com/vientranquangminh/last-parcel/actions/runs/49485806590) |
+| Physical Android device | Owner playtested build 19. Verify build 20 settings placement and clear animation on a handset |
 
 ## What is on `main`
 
@@ -89,6 +91,7 @@ Last updated 2026-12-15 after Firebase distribution of staging build 19.
 | #52 | Stable 3D pinch focus and rebuilt Android map pack |
 | #55 | Primary 45-level Trials campaign, route motion and optional rewarded hints |
 | #57 | Trials Home and settings, warehouse return, landscape splash, and generated lot clearance |
+| #59 | Trials-styled settings, aligned toolbar, and animated level-clear dialog |
 
 Checkpoint schema is 8. The district gates are unchanged: Commercial from day 6 with 8 on-time deliveries, Industrial
 from day 16 with 30.
