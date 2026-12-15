@@ -6,26 +6,45 @@ Snapshot of where the project stands, for the next agent. **Product direction:**
 pull requests before you start. Architecture and file locations are in [CONTEXT.md](CONTEXT.md); conventions are in
 [CLAUDE.md](../CLAUDE.md).
 
-Last updated 2026-12-15 after John's career story (#63) merged.
+Last updated 2026-12-15 after the level-select road and briefing (#65) merged and reached staging.
 
 ## Start here
 
-- Install staging **build 20** at `6519790` from [Firebase App Distribution](https://appdistribution.firebase.google.com/testerapps/1:257870871135:android:5ae5165fa4910d3d0079ea/releases/2pmidm6s9lrq0).
-  [Run 49485806590](https://github.com/vientranquangminh/last-parcel/actions/runs/49485806590) passed analysis, 125 tests, APK signing, and distribution.
-- Build 20 brings the settings dialog into the Trials palette, aligns the gear with map and pause controls, and adds a
-  clear popup with staggered stars, elapsed time, and the on-time delivery count (#59). Try clearing level 1 to see
-  three individual bursts and then use Replay, Next, or Close.
-- For the generated 45-level campaign, see [the campaign model](../lib/features/delivery/data/model/trial_campaign.dart)
-  and [the pacing research](../docs/delivery-trials-research.md#campaign-difficulty-and-rewarded-hints).
-- For Trials, start with [the run model](../lib/features/delivery/data/model/delivery_trial.dart), [the landscape HUD](../lib/features/delivery/presentation/view/delivery_trials_page.dart),
-  [the Flutter map and scene data](../lib/features/delivery/presentation/widget/trial_map.dart), and [the Godot renderer](../prototypes/godot-city/campaign_map.gd).
+- Install the latest staging build at `325c8af` from [Firebase App Distribution](https://appdistribution.firebase.google.com/testerapps/1:257870871135:android:5ae5165fa4910d3d0079ea/releases/0i6di849m3l30)
+  ([run 49518894256](https://github.com/vientranquangminh/last-parcel/actions/runs/49518894256): analyze, tests, signed
+  APK and distribution passed). Clear the app's data to see the prologue again.
+- What a new player sees, in order: the prologue and cast (`career_story.dart`), the level-select road
+  (`career_road.dart`), the briefing before each level (`career_briefing.dart`), the level itself
+  (`delivery_trials_page.dart` with `trial_map.dart` and the Godot map), and the result, payout and aftermath popups.
+- Read [docs/story-design.md](../docs/story-design.md) for the rules and numbers, then the owner's notes below, then the
+  [roadmap](#roadmap) for the next item.
+- The model lives in [career.dart](../lib/features/delivery/data/model/career.dart),
+  [trial_campaign.dart](../lib/features/delivery/data/model/trial_campaign.dart) and
+  [delivery_trial.dart](../lib/features/delivery/data/model/delivery_trial.dart) (`TrialRun`, `TrialVehicle`).
 
 ## Direction (agreed 2026-12-15)
 
-The game becomes a story: John, a 24-year-old courier, saves for life goals and grows from a scooter to a delivery
-company through five life stages (about 180 levels), surviving forecast disasters he can prepare for. Trials levels
-are the gameplay; money comes from playing well; the only monetization is capped rewarded video. Read
+The game is a story: John, a 24-year-old courier, saves for life goals and grows from a rented scooter to a delivery
+company through five life stages (about 180 levels). Disasters are only rumoured by the cast and may never come, so
+insurance and defenses are a bet. Trials levels are the gameplay; the vehicle John drives sets speed and capacity;
+money comes from playing well (plus tips tapped while driving); the only monetization is capped rewarded video. Read
 [docs/story-design.md](../docs/story-design.md) before starting any feature.
+
+### Owner's product notes so far
+
+Apply these to every new screen and feature; they come from the owner's playtests.
+
+- **UI and UX come first.** Screens must look cute, airy and 3D (Overcooked, Moving Out), never cramped grids or flat
+  lists. Check every screen in a screenshot at the owner's phone size (1280×606 landscape) and a narrow portrait size.
+- **Motion is calm.** Lots of animation, but no big bounces; popups fade and rise.
+- **Tell the story.** New players must know who everyone is (prologue, cast cards, speaker roles on story cards).
+- **Keep the story consistent with play.** What John drives in the story is what drives on the map, and it changes
+  speed and capacity.
+- **Keep surprises.** Don't announce disasters; drop vague hints. Show only the next goal in the header and future
+  stages as "???".
+- **No dead time.** Waiting for the vehicle must not be boring: fast-forward, tips to tap, reactions to watch.
+- **Make important actions easy to find.** Insurance lives in the briefing before every level, not only behind an
+  icon.
 
 Working together:
 
@@ -67,22 +86,25 @@ Working together:
     `firestore.rules`.
   - Local rules check: `firebase emulators:exec --project demo-last-parcel --only auth,firestore 'node
     tool/check_firestore_rules.mjs demo-last-parcel'` (32 checks).
-- Balance tools: `fvm dart run tool/simulate_economy.dart` (campaign) and `fvm dart run tool/simulate_rush.dart` (rush
-  levels). Both exit non-zero when the balance breaks.
+- Balance tools: `fvm dart run tool/simulate_career.dart` (the story: four strategies, run it after any change to
+  pay, disasters, defenses or vehicles), `fvm dart run tool/simulate_economy.dart` (warehouse campaign) and
+  `fvm dart run tool/simulate_rush.dart` (rush levels). All exit non-zero when the balance breaks.
+- Screenshots of Flutter screens: a throwaway widget test with `matchesGoldenFile` and `--update-goldens`, loading the
+  Nunito fonts from `prototypes/godot-city/fonts`; don't commit it or its images.
 
 ## Verification status
 
 | Check | Last result |
 | --- | --- |
-| `flutter analyze` | No issues in staging build 20 |
+| `flutter analyze` | No issues on `325c8af` (#65) |
 | `flutter test` | 148 passed in #65, including the briefing insurance toggle, fast-forward and tip collection |
 | Godot `campaign_map_test.gd`, `delivery_test.gd` | Both passed in #64, including exhaust on every vehicle model; Android pack re-exported |
 | Browser playthrough and exported 3D renderer | Chromium rendered level 10 with the Market, Pier, and Depot clear of the roads |
-| Economy and rush simulators | Both pass for the staging 9 follow-up |
+| Career, economy and rush simulators | `simulate_career.dart` passes after #64 (balanced 292 plays); economy and rush pass since the staging 9 follow-up |
 | Firestore rules emulator | 32 of 32 passed. Rules deployed by workflow run 49259078180 |
-| Flutter dialog render | Settings and clear dialog captured at 760 × 350, including the third star burst in progress |
-| Latest staging build | Build 20 at `6519790`. [Firebase APK](https://appdistribution.firebase.google.com/testerapps/1:257870871135:android:5ae5165fa4910d3d0079ea/releases/2pmidm6s9lrq0) · [Workflow](https://github.com/vientranquangminh/last-parcel/actions/runs/49485806590) |
-| Physical Android device | Owner playtested build 19. Verify build 20 settings placement and clear animation on a handset |
+| Flutter screen render | #65: road (courier, carrier), briefing, drive with a tip at 1280×606 and 390×800; #64: prologue, cast, garage, timeline, alarm |
+| Latest staging build | `325c8af` (#65). [Firebase APK](https://appdistribution.firebase.google.com/testerapps/1:257870871135:android:5ae5165fa4910d3d0079ea/releases/0i6di849m3l30) · [Workflow](https://github.com/vientranquangminh/last-parcel/actions/runs/49518894256) |
+| Physical Android device | Owner playtested `0f19246` (#64). Still to check on a phone: the road scroll, the briefing, ×2/×3, and tapping tips over the Godot 3D map (Flutter overlay on the platform view) |
 
 ## What is on `main`
 
@@ -293,12 +315,14 @@ Status values: planned, in progress (branch), done (PR).
 | S2 | Disasters in levels: rain, flood, storm, earthquake, heat; forecast, defenses, insurance, aftermath | done (#63) |
 | S3 | Career UI: John's timeline header, goals, dialogue cards, prepare shop, payout with rewarded video | done (#63) |
 | S4 | 180 story levels and endless Company mode after retirement | done (#63) |
-| S5 | Staging playtest of the full story and balance tuning from the owner's notes | in progress: first notes done in #64 |
+| S5 | Staging playtest of the full story and balance tuning from the owner's notes | in progress: notes so far done in #64, #65; waiting for notes on `325c8af` |
 | S6 | Weekly events in Company mode | planned |
-| S7 | 3D look pass on the remaining screens: in-level HUD and order panel, settings, warehouse mode, Rush shifts | planned |
+| S7 | 3D look pass on the remaining screens. Next and most visible: the in-level HUD and order panel (still flat Material), the route-fork prompt and pause overlay; then settings, warehouse mode, Rush shifts | planned (next) |
 | S8 | Godot disaster visuals: darker rain lighting, flood water, fallen trees, cracked bridges | planned |
-| S10 | Level select road map, pre-level briefing with insurance, fast-forward and tap-to-collect tips | done (#65) |
 | S9 | Story polish: prologue and cast, hidden disasters with rumours, vehicles with speed and capacity, calmer motion, life timeline, exhaust | done (#64) |
+| S10 | Level select road map, pre-level briefing with insurance, fast-forward and tap-to-collect tips | done (#65) |
+| S11 | More to do while driving: tips and customer moments drawn in the Godot scene at the vehicle, small events (a dog crossing, a shortcut sign) | planned |
+| S12 | Header polish: labels or a first-time tooltip tour for the cast, garage, goals and prepare buttons; lighter locked stops on the road | planned |
 
 Other open work, not part of the story roadmap yet:
 
