@@ -6,12 +6,12 @@ Snapshot of where the project stands, for the next agent. **Product direction:**
 pull requests before you start. Architecture and file locations are in [CONTEXT.md](CONTEXT.md); conventions are in
 [CLAUDE.md](../CLAUDE.md).
 
-Last updated 2026-12-15 after the level-select road and briefing (#65) merged and reached staging.
+Last updated 2026-12-15 after the Career scoring and solvability fix (#67) reached staging build 25.
 
 ## Start here
 
-- Install the latest staging build at `325c8af` from [Firebase App Distribution](https://appdistribution.firebase.google.com/testerapps/1:257870871135:android:5ae5165fa4910d3d0079ea/releases/0i6di849m3l30)
-  ([run 49518894256](https://github.com/vientranquangminh/last-parcel/actions/runs/49518894256): analyze, tests, signed
+- Install staging build 25 at `2e671ed` from [Firebase App Distribution](https://appdistribution.firebase.google.com/testerapps/1:257870871135:android:5ae5165fa4910d3d0079ea/releases/41u58c9obvqcg)
+  ([run 49594221416](https://github.com/vientranquangminh/last-parcel/actions/runs/49594221416): analyze, tests, signed
   APK and distribution passed). Clear the app's data to see the prologue again.
 - What a new player sees, in order: the prologue and cast (`career_story.dart`), the level-select road
   (`career_road.dart`), the briefing before each level (`career_briefing.dart`), the level itself
@@ -98,15 +98,15 @@ Working together:
 
 | Check | Last result |
 | --- | --- |
-| `flutter analyze` | No issues on `325c8af` (#65) |
-| `flutter test` | 148 passed in #65, including the briefing insurance toggle, fast-forward and tip collection |
+| `flutter analyze` | No issues on `2e671ed` (#67) |
+| `flutter test` | 151 passed in build 25, including clean routes for every story level, vehicle and disaster outcome |
 | Godot `campaign_map_test.gd`, `delivery_test.gd` | Both passed in #64, including exhaust on every vehicle model; Android pack re-exported |
 | Browser playthrough and exported 3D renderer | Chromium rendered level 10 with the Market, Pier, and Depot clear of the roads |
-| Career, economy and rush simulators | `simulate_career.dart` passes after #64 (balanced 292 plays); economy and rush pass since the staging 9 follow-up |
+| Career, economy and rush simulators | `simulate_career.dart` passes after #67 (balanced 292 plays); economy and rush pass since the staging 9 follow-up |
 | Firestore rules emulator | 32 of 32 passed. Rules deployed by workflow run 49259078180 |
 | Flutter screen render | #65: road (courier, carrier), briefing, drive with a tip at 1280×606 and 390×800; #64: prologue, cast, garage, timeline, alarm |
-| Latest staging build | `325c8af` (#65). [Firebase APK](https://appdistribution.firebase.google.com/testerapps/1:257870871135:android:5ae5165fa4910d3d0079ea/releases/0i6di849m3l30) · [Workflow](https://github.com/vientranquangminh/last-parcel/actions/runs/49518894256) |
-| Physical Android device | Owner playtested `0f19246` (#64). Still to check on a phone: the road scroll, the briefing, ×2/×3, and tapping tips over the Godot 3D map (Flutter overlay on the platform view) |
+| Latest staging build | 25 at `2e671ed` (#67). [Firebase APK](https://appdistribution.firebase.google.com/testerapps/1:257870871135:android:5ae5165fa4910d3d0079ea/releases/41u58c9obvqcg) · [Workflow](https://github.com/vientranquangminh/last-parcel/actions/runs/49594221416) |
+| Physical Android device | Owner reported the level 6 scoring bug on the previous build. In build 25, replay level 6 with the rented scooter. Also check road scroll, the briefing, ×2/×3, and tips over the Godot 3D map. |
 
 ## What is on `main`
 
@@ -140,6 +140,7 @@ Working together:
 | #63 | John's career story: stages, life goals, disasters, defenses, vans, debt and the 3D career UI |
 | #65 | Road map level select, level briefing with insurance, drive fast-forward and tips |
 | #64 | Story polish from the first playtest: prologue and cast, hidden disasters, vehicles, calmer motion, timeline |
+| #67 | Three stars require every parcel on time and intact; recalibrated deadlines and verified routes by vehicle and disaster |
 
 Checkpoint schema is 8. The district gates are unchanged: Commercial from day 6 with 8 on-time deliveries, Industrial
 from day 16 with 30.
@@ -331,7 +332,7 @@ one on-time parcel. Three stars now require all parcels on time and intact. The 
 rehearsal for every story level and vehicle, including all story disaster outcomes with and without defenses.
 Analysis and 151 Flutter tests passed. An additional sweep played 4,744 Company configurations across levels 181–1000. The
 level 96 and 150 heat-wave schedules previously asked for a bakery delivery in five seconds with a drive longer than
-six seconds. On the next Android release, replay level 6 with the rented scooter and check the briefing and result
+six seconds. In build 25, replay level 6 with the rented scooter and check the briefing and result
 at one and five on-time deliveries. Existing saves retain best stars and unlocked levels.
 
 Other open work, not part of the story roadmap yet:
