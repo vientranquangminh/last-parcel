@@ -20,9 +20,9 @@ void main() {
       final maps = <String>{};
       for (var number = 10; number <= TrialCampaign.levelCount; number++) {
         final level = TrialCampaign.level(number);
-        final chapter = TrialCampaign.chapter(number);
-        expect(level.parcels.length, 3 + chapter, reason: 'level $number');
-        expect(level.gate != null, chapter >= 2);
+        final difficulty = TrialCampaign.difficulty(number);
+        expect(level.parcels.length, 3 + difficulty, reason: 'level $number');
+        expect(level.gate != null, difficulty >= 2);
         expect(level.requiresEveryParcel, isTrue);
         expect(
           level.points.keys.every((id) => level.districtOf(id) == 0),
@@ -71,7 +71,7 @@ void main() {
           );
         }
       }
-      expect(maps, hasLength(36));
+      expect(maps, hasLength(TrialCampaign.levelCount - 9));
     },
   );
 
