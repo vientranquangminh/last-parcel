@@ -250,6 +250,7 @@ func _run() -> void:
 	snapshot.trial = true
 	snapshot.trialRun = 12
 	snapshot.nodes.center.site = [5, 4]
+	snapshot.nodes.depot.site = [-4, 6]
 	snapshot.roads[0].gate = true
 	snapshot.minutes = 1.0
 	snapshot.parked = "depot"
@@ -302,6 +303,8 @@ func _run() -> void:
 	_expect(is_equal_approx(map_view.route_reveal, 1.0), "Reduced motion displays the complete route immediately.")
 	_expect(map_view.vehicle.position.is_equal_approx(map_view._point("depot")),
 		"Previewing a trial route does not move the van.")
+	_expect(map_view.markers[0].at.is_equal_approx(Vector3(-4, 1.74, 6)),
+		"The depot sign follows its lot while the van uses the existing curb.")
 	snapshot.segments = [{"from": "depot", "to": "center", "start": 0.0, "end": 1.0}]
 	map_view.set_scene(snapshot)
 	map_view.progress = 0.5
@@ -331,6 +334,7 @@ func _run() -> void:
 	_expect(Rect2(Vector2.ZERO, Vector2(preview.size)).encloses(card),
 		"Trial reactions stay inside the map even when an address is at the edge.")
 	snapshot.erase("trial")
+	snapshot.nodes.depot.erase("site")
 	snapshot.nodes.center.erase("site")
 	snapshot.erase("layout")
 	snapshot.district = 0

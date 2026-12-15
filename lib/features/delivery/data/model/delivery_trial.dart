@@ -77,6 +77,7 @@ class DeliveryTrial {
     required this.buildings,
     required this.islands,
     this.gate,
+    this.depotSite,
   }) {
     final edges = [
       for (final street in streets)
@@ -123,6 +124,7 @@ class DeliveryTrial {
   final Map<TrialPlace, TrialPoint> buildings;
   final List<TrialIsland> islands;
   final TrialGate? gate;
+  final TrialPoint? depotSite;
   late final RoadGraph graph;
   late final RoadGraph _closedGraph;
 

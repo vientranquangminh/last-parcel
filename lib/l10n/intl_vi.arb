@@ -426,5 +426,9 @@
   "trialWatchHint": "Xem một quảng cáo để biết chuyến đầu",
   "trialRevealHint": "Xem gợi ý chuyến đầu",
   "trialFirstTripHint": "Chuyến đầu đi qua {stops}",
-  "trialCheckingHint": "Đang kiểm tra quảng cáo…"
+  "trialCheckingHint": "Đang kiểm tra quảng cáo…",
+  "trialSettings": "Cài đặt",
+  "trialWarehouseMode": "Chế độ kho hàng",
+  "trialBackToTrials": "Về màn vượt ải",
+  "trialWarehouseBackup": "Sao lưu kho hàng"
 }

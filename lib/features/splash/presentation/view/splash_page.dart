@@ -1,4 +1,5 @@
-import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'dart:math' as math;
+
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -66,45 +67,85 @@ class _SplashPageState extends State<SplashPage>
           body: GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTap: _finish,
-            child: Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  SizedBox(
-                    width: 340.w,
-                    height: 220.h,
-                    child: ParcelDeliveryScene(progress: _controller),
-                  ),
-                  SizedBox(height: 20.h),
-                  AnimatedBuilder(
+            child: SafeArea(
+              minimum: const EdgeInsets.all(20),
+              child: LayoutBuilder(
+                builder: (context, size) {
+                  final landscape = size.maxWidth >= size.maxHeight;
+                  final width = math.min(
+                    480.0,
+                    math.min(
+                      size.maxWidth * (landscape ? .56 : 1),
+                      size.maxHeight * (landscape ? 1.5 : .8),
+                    ),
+                  );
+                  final scene = SizedBox(
+                    key: const ValueKey('splash-scene'),
+                    width: width,
+                    height: width / 1.6,
+                    child: ClipRect(
+                      child: ParcelDeliveryScene(progress: _controller),
+                    ),
+                  );
+                  final title = AnimatedBuilder(
+                    key: const ValueKey('splash-title'),
                     animation: _title,
                     builder: (context, child) => Opacity(
                       opacity: _title.value.clamp(0, 1),
                       child: Transform.translate(
-                        offset: Offset(0, (1 - _title.value) * 24.h),
+                        offset: Offset(0, (1 - _title.value) * 18),
                         child: child,
                       ),
                     ),
                     child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: landscape
+                          ? CrossAxisAlignment.start
+                          : CrossAxisAlignment.center,
                       children: [
                         Text(
                           strings.deliveryTitle,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
                           style: theme.textTheme.headlineMedium?.copyWith(
                             color: colors.primary,
                             fontWeight: FontWeight.w900,
                           ),
                         ),
-                        SizedBox(height: 4.h),
+                        const SizedBox(height: 4),
                         Text(
                           strings.splashTagline,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
                           style: theme.textTheme.bodyMedium?.copyWith(
                             color: colors.onSurfaceVariant,
                           ),
                         ),
                       ],
                     ),
-                  ),
-                ],
+                  );
+                  return Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 860),
+                      child: landscape
+                          ? Row(
+                              children: [
+                                Expanded(child: title),
+                                const SizedBox(width: 16),
+                                scene,
+                              ],
+                            )
+                          : Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                scene,
+                                const SizedBox(height: 16),
+                                title,
+                              ],
+                            ),
+                    ),
+                  );
+                },
               ),
             ),
           ),

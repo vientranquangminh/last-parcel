@@ -171,6 +171,16 @@ Levels 7–9 complete the training chapter and require every parcel on time. Bes
   can reveal the first trip in staging. A free reveal is available when video is unavailable. Hint claims and attempts
   persist locally.
 
+## Trials home, settings and lot clearance
+
+- The in-level Home button opens the Trials level list. Settings opens from the list or an active level.
+  It includes language, the warehouse account backup, daily challenge reminders, and available privacy options.
+- Warehouse mode opens from Trials settings. Its home control is available in the header and in loading or recovery views.
+- The Android launch activity and the Flutter splash start in landscape. Trials keeps the same orientation across the
+  splash transition. The warehouse requests portrait on phones.
+- Generated building and depot lots sit clear of their roads. The truck still stops at the same nodes and delivery
+  deadlines and solutions are unchanged. Open level 10 in 3D to check the market, pier and depot.
+
 ## Map pinch verification
 
 Pinches keep the map point under the midpoint of the two fingers. The remaining finger starts a fresh drag threshold
@@ -180,8 +190,9 @@ release on a phone in Trials 3D.
 
 ## Open work, roughly in priority order
 
-1. **Next Android playtest.** Select both parcels in 3D and 2D and verify the route draws from depot to destination
-   without restarting on clock ticks. Try the pinch release and check the map at phone size in all four chapters.
+1. **Next Android playtest.** Cold-start the app and verify that the landscape splash flows into Trials. Test Home,
+   open Settings while playing, and return from the warehouse. Check the market and depot lots on level 10 and
+   confirm that the truck still stops at their curbs.
 2. **Measure campaign pacing and hints.** Compare clear attempts and retries by chapter. After two misses on a
    generated level, try declining and completing the test ad. Verify immediate retry and that the hint survives
    restart. Follow the [test notes](../docs/delivery-trials-research.md#what-to-measure) before changing pressure.

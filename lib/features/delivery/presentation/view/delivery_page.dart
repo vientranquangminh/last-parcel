@@ -6,7 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../common/extensions/build_context_ext.dart';
-import '../../../../common/resources/app_language.dart';
+import '../../../../common/widgets/app_language_picker.dart';
 import '../../../../common/resources/app_params.dart';
 import '../../../../common/resources/app_theme.dart';
 import '../../../../common/widgets/app_circular_progress_indicator.dart';
@@ -143,42 +143,6 @@ class _DeliveryPageState extends ConsumerState<DeliveryPage>
     }
   }
 
-  Future<void> _chooseLanguage(BuildContext context) async {
-    final current = Localizations.localeOf(context);
-    final locale = await showAppModalSheet<Locale>(
-      context,
-      builder: (sheetContext) => Padding(
-        padding: EdgeInsets.all(16.r),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              sheetContext.localization.language,
-              style: Theme.of(sheetContext).textTheme.titleLarge,
-            ),
-            for (final (code, name) in const [
-              ('en', 'English'),
-              ('vi', 'Tiếng Việt'),
-              ('ar', 'العربية'),
-            ])
-              Semantics(
-                selected: current.languageCode == code,
-                child: AppPlatformTextButton(
-                  text: name,
-                  icon: current.languageCode == code ? Icons.check : null,
-                  onPressed: () => Navigator.of(sheetContext).pop(Locale(code)),
-                ),
-              ),
-          ],
-        ),
-      ),
-    );
-    if (mounted && locale != null && locale != current) {
-      await ref.read(appLanguageProvider.notifier).select(locale);
-    }
-  }
-
   @override
   Widget build(BuildContext context) => Theme(
     data: AppTheme.deliveryTheme(Theme.of(context)),
@@ -242,7 +206,12 @@ class _DeliveryPageState extends ConsumerState<DeliveryPage>
                         (!session.cloud!.ready ||
                             session.cloud!.deletionPending())
                     ? SingleChildScrollView(
-                        child: CloudBackupPanel(session.cloud!),
+                        child: Column(
+                          children: [
+                            _trialsLink(context),
+                            CloudBackupPanel(session.cloud!),
+                          ],
+                        ),
                       )
                     : _buildDay(context, day, day.roadsFor(session.graph), ref),
               ),
@@ -264,6 +233,7 @@ class _DeliveryPageState extends ConsumerState<DeliveryPage>
                   text: strings.deliveryRetry,
                   onPressed: () => ref.invalidate(gameSessionProvider),
                 ),
+                _trialsLink(context),
                 AppPlatformTextButton(
                   text: strings.backupAccount,
                   onPressed: () => showAppModalSheet<void>(
@@ -275,12 +245,25 @@ class _DeliveryPageState extends ConsumerState<DeliveryPage>
             ),
           ),
           loading: () => Center(
-            child: AppCircularProgressIndicator(color: colors.primary),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _trialsLink(context),
+                AppCircularProgressIndicator(color: colors.primary),
+              ],
+            ),
           ),
         ),
       ),
     );
   }
+
+  Widget _trialsLink(BuildContext context) => AppPlatformTextButton(
+    key: const ValueKey('warehouse-back-to-trials'),
+    icon: Icons.home_outlined,
+    text: context.localization.trialBackToTrials,
+    onPressed: () => context.go(AppRoutePath.trials),
+  );
 
   Widget _buildDay(
     BuildContext context,
@@ -409,48 +392,79 @@ class _DeliveryPageState extends ConsumerState<DeliveryPage>
           child: Row(
             children: [
               Expanded(
-                child: DepotPlate(
-                  face: colors.inverseSurface,
-                  edge: colors.primary,
-                  padding: EdgeInsets.symmetric(
-                    horizontal: 10.w,
-                    vertical: 4.h,
-                  ),
-                  radius: AppParams.radius12,
-                  depth: 4,
-                  child: Text(
-                    strings.deliveryTitle,
-                    style: theme.textTheme.titleLarge?.copyWith(
-                      color: colors.onInverseSurface,
-                      fontWeight: FontWeight.w800,
+                child: Tooltip(
+                  message: strings.trialBackToTrials,
+                  child: InkWell(
+                    key: const ValueKey('warehouse-back-to-trials'),
+                    borderRadius: BorderRadius.circular(12),
+                    onTap: () => context.go(AppRoutePath.trials),
+                    child: DepotPlate(
+                      face: colors.inverseSurface,
+                      edge: colors.primary,
+                      padding: EdgeInsets.symmetric(
+                        horizontal: 8.w,
+                        vertical: 4.h,
+                      ),
+                      radius: AppParams.radius12,
+                      depth: 4,
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.home_outlined,
+                            color: colors.onInverseSurface,
+                            size: 18.r,
+                          ),
+                          SizedBox(width: 5.w),
+                          Flexible(
+                            child: Text(
+                              strings.deliveryTitle,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.titleLarge?.copyWith(
+                                color: colors.onInverseSurface,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
               ),
               SizedBox(width: 5.w),
-              DepotPlate(
-                face: colors.secondaryContainer,
-                edge: colors.inverseSurface,
-                padding: EdgeInsets.symmetric(horizontal: 6.w, vertical: 7.h),
-                radius: AppParams.radius12,
-                depth: 4,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      Icons.toll,
-                      color: colors.onSecondaryContainer,
-                      size: 17.r,
-                    ),
-                    SizedBox(width: 3.w),
-                    Text(
-                      strings.deliveryCoins(day.coins),
-                      style: theme.textTheme.labelLarge?.copyWith(
+              ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxWidth: MediaQuery.sizeOf(context).width * .40,
+                ),
+                child: DepotPlate(
+                  face: colors.secondaryContainer,
+                  edge: colors.inverseSurface,
+                  padding: EdgeInsets.symmetric(horizontal: 6.w, vertical: 7.h),
+                  radius: AppParams.radius12,
+                  depth: 4,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.toll,
                         color: colors.onSecondaryContainer,
-                        fontWeight: FontWeight.w800,
+                        size: 17.r,
                       ),
-                    ),
-                  ],
+                      SizedBox(width: 3.w),
+                      Flexible(
+                        child: Text(
+                          strings.deliveryCoins(day.coins),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.labelLarge?.copyWith(
+                            color: colors.onSecondaryContainer,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
               if (!isDelivering)
@@ -666,7 +680,7 @@ class _DeliveryPageState extends ConsumerState<DeliveryPage>
               AppPlatformTextButton(
                 icon: Icons.language,
                 text: strings.language,
-                onPressed: () => _chooseLanguage(sheetContext),
+                onPressed: () => showAppLanguagePicker(sheetContext, ref),
               ),
               AppPlatformTextButton(
                 icon: Icons.emoji_events_outlined,

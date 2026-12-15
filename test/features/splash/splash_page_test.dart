@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_template/features/delivery/data/model/road_graph.dart';
 import 'package:flutter_template/features/delivery/data/notifier/delivery_day_notifier.dart';
@@ -40,15 +42,62 @@ void main() {
   }
 
   testWidgets('the splash plays and then opens Trials', (tester) async {
+    tester.view.physicalSize = const Size(780, 360);
+    tester.view.devicePixelRatio = 1;
+    tester.view.display
+      ..size = const Size(780, 360)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.display.reset);
+    final orientations = <Object?>[];
+    final messenger = tester.binding.defaultBinaryMessenger
+      ..setMockMethodCallHandler(SystemChannels.platform, (call) async {
+        if (call.method == 'SystemChrome.setPreferredOrientations') {
+          orientations.add(call.arguments);
+        }
+        return null;
+      });
+    addTearDown(
+      () => messenger.setMockMethodCallHandler(SystemChannels.platform, null),
+    );
     await open(tester);
     await tester.pump();
     expect(find.byType(SplashPage), findsOneWidget);
+    expect(
+      tester.getCenter(find.byKey(const ValueKey('splash-scene'))).dx,
+      greaterThan(
+        tester.getCenter(find.byKey(const ValueKey('splash-title'))).dx,
+      ),
+    );
     await tester.pump(const Duration(milliseconds: 1300));
     expect(find.byType(DeliveryTrialsPage), findsNothing);
     await tester.pumpAndSettle();
     expect(find.byType(SplashPage), findsNothing);
     expect(find.byType(DeliveryTrialsPage), findsOneWidget);
+    expect(orientations, [
+      ['DeviceOrientation.landscapeLeft', 'DeviceOrientation.landscapeRight'],
+    ]);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('language is saved from the Trials home settings', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({'trial_stars_9': 3});
+    await open(tester);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('trial-settings')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Language'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Tiếng Việt'));
+    await tester.pumpAndSettle();
+    expect(find.text('Cài đặt'), findsOneWidget);
+    expect(
+      (await SharedPreferences.getInstance()).getString('app_language'),
+      'vi',
+    );
   });
 
   testWidgets('tapping the splash skips it', (tester) async {

@@ -1,5 +1,6 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter/foundation.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:flutter_portal/flutter_portal.dart';
@@ -33,7 +34,7 @@ class MyApp extends ConsumerWidget {
               locale: locale,
               debugShowCheckedModeBanner: false,
               builder: (context, child) =>
-                  _buildRoot(context, child, cupertino: true),
+                  _buildRoot(context, child, router, cupertino: true),
               routerConfig: router,
             )
           : MaterialApp.router(
@@ -44,7 +45,7 @@ class MyApp extends ConsumerWidget {
               locale: locale,
               debugShowCheckedModeBanner: false,
               builder: (context, child) =>
-                  _buildRoot(context, child, cupertino: false),
+                  _buildRoot(context, child, router, cupertino: false),
               routerConfig: router,
             ),
     );
@@ -64,12 +65,14 @@ class MyApp extends ConsumerWidget {
   /// Wraps the routed page in orientation, screen scaling, shortcuts, portals and the app themes.
   Widget _buildRoot(
     BuildContext context,
-    Widget? child, {
+    Widget? child,
+    GoRouter router, {
     required bool cupertino,
   }) {
     final brightness = MediaQuery.platformBrightnessOf(context);
     final page = child ?? Container();
     return OrientationPolicy(
+      router: router,
       child: DisplayFeatureSubScreen(
         child: AppScreenUtilScope(
           child: AppKeyboardShortcuts(

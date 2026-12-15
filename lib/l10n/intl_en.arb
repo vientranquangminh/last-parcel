@@ -1390,5 +1390,9 @@
       }
     }
   },
-  "trialCheckingHint": "Checking video availability…"
+  "trialCheckingHint": "Checking video availability…",
+  "trialSettings": "Settings",
+  "trialWarehouseMode": "Warehouse mode",
+  "trialBackToTrials": "Back to Trials",
+  "trialWarehouseBackup": "Warehouse save backup"
 }

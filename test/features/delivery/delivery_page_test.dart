@@ -43,9 +43,15 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Choose a level'));
       await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Go to depot'));
+      await tester.tap(find.byKey(const ValueKey('trial-settings')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('trial-open-warehouse')));
       await tester.pumpAndSettle();
       expect(find.text('Last Parcel'), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('warehouse-back-to-trials')),
+        findsOneWidget,
+      );
       expect(find.text('Pick orders to plan your route.'), findsOneWidget);
       expect(
         find.descendant(
@@ -146,6 +152,9 @@ void main() {
         findsOneWidget,
       );
       expect(container.read(deliveryDayProvider).coins, 141 + payout + bonus());
+      await tester.tap(find.byKey(const ValueKey('warehouse-back-to-trials')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('trial-dispatch')), findsOneWidget);
     },
   );
   final fixture = RoadGraph.fromJson(
