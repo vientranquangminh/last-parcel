@@ -450,14 +450,14 @@ class Career {
   DeliveryTrial levelFor(int number) {
     final disaster = disasterOn(number);
     final kind = disaster == null ? null : strikeOf(disaster);
-    final base = kind == null
-        ? TrialCampaign.level(number)
+    return kind == null
+        ? TrialCampaign.forVehicle(TrialCampaign.level(number), vehicle)
         : TrialCampaign.withHazard(
             number,
             kind,
             protected: defenseOf(kind) > 0,
+            vehicle: vehicle,
           );
-    return TrialCampaign.forVehicle(base, vehicle);
   }
 
   /// Pays for a finished run of [number] and returns the payout.

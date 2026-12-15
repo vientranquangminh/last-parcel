@@ -1316,7 +1316,7 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
                           run.stars == 0 &&
                           (_failures[level.number] ?? 0) >= _hintAfter) ||
                       (!run.started && _hints.contains(level.number)))
-                    _hintCard(context, level.number),
+                    _hintCard(context, level),
                   if (pending.isNotEmpty) ...[
                     _OrderSection(
                       title: result
@@ -1382,7 +1382,8 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
     );
   }
 
-  Widget _hintCard(BuildContext context, int number) {
+  Widget _hintCard(BuildContext context, DeliveryTrial level) {
+    final number = level.number;
     final strings = context.localization;
     final known = _hints.contains(number);
     final video = _video;
@@ -1394,7 +1395,7 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
         !canWatch &&
         _hintVideoGrace?.isActive == true;
     final firstTrip = known
-        ? TrialCampaign.firstTrip(number)
+        ? TrialCampaign.solutionFor(level).first
               .map((place) => trialPlaceName(context, place))
               .join(' → ')
         : null;

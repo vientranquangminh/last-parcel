@@ -48,12 +48,6 @@ class TrialCampaign {
 
   static int lastLevel(int chapter) => stageEnds[chapter];
 
-  static List<TrialPlace> firstTrip(int number) {
-    return number <= authoredCount
-        ? _authoredTrips[number - 1]
-        : verifiedTrips(number).first;
-  }
-
   /// The rehearsal used to validate a generated level. Hints reveal one trip.
   static List<List<TrialPlace>> verifiedTrips(int number) {
     level(number);
@@ -112,18 +106,6 @@ class TrialCampaign {
     ],
   ];
 
-  static const _authoredTrips = [
-    [TrialPlace.bakery],
-    [TrialPlace.bakery, TrialPlace.market],
-    [TrialPlace.market, TrialPlace.bakery],
-    [TrialPlace.factory, TrialPlace.clinic],
-    [TrialPlace.pier, TrialPlace.florist],
-    [TrialPlace.factory, TrialPlace.clinic],
-    [TrialPlace.market, TrialPlace.pier],
-    [TrialPlace.bakery],
-    [TrialPlace.factory, TrialPlace.clinic],
-  ];
-
   static _Stage _generate(int number) {
     final random = _TrialRandom(number);
     final difficulty = TrialCampaign.difficulty(number);
@@ -141,7 +123,7 @@ class TrialCampaign {
     final authored = DeliveryTrial.levels[6 + kind.index];
     return (
       level: _withParcels(number, authored, authored.seconds, authored.parcels),
-      trips: [_authoredTrips[authored.number - 1]],
+      trips: _authoredPlans[authored.number - 1],
     );
   }
 
@@ -315,13 +297,7 @@ class TrialCampaign {
     }
     final parcels = [
       for (final parcel in level.parcels)
-        TrialParcel(
-          parcel.place,
-          deadlines[parcel.place]!,
-          fragile: parcel.fragile,
-          opensAt: parcel.opensAt,
-          pickupAt: parcel.pickupAt,
-        ),
+        parcel.withDeadline(deadlines[parcel.place]!),
     ];
     final scheduled = _withParcels(
       level.number,
@@ -351,68 +327,74 @@ class TrialCampaign {
     depotSite: layout.depotSite,
   );
 
-  static final _vehicles = <String, DeliveryTrial>{};
+  static final _vehicles = Expando<Map<TrialVehicle, DeliveryTrial>>();
+  static final _solutions = Expando<List<List<TrialPlace>>>();
+  static final _hazards =
+      <(int, TrialHazardKind, bool, TrialVehicle), DeliveryTrial>{};
+  static const _probeSeconds = 300;
+  static const _permanentClosure = 1 << 30;
+  // Check normal and accelerated frame steps as well as the generator's step.
+  static const _rehearsalSteps = [.032, .096, .25];
 
-  /// [level] driven with [vehicle]: goals shrink by what that vehicle cannot deliver on time.
+  /// A playable rehearsal for the displayed vehicle, rules and deadlines.
+  static List<List<TrialPlace>> solutionFor(DeliveryTrial level) =>
+      _solutions[level] ?? _plan(level.number);
+
+  /// Schedule for this vehicle while preserving the level's delivery goals.
   static DeliveryTrial forVehicle(DeliveryTrial level, TrialVehicle vehicle) {
-    if (vehicle == level.vehicle) return level;
-    final key =
-        '${level.number}-${level.hazard?.kind.name}-'
-        '${level.hazard?.protected}-${level.parcels.map((p) => p.deadline).join()}-'
-        '${vehicle.name}';
-    return _vehicles.putIfAbsent(key, () {
-      final draft = level.withVehicle(vehicle, level.goals);
-      final plan = _plan(level.number);
-      final merged = <List<TrialPlace>>[];
-      for (final place in plan.expand((trip) => trip)) {
-        if (merged.isEmpty || merged.last.length >= vehicle.capacity) {
-          merged.add([]);
-        }
-        merged.last.add(place);
-      }
-      final best = [
-        _follow(draft, plan).onTime,
-        _follow(draft, merged).onTime,
-        _follow(draft, [
-          for (final trip in plan)
-            for (final place in trip) [place],
-        ]).onTime,
-        _deadlineFirst(draft, TrialRoute.detour).onTime,
-        _deadlineFirst(draft, TrialRoute.shortcut).onTime,
-      ].reduce(math.max);
-      final top = level.goals.last;
-      final goals = best >= top
-          ? level.goals
-          : [for (final goal in level.goals) math.max(1, goal - (top - best))];
-      return level.withVehicle(vehicle, goals);
-    });
+    final hazard = level.hazard;
+    if (hazard != null) {
+      return withHazard(
+        level.number,
+        hazard.kind,
+        protected: hazard.protected,
+        vehicle: vehicle,
+      );
+    }
+    final vehicles = _vehicles[level] ??= {};
+    return vehicles.putIfAbsent(
+      vehicle,
+      () => _rate(
+        vehicle == level.vehicle ? level : level.copyWith(vehicle: vehicle),
+        _plan(level.number),
+      )!,
+    );
   }
 
-  static final _hazards = <String, DeliveryTrial>{};
-
-  /// Level [number] played under [kind]; [protected] applies the matching defense inside the level.
+  /// Apply the disaster and validate it with the vehicle used in the actual run.
   static DeliveryTrial withHazard(
     int number,
     TrialHazardKind kind, {
     bool protected = false,
-  }) => _hazards.putIfAbsent(
-    '$number-${kind.name}-$protected',
-    () => _hazard(number, kind, protected),
-  );
+    TrialVehicle vehicle = TrialVehicle.scooter,
+  }) => _hazards.putIfAbsent((
+    number,
+    kind,
+    protected,
+    vehicle,
+  ), () => _hazard(number, kind, protected, vehicle));
 
   static List<List<TrialPlace>> _plan(int number) => number <= authoredCount
       ? _authoredPlans[number - 1]
       : verifiedTrips(number);
 
-  static DeliveryTrial _hazard(int number, TrialHazardKind kind, bool shield) {
+  static List<List<TrialPlace>> _solo(List<List<TrialPlace>> plan) => [
+    for (final place in plan.expand((trip) => trip)) [place],
+  ];
+
+  static DeliveryTrial _hazard(
+    int number,
+    TrialHazardKind kind,
+    bool shield,
+    TrialVehicle vehicle,
+  ) {
     final base = level(number);
     final plan = _plan(number);
     final random = _TrialRandom(number * 7 + kind.index + 1);
-    final permanent = base.seconds + 1;
     final inner = [
       for (final street in base.streets)
         if (street.from != trialDepot && street.to != trialDepot)
-          TrialGate(street.from, street.to, 0, permanent),
+          TrialGate(street.from, street.to, 0, _permanentClosure),
     ];
     List<TrialGate> pick(int count, int Function(int index) closes, int span) {
       final pool = [...inner];
@@ -426,69 +408,79 @@ class TrialCampaign {
       ];
     }
 
-    var parcels = base.parcels;
-    int? soakAfter;
-    switch (kind) {
-      case TrialHazardKind.rain:
-        soakAfter = _dryWindow(base, plan);
-      case TrialHazardKind.heat when !shield:
-        parcels = [
-          for (final parcel in base.parcels)
-            parcel.place == TrialPlace.bakery ||
-                    parcel.place == TrialPlace.florist
-                ? TrialParcel(
-                    parcel.place,
-                    parcel.deadline - 4,
-                    fragile: parcel.fragile,
-                    opensAt: parcel.opensAt,
-                    pickupAt: parcel.pickupAt,
-                  )
-                : parcel,
-        ];
-      default:
-        break;
-    }
+    final plain = base.copyWith(vehicle: vehicle);
+    final soakAfter = kind == TrialHazardKind.rain
+        ? _dryWindow(plain.copyWith(seconds: _probeSeconds), _solo(plan))
+        : null;
+    final parcels = [
+      for (final parcel in base.parcels)
+        if (kind == TrialHazardKind.heat &&
+            !shield &&
+            (parcel.place == TrialPlace.bakery ||
+                parcel.place == TrialPlace.florist))
+          parcel.withDeadline(parcel.deadline - 4)
+        else
+          parcel,
+    ];
     final hazard = TrialHazard(kind, soakAfter: soakAfter, protected: shield);
+    final count = parcels.length;
+    final draft = plain.copyWith(
+      hazard: hazard,
+      parcels: parcels,
+      goals: [math.max(1, count - 2), math.max(1, count - 1), count],
+    );
+
     for (var attempt = 0; attempt < 12; attempt++) {
       final closures = switch (kind) {
         TrialHazardKind.flood => pick(
           shield ? 1 : 3,
           (index) => 8 + index * 10 + random.nextInt(4),
-          permanent,
+          _permanentClosure,
         ),
         TrialHazardKind.storm => pick(
           3,
           (index) => 4 + index * 9 + random.nextInt(5),
           14,
         ),
-        TrialHazardKind.quake => pick(2, (_) => 0, permanent),
+        TrialHazardKind.quake => pick(2, (_) => 0, _permanentClosure),
         _ => const <TrialGate>[],
       };
-      final candidate = _rated(base, hazard, closures, parcels, plan);
-      if (candidate != null) return candidate;
-      if (kind != TrialHazardKind.flood &&
-          kind != TrialHazardKind.storm &&
-          kind != TrialHazardKind.quake) {
-        break;
+      final candidate = draft.copyWith(closures: closures);
+      final finalRoads = draft.graph.withEdges(
+        draft.graph.edges.where(
+          (edge) => !closures.any(
+            (closure) =>
+                closure.opensAt >= _permanentClosure && closure.matches(edge),
+          ),
+        ),
+      );
+      if (parcels.every(
+        (parcel) =>
+            finalRoads.shortestPath(
+              trialDepot,
+              parcel.id,
+              vehicleSpeedKph: 36,
+              vehicleTag: 'van',
+            ) !=
+            null,
+      )) {
+        if (_rate(candidate, plan) case final verified?) return verified;
       }
+      if (closures.isEmpty) break;
     }
-    return _rated(base, hazard, const [], parcels, plan) ??
-        base.withHazard(hazard);
+    return _rate(draft, plan)!;
   }
 
-  static int _dryWindow(DeliveryTrial level, List<List<TrialPlace>> plan) {
+  static int _dryWindow(DeliveryTrial level, List<List<TrialPlace>> solo) {
     final run = TrialRun(level);
     var longest = 0.0;
-    for (final trip in plan) {
-      for (final place in trip) {
-        run.choose(level.parcels.firstWhere((parcel) => parcel.place == place));
-      }
+    for (final trip in solo) {
+      final parcel = level.parcels.firstWhere((p) => p.place == trip.single);
+      _waitForPickup(run, [parcel]);
+      run.choose(parcel);
       final departure = run.now;
       _drive(run, TrialRoute.detour);
-      final first = level.parcels.firstWhere(
-        (parcel) => parcel.place == trip.first,
-      );
-      final arrival = run.arrivalOf(first);
+      final arrival = run.arrivalOf(parcel);
       if (arrival != null) {
         longest = math.max(longest, arrival.time - departure);
       }
@@ -496,56 +488,111 @@ class TrialCampaign {
     return longest.ceil() + 3;
   }
 
-  static DeliveryTrial? _rated(
-    DeliveryTrial base,
-    TrialHazard hazard,
-    List<TrialGate> closures,
-    List<TrialParcel> parcels,
+  /// Keep a rehearsal that delivers everything intact, then give only its
+  /// late stops extra time. The probe relaxes the clock, so it can measure
+  /// arrivals beyond the old buzzer without removing any road or cargo rules.
+  static DeliveryTrial? _rate(
+    DeliveryTrial draft,
     List<List<TrialPlace>> plan,
   ) {
-    final draft = base.withHazard(hazard, closures: closures, parcels: parcels);
-    final finalRoads = draft.graph.withEdges(
-      draft.graph.edges.where(
-        (edge) => !closures.any(
-          (closure) => closure.opensAt > base.seconds && closure.matches(edge),
-        ),
-      ),
+    final probe = draft.copyWith(
+      seconds: math.max(draft.seconds, _probeSeconds),
     );
-    for (final parcel in parcels) {
-      if (finalRoads.shortestPath(
-            trialDepot,
-            parcel.id,
-            vehicleSpeedKph: 36,
-            vehicleTag: 'van',
-          ) ==
-          null) {
-        return null;
+    final solo = _solo(plan);
+    final packed = <List<TrialPlace>>[];
+    for (final trip in solo) {
+      if (packed.isEmpty || packed.last.length == draft.vehicle.capacity) {
+        packed.add([]);
       }
+      packed.last.add(trip.single);
     }
-    final solo = [
-      for (final trip in plan)
-        for (final place in trip) [place],
-    ];
-    final best = math.max(
-      _follow(draft, plan).onTime,
-      _follow(draft, solo).onTime,
-    );
-    if (best == 0) return null;
-    return base.withHazard(
-      hazard,
-      closures: closures,
-      parcels: parcels,
-      goals: [math.max(1, best - 2), math.max(1, best - 1), best],
-    );
+    int? bestCost;
+    DeliveryTrial? best;
+    List<List<TrialPlace>>? witness;
+    for (final trips in [plan, packed, solo]) {
+      final runs = [
+        for (final step in _rehearsalSteps)
+          _follow(probe, trips, waitForPickups: true, step: step),
+      ];
+      final arrivals = [
+        for (final parcel in probe.parcels)
+          runs.map((run) => run.arrivalOf(parcel)).toList(),
+      ];
+      if (arrivals.any(
+        (stops) => stops.any((stop) => stop == null || stop.damaged),
+      )) {
+        continue;
+      }
+      final latest = arrivals
+          .map((stops) => stops.map((stop) => stop!.time).reduce(math.max))
+          .toList();
+      final parcels = [
+        for (final (index, parcel) in draft.parcels.indexed)
+          if (latest[index] > parcel.deadline)
+            parcel.withDeadline(latest[index].ceil() + 2)
+          else
+            parcel,
+      ];
+      final seconds = math.max(
+        draft.seconds,
+        parcels.map((parcel) => parcel.deadline).reduce(math.max),
+      );
+      final cost = parcels.indexed.fold<int>(
+        seconds - draft.seconds,
+        (sum, entry) =>
+            sum + entry.$2.deadline - draft.parcels[entry.$1].deadline,
+      );
+      if (bestCost != null && cost >= bestCost) continue;
+      final candidate = cost == 0
+          ? draft
+          : draft.copyWith(seconds: seconds, parcels: parcels);
+      if (_rehearsalSteps.any(
+        (step) =>
+            _follow(
+              candidate,
+              trips,
+              waitForPickups: true,
+              step: step,
+            ).onTime !=
+            parcels.length,
+      )) {
+        continue;
+      }
+      bestCost = cost;
+      best = candidate;
+      witness = trips;
+      if (cost == 0) break;
+    }
+    if (best != null) {
+      _solutions[best] = List.unmodifiable(
+        witness!.map(List<TrialPlace>.unmodifiable),
+      );
+    }
+    return best;
   }
 
-  static TrialRun _follow(DeliveryTrial level, List<List<TrialPlace>> trips) {
+  static void _waitForPickup(TrialRun run, List<TrialParcel> parcels) {
+    final pickup = parcels.map((parcel) => parcel.pickupAt).reduce(math.max);
+    if (pickup > run.now) run.advance(pickup - run.now);
+  }
+
+  static TrialRun _follow(
+    DeliveryTrial level,
+    List<List<TrialPlace>> trips, {
+    bool waitForPickups = false,
+    double step = .25,
+  }) {
     final run = TrialRun(level);
     for (final trip in trips) {
-      for (final place in trip) {
-        run.choose(level.parcels.firstWhere((parcel) => parcel.place == place));
+      final parcels = [
+        for (final place in trip)
+          level.parcels.firstWhere((parcel) => parcel.place == place),
+      ];
+      if (waitForPickups) _waitForPickup(run, parcels);
+      for (final parcel in parcels) {
+        run.choose(parcel);
       }
-      _drive(run, TrialRoute.detour);
+      _drive(run, TrialRoute.detour, step: step);
     }
     return run;
   }
@@ -574,11 +621,11 @@ class TrialCampaign {
     return run;
   }
 
-  static void _drive(TrialRun run, TrialRoute route) {
+  static void _drive(TrialRun run, TrialRoute route, {double step = .25}) {
     run.dispatch();
     while (!run.finished && !run.atDepot) {
       if (run.fork != null) run.selectRoute(route);
-      run.advance(.25);
+      run.advance(step);
     }
     run.advance(_reloadSeconds);
   }
