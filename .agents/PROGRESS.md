@@ -5,7 +5,7 @@ Snapshot of where the project stands, for the next agent. The live tracker is
 pull requests before you start. Architecture and file locations are in [CONTEXT.md](CONTEXT.md); conventions are in
 [CLAUDE.md](../CLAUDE.md).
 
-Last updated 2026-12-15 after the owner's playtest of staging build 15.
+Last updated 2026-12-15 for the three Trials playtest levels.
 
 ## Start here
 
@@ -147,16 +147,22 @@ real-time dispatch with several maps).
   parcels. Early, on-time, late and damaged deliveries use separate feedback. Rough streets shake the van, and a timed
   closure animates the road gate.
 
+## Trials playtest levels
+
+Levels 7–9 are available from the level list without having to clear the original six. Each requires every parcel on time. Existing star records keep their keys.
+
+- **The Dock Window.** The pier accepts deliveries from 15s to 18s. Select both stops to compare handoff estimates, visit the market first, and check the recorded wait on the result.
+- **Market Closing.** An express parcel becomes available at the depot at 8s. Queue it while the van is out, then pass through the depot to load it. Check that queueing still leaves the return decision with the player.
+- **Split the Load.** The factory requires the rough shortcut to meet its deadline. Carry the clinic parcel on that trip and collect the fragile flowers on a paved trip. Try the shortcut and detour with flowers on board to see each cost.
+
 ## Open work, roughly in priority order
 
 1. **Next Android playtest.** Check the difference between paved and rough street speed in level 4, the vertical
    Harbor Shift pier walkway in level 5, and sign readability in both map views. Switch views during a run and check
    the current load and clock. Verify that reactions remain visible near the map edges and best stars survive restart.
-2. **Next Trials experiment.** A simulation of build 15 earned three stars in all six levels by loading parcels in
-   deadline order in pairs. The motion changes keep those levels solvable. Try one receiving-window level where a
-   delivery with the earliest cutoff opens later, so visiting another stop first can win. Show the window and arrival
-   estimates before dispatch. Test whether players understand the trade-off and choose to retry. The [research brief](../docs/delivery-trials-research.md)
-   also proposes a market closing level with an express pickup that appears during a run.
+2. **Compare the three playtest levels.** Check if players forecast each trade-off, explain the result and voluntarily
+   replay. A build 15 simulation cleared the original six levels at three stars by loading in deadline order. Compare
+   that behavior with the deadline-first and alternate routes in levels 7–9 before extending the mode.
 3. Rush follow-ups include a guided first shift, campaign coin rewards and cloud backup of scores.
 4. **Anti-cheat** for leaderboard scores through Cloud Functions. This needs the Firebase Blaze plan; the owner has not
    upgraded yet.

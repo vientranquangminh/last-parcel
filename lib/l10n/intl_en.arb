@@ -1300,5 +1300,57 @@
         }
       }
     },
-  "trialRoughLeg": "Rough road"
+  "trialRoughLeg": "Rough road",
+  "trialDockWindowName": "The Dock Window",
+  "trialExpressName": "Market Closing",
+  "trialCargoPairName": "Split the Load",
+  "trialDockWindowHint": "Pick both parcels. Plan around when the pier opens and check the estimated handoff times.",
+  "trialExpressHint": "An express parcel arrives at the depot during the run. Tap it to queue it for your next stop at the depot.",
+  "trialCargoPairHint": "The factory is in a hurry. Keep the fragile flowers off the rough road when you choose which parcels share a trip.",
+  "trialAllOnTime": "Deliver every parcel on time to clear",
+  "trialReceivingWindow": "Receives from {opens}–{closes}s",
+  "@trialReceivingWindow": {
+    "placeholders": {
+      "opens": {
+        "type": "int"
+      },
+      "closes": {
+        "type": "int"
+      }
+    }
+  },
+  "trialEta": "ETA {seconds}s",
+  "@trialEta": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "trialWaited": "Waited {seconds}s",
+  "@trialWaited": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "trialWaitingFor": "Waiting until {seconds}s. Choose another loaded parcel to leave.",
+  "@trialWaitingFor": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "trialPickupOpens": "At depot from {seconds}s",
+  "@trialPickupOpens": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "trialExpressQueued": "Queued for the next depot stop",
+  "trialExpressReady": "Ready at the depot"
 }

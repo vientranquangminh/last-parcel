@@ -26,11 +26,19 @@ double _streetLength(TrialPoint from, TrialPoint to) {
 }
 
 class TrialParcel {
-  const TrialParcel(this.place, this.deadline, {this.fragile = false});
+  const TrialParcel(
+    this.place,
+    this.deadline, {
+    this.fragile = false,
+    this.opensAt = 0,
+    this.pickupAt = 0,
+  });
 
   final TrialPlace place;
   final int deadline;
   final bool fragile;
+  final int opensAt;
+  final int pickupAt;
   String get id => place.name;
 }
 
@@ -122,6 +130,8 @@ class DeliveryTrial {
     return closure != null &&
         districtOf(closure.from) != districtOf(closure.to);
   }
+
+  bool get isPlaytest => number > 6;
 
   int starsFor(int onTime) => goals.where((goal) => onTime >= goal).length;
 
@@ -366,16 +376,103 @@ class DeliveryTrial {
       ],
       gate: const TrialGate('turn', 'florist', 22, 46),
     ),
+    DeliveryTrial(
+      number: 7,
+      seconds: 34,
+      parcels: const [
+        TrialParcel(TrialPlace.pier, 18, opensAt: 15),
+        TrialParcel(TrialPlace.market, 22),
+      ],
+      goals: const [2, 2, 2],
+      points: {
+        trialDepot: _point(0, 0),
+        'pier': _point(15, 0),
+        'market': _point(-10, 0),
+      },
+      buildings: {
+        TrialPlace.pier: _point(15, 3),
+        TrialPlace.market: _point(-10, -3),
+      },
+      streets: [_street(trialDepot, 'pier'), _street(trialDepot, 'market')],
+      islands: const [
+        TrialIsland(2, 0, 34, 14, [(-4, 4), (7, -4)]),
+      ],
+    ),
+    DeliveryTrial(
+      number: 8,
+      seconds: 38,
+      parcels: const [
+        TrialParcel(TrialPlace.bakery, 8),
+        TrialParcel(TrialPlace.florist, 21, pickupAt: 8),
+        TrialParcel(TrialPlace.market, 26),
+      ],
+      goals: const [3, 3, 3],
+      points: {
+        trialDepot: _point(0, 4),
+        'bakery': _point(0, -8),
+        'florist': _point(9, 4),
+        'market': _point(14, 4),
+      },
+      buildings: {
+        TrialPlace.bakery: _point(-3, -8),
+        TrialPlace.florist: _point(9, 1),
+        TrialPlace.market: _point(14, 7),
+      },
+      streets: [
+        _street(trialDepot, 'bakery'),
+        _street(trialDepot, 'florist'),
+        _street('florist', 'market'),
+      ],
+      islands: const [
+        TrialIsland(5, 0, 26, 22, [(-4, 0), (4, -5), (12, -5)]),
+      ],
+    ),
+    DeliveryTrial(
+      number: 9,
+      seconds: 58,
+      parcels: const [
+        TrialParcel(TrialPlace.factory, 12),
+        TrialParcel(TrialPlace.florist, 46, fragile: true),
+        TrialParcel(TrialPlace.clinic, 54),
+      ],
+      goals: const [3, 3, 3],
+      points: {
+        trialDepot: _point(-10, 4),
+        'yard': _point(-3, 4),
+        'factory': _point(9, 4),
+        'clinic': _point(-10, -4),
+        'turn': _point(-3, -4),
+        'florist': _point(9, -4),
+      },
+      buildings: {
+        TrialPlace.factory: _point(11, 4),
+        TrialPlace.florist: _point(9, -7),
+        TrialPlace.clinic: _point(-13, -4),
+      },
+      streets: [
+        _street(trialDepot, 'yard'),
+        _street('yard', 'factory', rough: true),
+        _street('yard', 'turn'),
+        _street('turn', 'florist'),
+        _street('florist', 'factory'),
+        _street(trialDepot, 'clinic'),
+        _street('clinic', 'turn'),
+      ],
+      islands: const [
+        TrialIsland(0, 0, 30, 18, [(-7, 0), (2, 0), (6, 0)]),
+      ],
+    ),
   ];
 }
 
 enum TrialOutcome { early, onTime, late, damaged }
 
 class TrialArrival {
-  const TrialArrival(this.time, {required this.damaged});
+  const TrialArrival(this.time, {required this.damaged, this.waited = 0});
 
   final double time;
   final bool damaged;
+  final int waited;
   bool onTime(TrialParcel parcel) => !damaged && time <= parcel.deadline;
 
   TrialOutcome outcomeFor(TrialParcel parcel) {
@@ -411,6 +508,8 @@ class TrialRun {
   final _cargo = <TrialParcel>[];
   final _arrivals = <TrialParcel, TrialArrival>{};
   final _damaged = <TrialParcel>{};
+  double? _waitingSince;
+  TrialParcel? _queuedPickup;
   static const capacity = 2;
 
   double now = 0;
@@ -431,6 +530,37 @@ class TrialRun {
   bool get atDepot => !_moving && !finished;
   List<TrialParcel> get cargo => List.unmodifiable(_cargo);
   TrialArrival? arrivalOf(TrialParcel parcel) => _arrivals[parcel];
+  TrialParcel? get queuedPickup => _queuedPickup;
+  TrialParcel? get waitingFor {
+    final parcel = _cargo.firstOrNull;
+    return active == null &&
+            parcel != null &&
+            node == parcel.id &&
+            target == parcel.id &&
+            now < parcel.opensAt
+        ? parcel
+        : null;
+  }
+
+  /// Estimated handoff times for the selected order in the receiving-window trial.
+  Map<TrialParcel, int> get receivingEstimates {
+    if (!atDepot || !level.parcels.any((parcel) => parcel.opensAt > 0)) {
+      return const {};
+    }
+    final estimates = <TrialParcel, int>{};
+    var at = trialDepot;
+    var eta = now;
+    for (final parcel in _cargo) {
+      for (final edge in level.path(at, parcel.id, eta)) {
+        eta += trialSeconds(edge);
+      }
+      eta = math.max(eta, parcel.opensAt.toDouble());
+      estimates[parcel] = (eta - 1e-9).ceil();
+      at = parcel.id;
+    }
+    return estimates;
+  }
+
   int get onTime =>
       _arrivals.entries.where((entry) => entry.value.onTime(entry.key)).length;
   int get stars => level.starsFor(onTime);
@@ -455,18 +585,35 @@ class TrialRun {
 
   bool isDamaged(TrialParcel parcel) => _damaged.contains(parcel);
 
-  bool canChoose(TrialParcel parcel) =>
-      !paused &&
-      !finished &&
-      !_arrivals.containsKey(parcel) &&
-      (atDepot
-          ? _cargo.contains(parcel) || _cargo.length < capacity
-          : _cargo.contains(parcel));
+  bool canChoose(TrialParcel parcel) {
+    if (paused ||
+        finished ||
+        !level.parcels.contains(parcel) ||
+        _arrivals.containsKey(parcel)) {
+      return false;
+    }
+    if (!_cargo.contains(parcel) &&
+        parcel.pickupAt > 0 &&
+        started &&
+        (!atDepot || now < parcel.pickupAt)) {
+      return true;
+    }
+    if (atDepot) {
+      return now >= parcel.pickupAt &&
+          (_cargo.contains(parcel) || _cargo.length < capacity);
+    }
+    return _cargo.contains(parcel);
+  }
 
   void choose(TrialParcel parcel) {
     if (!canChoose(parcel)) return;
-    if (atDepot) {
+    if (parcel.pickupAt > 0 &&
+        !_cargo.contains(parcel) &&
+        (!atDepot || now < parcel.pickupAt)) {
+      _queuedPickup = _queuedPickup == parcel ? null : parcel;
+    } else if (atDepot) {
       if (!_cargo.remove(parcel)) _cargo.add(parcel);
+      _loadQueuedPickup();
     } else {
       final previous = target;
       _cargo
@@ -502,6 +649,7 @@ class TrialRun {
   void _resetRoute() {
     _route = null;
     fork = null;
+    _waitingSince = null;
     if (active == null) _depart();
   }
 
@@ -511,13 +659,22 @@ class TrialRun {
     while (now < until && !finished) {
       final edge = active;
       if (edge == null) {
+        final waiting = waitingFor;
+        if (waiting != null) {
+          now = math.min(until, waiting.opensAt.toDouble());
+          if (now >= waiting.opensAt) {
+            _arrive();
+            _depart();
+          }
+          continue;
+        }
         now = until;
         if (finished) {
           fork = null;
         } else {
           _depart();
         }
-        return;
+        break;
       }
       final reaches = _edgeStartedAt + trialSeconds(edge);
       now = math.min(until, reaches);
@@ -528,15 +685,41 @@ class TrialRun {
         _depart();
       }
     }
+    _loadQueuedPickup();
+  }
+
+  void _loadQueuedPickup() {
+    final parcel = _queuedPickup;
+    if (parcel == null ||
+        !atDepot ||
+        _cargo.length >= capacity ||
+        now < parcel.pickupAt) {
+      return;
+    }
+    _cargo.add(parcel);
+    _queuedPickup = null;
   }
 
   void _arrive() {
     final parcel = _cargo.where((parcel) => parcel.id == node).firstOrNull;
     if (parcel != null) {
       final deliveredTarget = target == parcel.id;
-      _arrivals[parcel] = TrialArrival(now, damaged: _damaged.remove(parcel));
-      _cargo.remove(parcel);
-      if (deliveredTarget) _route = null;
+      if (now < parcel.opensAt) {
+        if (deliveredTarget) _waitingSince = now;
+      } else {
+        _arrivals[parcel] = TrialArrival(
+          now,
+          damaged: _damaged.remove(parcel),
+          waited: deliveredTarget && _waitingSince != null
+              ? (now - _waitingSince! - 1e-9).ceil()
+              : 0,
+        );
+        _cargo.remove(parcel);
+        if (deliveredTarget) {
+          _route = null;
+          _waitingSince = null;
+        }
+      }
     }
     if (node == trialDepot && _returning) {
       _moving = false;
@@ -547,6 +730,7 @@ class TrialRun {
   void _depart() {
     if (!_moving || finished) return;
     if (node == target) {
+      if (waitingFor != null) return;
       _moving = false;
       _returning = false;
       _route = null;

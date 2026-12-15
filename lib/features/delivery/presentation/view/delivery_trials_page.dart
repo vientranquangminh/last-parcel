@@ -162,13 +162,20 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
       3 => strings.trialBridgeName,
       4 => strings.trialRoughName,
       5 => strings.trialHarborName,
+      7 => strings.trialDockWindowName,
+      8 => strings.trialExpressName,
+      9 => strings.trialCargoPairName,
       _ => strings.trialRushHourName,
     };
   }
 
   String _hint(BuildContext context, TrialRun run) {
     final strings = context.localization;
+    if (run.waitingFor case final stop?) {
+      return strings.trialWaitingFor(stop.opensAt);
+    }
     if (run.started) {
+      if (run.queuedPickup != null) return strings.trialExpressQueued;
       if (!run.atDepot) return strings.trialDriving;
       return strings.trialReload;
     }
@@ -178,6 +185,9 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
       3 => strings.trialBridgeHint,
       4 => strings.trialRoughHint,
       5 => strings.trialHarborHint,
+      7 => strings.trialDockWindowHint,
+      8 => strings.trialExpressHint,
+      9 => strings.trialCargoPairHint,
       _ => strings.trialRushHourHint,
     };
   }
@@ -261,6 +271,7 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
                   builder: (context) {
                     final unlocked =
                         level.number == 1 ||
+                        level.isPlaytest ||
                         (_records[level.number - 1] ?? 0) > 0;
                     return FilledButton(
                       key: ValueKey('trial-level-${level.number}'),
@@ -480,6 +491,7 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
     final strings = context.localization;
     final level = run.level;
     final cargo = run.cargo;
+    final estimates = run.receivingEstimates;
     final result = run.finished;
     final pending = level.parcels.where(
       (parcel) => run.arrivalOf(parcel) == null,
@@ -492,7 +504,7 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
     Widget row(TrialParcel parcel) => _ParcelRow(
       parcel: parcel,
       badge: String.fromCharCode(65 + level.parcels.indexOf(parcel)),
-      status: _parcelStatus(context, run, parcel),
+      status: _parcelStatus(context, run, parcel, estimates[parcel]),
       outcome: run.arrivalOf(parcel)?.outcomeFor(parcel),
       selected: cargo.contains(parcel),
       canSelect: run.canChoose(parcel),
@@ -531,7 +543,9 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
                 else
                   _StarRow(
                     count: run.stars,
-                    goals: level.number == 1 ? null : level.goals,
+                    goals: level.number == 1 || level.isPlaytest
+                        ? null
+                        : level.goals,
                   ),
               ],
             ),
@@ -555,6 +569,8 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
                     _OrderSection(
                       title: result
                           ? strings.trialUndelivered
+                          : level.isPlaytest
+                          ? strings.trialAllOnTime
                           : strings.trialPending,
                     ),
                     for (final parcel in pending) row(parcel),
@@ -612,7 +628,12 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
     );
   }
 
-  String _parcelStatus(BuildContext context, TrialRun run, TrialParcel parcel) {
+  String _parcelStatus(
+    BuildContext context,
+    TrialRun run,
+    TrialParcel parcel,
+    int? estimate,
+  ) {
     final strings = context.localization;
     final arrival = run.arrivalOf(parcel);
     if (arrival != null) {
@@ -620,11 +641,28 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
       if (!arrival.onTime(parcel)) {
         return strings.trialLate((arrival.time - parcel.deadline).ceil());
       }
-      return strings.trialDelivered(arrival.time.ceil());
+      final delivered = strings.trialDelivered(arrival.time.ceil());
+      return arrival.waited == 0
+          ? delivered
+          : '$delivered · ${strings.trialWaited(arrival.waited)}';
     }
     if (run.isDamaged(parcel)) return strings.trialDamaged;
     if (run.finished) return strings.trialUndelivered;
-    return '${strings.trialDue(parcel.deadline)}${parcel.fragile ? ' · ${strings.trialFragile}' : ''}';
+    return [
+      if (parcel.opensAt > 0)
+        strings.trialReceivingWindow(parcel.opensAt, parcel.deadline)
+      else
+        strings.trialDue(parcel.deadline),
+      if (parcel.fragile) strings.trialFragile,
+      if (estimate != null) strings.trialEta(estimate),
+      if (parcel.pickupAt > 0 && !run.cargo.contains(parcel))
+        if (run.queuedPickup == parcel)
+          strings.trialExpressQueued
+        else if (run.now < parcel.pickupAt)
+          strings.trialPickupOpens(parcel.pickupAt)
+        else
+          strings.trialExpressReady,
+    ].join(' · ');
   }
 
   Widget _action(

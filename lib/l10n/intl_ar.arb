@@ -398,5 +398,19 @@
     "trialDeliveredGroup": "تم التوصيل · {count}",
     "trialPaved": "طريق معبّد",
     "trialClosedLeg": "مغلق",
-  "trialRoughLeg": "طريق وعر"
+  "trialRoughLeg": "طريق وعر",
+  "trialDockWindowName": "نافذة الاستلام عند الرصيف",
+  "trialExpressName": "إغلاق السوق",
+  "trialCargoPairName": "قسّم الحمولة",
+  "trialDockWindowHint": "اختر الطردين. خطط حسب موعد فتح الرصيف وتحقق من أوقات التسليم المتوقعة.",
+  "trialExpressHint": "يصل طرد سريع إلى المستودع أثناء الجولة. اضغط عليه لإضافته إلى الحمولة في زيارتك التالية.",
+  "trialCargoPairHint": "طلب المصنع عاجل. عند جمع الطرود في رحلة واحدة، أبقِ الزهور الهشة بعيدًا عن الطريق الوعر.",
+  "trialAllOnTime": "سلّم كل الطرود في موعدها لاجتياز المرحلة",
+  "trialReceivingWindow": "الاستلام من {opens} إلى {closes} ث",
+  "trialEta": "التسليم المتوقع {seconds} ث",
+  "trialWaited": "انتظر {seconds} ث",
+  "trialWaitingFor": "انتظار حتى {seconds} ث. اختر طردًا آخر في المركبة للمغادرة.",
+  "trialPickupOpens": "متاح في المستودع من {seconds} ث",
+  "trialExpressQueued": "في قائمة التحميل للزيارة التالية",
+  "trialExpressReady": "جاهز في المستودع"
 }

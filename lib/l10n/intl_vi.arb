@@ -398,5 +398,19 @@
     "trialDeliveredGroup": "Đã giao · {count}",
     "trialPaved": "Đường tốt",
     "trialClosedLeg": "Đang đóng",
-  "trialRoughLeg": "Đường xấu"
+  "trialRoughLeg": "Đường xấu",
+  "trialDockWindowName": "Giờ nhận ở bến",
+  "trialExpressName": "Chợ sắp đóng cửa",
+  "trialCargoPairName": "Chia chuyến giao hàng",
+  "trialDockWindowHint": "Chọn cả hai kiện. Xem lúc bến bắt đầu nhận hàng và giờ giao dự kiến.",
+  "trialExpressHint": "Kiện giao nhanh sẽ về kho trong lúc xe chạy. Chạm vào kiện để xếp cho chuyến tiếp theo.",
+  "trialCargoPairHint": "Nhà máy cần hàng gấp. Hãy ghép đơn sao cho hoa dễ vỡ tránh được đường xấu.",
+  "trialAllOnTime": "Giao đúng hạn tất cả kiện để qua ải",
+  "trialReceivingWindow": "Nhận hàng từ giây {opens}–{closes}",
+  "trialEta": "Dự kiến giây {seconds}",
+  "trialWaited": "Đã chờ {seconds} giây",
+  "trialWaitingFor": "Đang chờ đến giây {seconds}. Chọn kiện khác trên xe để đi tiếp.",
+  "trialPickupOpens": "Về kho ở giây {seconds}",
+  "trialExpressQueued": "Đã xếp cho lần về kho tới",
+  "trialExpressReady": "Đã có ở kho"
 }
