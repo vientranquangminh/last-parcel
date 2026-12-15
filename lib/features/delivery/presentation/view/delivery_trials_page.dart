@@ -354,6 +354,14 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
     final cleared = _records.values.where((stars) => stars > 0).length;
     final first = TrialCampaign.firstLevel(_chapter);
     final last = TrialCampaign.lastLevel(_chapter);
+    final compact = MediaQuery.sizeOf(context).width < 440;
+    final playNext = cleared < TrialCampaign.levelCount
+        ? _action(
+            strings.trialContinue(_nextLevel),
+            key: const ValueKey('trial-continue'),
+            onPressed: () => _open(TrialCampaign.level(_nextLevel)),
+          )
+        : null;
     final chapters = [
       strings.trialChapterTraining,
       strings.trialChapterCity,
@@ -388,14 +396,10 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
                 ],
               ),
             ),
-            if (cleared < TrialCampaign.levelCount)
-              _action(
-                strings.trialContinue(_nextLevel),
-                key: const ValueKey('trial-continue'),
-                onPressed: () => _open(TrialCampaign.level(_nextLevel)),
-              ),
+            if (!compact && playNext != null) Flexible(child: playNext),
           ],
         ),
+        if (compact && playNext != null) playNext,
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           child: Row(
@@ -420,7 +424,7 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
               maxCrossAxisExtent: 245,
               mainAxisSpacing: 8,
               crossAxisSpacing: 8,
-              childAspectRatio: 2.5,
+              mainAxisExtent: 80,
             ),
             padding: const EdgeInsets.symmetric(vertical: 8),
             itemCount: last - first + 1,
