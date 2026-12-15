@@ -5,17 +5,15 @@ Snapshot of where the project stands, for the next agent. The live tracker is
 pull requests before you start. Architecture and file locations are in [CONTEXT.md](CONTEXT.md); conventions are in
 [CLAUDE.md](../CLAUDE.md).
 
-Last updated 2026-12-15 for the three Trials playtest levels.
+Last updated 2026-12-15 after Firebase distribution of staging build 17.
 
 ## Start here
 
-- The current gameplay baseline is staging **1.0.0 (15)** at `1bd7486`, which includes PRs #46–#48. Install the exact
-  release from [Firebase App Distribution](https://appdistribution.firebase.google.com/testerapps/1:257870871135:android:5ae5165fa4910d3d0079ea/releases/3lc05js1ufasg).
-  Analysis, tests, Android signing, and distribution passed in [run 49355590658](https://github.com/vientranquangminh/last-parcel/actions/runs/49355590658).
-- The owner tested Harbor Shift on a physical Android phone and reported uneven travel speed, an awkward pier
-  walkway, oversized signs, and easy wins by serving the earliest deadlines first. The map fixes are on `main` for
-  the next staging build. The [research brief](../docs/delivery-trials-research.md) covers the **Market Closing**
-  experiment, which is still a proposal.
+- Install staging **build 17** at `5d1bb38` from [Firebase App Distribution](https://appdistribution.firebase.google.com/testerapps/1:257870871135:android:5ae5165fa4910d3d0079ea/releases/124f0fssntt2o).
+  [Run 49435306415](https://github.com/vientranquangminh/last-parcel/actions/runs/49435306415) passed analysis, 118 tests, APK signing, and distribution.
+- Build 17 contains the Harbor motion and map fixes (#50), three Trials playtest levels (#51), pinch focus and the regenerated map pack (#52),
+  and the receiving estimate build fix (#53). Build 16 stopped during analysis and did not reach distribution.
+- Open the level list to try levels 7–9 directly. Check pinch and release in the 3D map on a physical Android phone.
 - For Trials, start with [the run model](../lib/features/delivery/data/model/delivery_trial.dart), [the landscape HUD](../lib/features/delivery/presentation/view/delivery_trials_page.dart),
   [the Flutter map and scene data](../lib/features/delivery/presentation/widget/trial_map.dart), and [the Godot renderer](../prototypes/godot-city/campaign_map.gd).
 
@@ -54,14 +52,14 @@ Last updated 2026-12-15 for the three Trials playtest levels.
 
 | Check | Last result |
 | --- | --- |
-| `flutter analyze` | No issues in PR #50 |
-| `flutter test` | 114 passed, including travel-time ratios, Harbor curb geometry and a three-star route per level with four-second reloads |
-| Godot `campaign_map_test.gd`, `delivery_test.gd` | Both passed in PR #50, including walkway alignment and sign sizing |
+| `flutter analyze` | No issues in staging build 17 |
+| `flutter test` | 118 passed, including the new receiving-window, express pickup and cargo pairing routes |
+| Godot `campaign_map_test.gd`, `delivery_test.gd` | Both passed in PR #52, including off-center pinch focus and finger release |
 | Browser playthrough and exported 3D renderer | The rebuilt Godot pack rendered Harbor Shift with Vietnamese labels at 820 × 500. The build 15 playthrough checked 2D order selection and delivery feedback. |
 | Economy and rush simulators | Both pass for the staging 9 follow-up |
 | Firestore rules emulator | 32 of 32 passed. Rules deployed by workflow run 49259078180 |
-| Latest staging build | Build 15 at `1bd7486`. [Firebase APK](https://appdistribution.firebase.google.com/testerapps/1:257870871135:android:5ae5165fa4910d3d0079ea/releases/3lc05js1ufasg) · [Live tracker](https://github.com/vientranquangminh/last-parcel/issues/22) |
-| Physical Android device | The owner completed Harbor Shift on build 15. Verify the motion and map adjustments on the next staging build. |
+| Latest staging build | Build 17 at `5d1bb38`. [Firebase APK](https://appdistribution.firebase.google.com/testerapps/1:257870871135:android:5ae5165fa4910d3d0079ea/releases/124f0fssntt2o) · [Workflow](https://github.com/vientranquangminh/last-parcel/actions/runs/49435306415) |
+| Physical Android device | The owner completed Harbor Shift on build 15. Build 17 awaits a handset playtest. |
 
 ## What is on `main`
 
@@ -85,6 +83,9 @@ Last updated 2026-12-15 for the three Trials playtest levels.
 | #43–#45 | Landscape Trials, reload windows, faster travel, shortcut versus detour and the sixth level |
 | #46, #48 | Building-anchored signs, 2D planning, grouped delivery results, timed gates and reaction animations |
 | #47 | Competitive gameplay and monetization research and the Market Closing proposal |
+| #50 | Street-length timing, rough-road slowdown, and Harbor curb and sign adjustments |
+| #51, #53 | Receiving windows, express pickup, and cargo-pairing playtest levels |
+| #52 | Stable 3D pinch focus and rebuilt Android map pack |
 
 Checkpoint schema is 8. The district gates are unchanged: Commercial from day 6 with 8 on-time deliveries, Industrial
 from day 16 with 30.
