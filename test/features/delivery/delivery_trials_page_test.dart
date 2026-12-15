@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_template/features/delivery/presentation/view/delivery_trials_page.dart';
+import 'package:flutter_template/features/delivery/presentation/widget/trials_result_dialog.dart';
 import 'package:flutter_template/generated/l10n.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -24,6 +25,10 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
+    expect(
+      tester.getCenter(find.byKey(const ValueKey('trial-settings'))).dy,
+      tester.getCenter(find.byKey(const ValueKey('trial-map-mode'))).dy,
+    );
     await tester.tap(find.byTooltip('Choose a level'));
     await tester.pumpAndSettle();
     expect(find.byTooltip('Settings'), findsOneWidget);
@@ -138,6 +143,10 @@ void main() {
       final board = tester.getSize(map);
       expect(board.width, greaterThan(740 * .65));
       expect(board.height, greaterThan(350 * .80));
+      expect(
+        tester.getCenter(find.byKey(const ValueKey('trial-settings'))).dx,
+        greaterThan(740 * .9),
+      );
       expect(find.textContaining('First Delivery'), findsOneWidget);
       expect(find.text('Tap the bakery parcel to load it.'), findsOneWidget);
       final pin = find.byKey(const ValueKey('trial-pin-bakery'));
@@ -150,8 +159,29 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('trial-dispatch')));
       await tester.pump();
       await tester.pump(const Duration(seconds: 7));
+      await tester.pump();
+      final popup = find.byKey(const ValueKey('trial-result-dialog'));
+      expect(popup, findsOneWidget);
+      Finder star(int number) =>
+          find.byKey(ValueKey('trial-result-star-$number'));
+      await tester.pump(const Duration(milliseconds: 150));
+      expect(star(1), findsOneWidget);
+      expect(star(2), findsNothing);
+      await tester.pump(const Duration(milliseconds: 330));
+      expect(star(2), findsOneWidget);
+      expect(star(3), findsNothing);
+      await tester.pump(const Duration(milliseconds: 320));
+      expect(star(3), findsOneWidget);
       await tester.pumpAndSettle();
       expect(find.text('Level cleared'), findsOneWidget);
+      expect(
+        find.descendant(of: popup, matching: find.text('7s')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: popup, matching: find.text('1/1')),
+        findsOneWidget,
+      );
       expect(find.text('Delivered · 1'), findsOneWidget);
       expect(find.text('To deliver'), findsNothing);
       final delivered = find.byKey(const ValueKey('trial-parcel-bakery'));
@@ -164,10 +194,43 @@ void main() {
       );
       final prefs = await SharedPreferences.getInstance();
       expect(prefs.getInt('trial_stars_1'), 3);
-      await tester.tap(find.byKey(const ValueKey('trial-next')));
+      await tester.tap(find.byKey(const ValueKey('trial-result-next')));
       await tester.pumpAndSettle();
+      expect(popup, findsNothing);
       expect(find.textContaining('Two Parcels'), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets('reduced motion shows exactly the earned stars without waiting', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(640, 320);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context).copyWith(disableAnimations: true),
+          child: child!,
+        ),
+        home: const TrialsResultDialog(
+          level: 9,
+          stars: 2,
+          seconds: 31,
+          onTime: 2,
+          parcels: 3,
+          hasNext: true,
+        ),
+      ),
+    );
+    expect(find.byKey(const ValueKey('trial-result-star-1')), findsOneWidget);
+    expect(find.byKey(const ValueKey('trial-result-star-2')), findsOneWidget);
+    expect(find.byKey(const ValueKey('trial-result-star-3')), findsNothing);
+    expect(find.text('31s'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 }

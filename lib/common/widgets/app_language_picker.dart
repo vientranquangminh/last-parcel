@@ -21,11 +21,8 @@ Future<void> showAppLanguagePicker(BuildContext context, WidgetRef ref) async {
             context.localization.language,
             style: Theme.of(context).textTheme.titleLarge,
           ),
-          for (final (code, name) in const [
-            ('en', 'English'),
-            ('vi', 'Tiếng Việt'),
-            ('ar', 'العربية'),
-          ])
+          for (final MapEntry(key: code, value: name)
+              in AppLanguage.names.entries)
             Semantics(
               selected: current.languageCode == code,
               child: AppPlatformTextButton(

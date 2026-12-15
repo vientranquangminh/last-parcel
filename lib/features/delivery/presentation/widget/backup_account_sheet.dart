@@ -16,7 +16,9 @@ import '../../data/notifier/cloud_backup.dart';
 import 'cloud_backup_panel.dart';
 
 class BackupAccountSheet extends ConsumerStatefulWidget {
-  const BackupAccountSheet({super.key});
+  const BackupAccountSheet({super.key, this.showTitle = true});
+
+  final bool showTitle;
 
   @override
   ConsumerState<BackupAccountSheet> createState() => _BackupAccountSheetState();
@@ -142,11 +144,13 @@ class _BackupAccountSheetState extends ConsumerState<BackupAccountSheet> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(
-            strings.backupAccount,
-            style: Theme.of(context).textTheme.titleLarge,
-          ),
-          SizedBox(height: 12.h),
+          if (widget.showTitle) ...[
+            Text(
+              strings.backupAccount,
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
+            SizedBox(height: 12.h),
+          ],
           if (account.isLoading)
             const Center(child: CircularProgressIndicator())
           else if (account.hasError)

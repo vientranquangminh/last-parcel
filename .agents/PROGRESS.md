@@ -181,6 +181,14 @@ Levels 7–9 complete the training chapter and require every parcel on time. Bes
 - Generated building and depot lots sit clear of their roads. The truck stops at the connected curb.
   Open level 10 in 3D to check the market, pier and depot.
 
+## Trials settings and clear results
+
+- Settings shares the Trials palette, with grouped controls and a visible language selection. The gear sits with the
+  right-aligned map and pause controls. The dialog is accessible during a run and pauses its clock.
+- Earning a star opens the clear dialog once for that run. Stars enter in order with individual bursts, followed by the
+  elapsed time and on-time count. The dialog supports replay, the next level, or closing to inspect the delivered orders.
+- Reduced motion shows the final score immediately. Missed runs keep the inline outcome and hint flow.
+
 ## Map pinch verification
 
 Pinches keep the map point under the midpoint of the two fingers. The remaining finger starts a fresh drag threshold
@@ -190,9 +198,8 @@ release on a phone in Trials 3D.
 
 ## Open work, roughly in priority order
 
-1. **Next Android playtest.** Cold-start the app and verify that the landscape splash flows into Trials. Test Home,
-   open Settings while playing, and return from the warehouse. Check the market and depot lots on level 10 and
-   confirm that the truck still stops at their curbs.
+1. **Next Android playtest.** Open Settings from the list and during a run. Clear an early level and check the
+   individual star animations, time, and delivery count. Try replay, next level, and closing the result to inspect the map.
 2. **Measure campaign pacing and hints.** Compare clear attempts and retries by chapter. After two misses on a
    generated level, try declining and completing the test ad. Verify immediate retry and that the hint survives
    restart. Follow the [test notes](../docs/delivery-trials-research.md#what-to-measure) before changing pressure.
