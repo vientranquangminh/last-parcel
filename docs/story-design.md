@@ -54,6 +54,17 @@ button reopens them at any time:
 | Lan | John and Mai's daughter | Hidden until the baby goal |
 | The bank | The lender | Speaks when John is in debt |
 
+### First delivery guide and music
+
+After the prologue, the first delivery highlights the Bakery order and Dispatch. When the first tip appears,
+the guide pauses the run clock and highlights the actual coin. The clock stays paused while the player reads how
+tips are added to John's savings, then resumes from the same point. Completing or skipping the guide saves the choice.
+Players can open **How to play** again from Settings on the level-select road.
+
+Career has an original looping track, *Around the Block*. Settings saves the background music toggle on this device.
+The track pauses when the app leaves the foreground or plays a rewarded video. Destination names stand on their own
+in both map modes, with color to show loaded and delivered orders.
+
 ### Story beats
 
 Short dialogue cards with the cast, shown when a stage starts, when a goal is paid for, when a rumour of a disaster
@@ -69,7 +80,7 @@ so the story keeps its surprises.
 ## Vehicles
 
 The vehicle is part of the story and changes play: speed scales every road's travel time and capacity limits parcels
-per trip. Owning a vehicle adds it to the garage (header button), where the player picks what John drives.
+per trip. Standard parcels use one cargo slot. Oversized parcels use two, so a scooter carries them alone. Owning a vehicle adds it to the garage (header button), where the player picks what John drives.
 
 | Vehicle | Speed | Carries | Comes with |
 | --- | --- | --- | --- |
@@ -79,6 +90,8 @@ per trip. Owning a vehicle adds it to the garage (header button), where the play
 | Truck | 93% | 4 | The "Fleet of four" goal |
 
 Three stars require every parcel to arrive on time and intact. The briefing lists the lower star goals for the level.
+Level 2 adds a Market receiving window that rewards making a nearby stop before it opens. Higher-difficulty pairing
+contracts include an oversized parcel alongside their fragile parcel.
 The selected vehicle and any disaster use a schedule verified by replaying a complete route under the same road,
 pickup, receiving, and damage rules as the player. When the rehearsal needs more time, only the affected parcel
 deadlines and, if needed, the level clock are extended. Route hints show the first trip of that verified plan.

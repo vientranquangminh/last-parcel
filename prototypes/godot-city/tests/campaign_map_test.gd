@@ -264,7 +264,7 @@ func _run() -> void:
 	snapshot.segments = []
 	snapshot.trail = [{"from": "depot", "to": "center"}, {"from": "center", "to": "square"}]
 	snapshot.orders = [{"id": "delivery-1", "at": "center", "label": "Bakery", "number": 0,
-		"badge": "A", "late": false}]
+		"late": false}]
 	map_view.progress = null
 	map_view.set_scene(snapshot)
 	await process_frame
@@ -276,7 +276,7 @@ func _run() -> void:
 		"The landscape trial camera projects horizontal and vertical streets as a right angle.")
 	map_view.camera_command("right")
 	_expect(is_zero_approx(map_view.view_yaw), "Turning cannot skew the trial map.")
-	_expect(map_view.markers[1].control.text == "A · Bakery", "Trial markers show the parcel letter and destination name.")
+	_expect(map_view.markers[1].control.text == "Bakery", "Trial markers show the destination name.")
 	_expect(is_equal_approx(map_view.markers[1].at.x, 5.0) and not is_equal_approx(map_view._point("center").x, 5.0),
 		"The sign sits above the building while the courier still uses the curb.")
 	_expect(map_view.markers[1].control.get_theme_font_size("font_size") == 13,

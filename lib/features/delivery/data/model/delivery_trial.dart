@@ -48,6 +48,7 @@ class TrialParcel {
     this.fragile = false,
     this.opensAt = 0,
     this.pickupAt = 0,
+    this.slots = 1,
   });
 
   final TrialPlace place;
@@ -55,6 +56,7 @@ class TrialParcel {
   final bool fragile;
   final int opensAt;
   final int pickupAt;
+  final int slots;
   String get id => place.name;
 
   TrialParcel withDeadline(int deadline) => TrialParcel(
@@ -63,6 +65,7 @@ class TrialParcel {
     fragile: fragile,
     opensAt: opensAt,
     pickupAt: pickupAt,
+    slots: slots,
   );
 }
 
@@ -271,11 +274,11 @@ class DeliveryTrial {
     ),
     DeliveryTrial(
       number: 2,
-      seconds: 55,
+      seconds: 45,
       parcels: const [
-        TrialParcel(TrialPlace.bakery, 14),
-        TrialParcel(TrialPlace.market, 19),
-        TrialParcel(TrialPlace.florist, 46),
+        TrialParcel(TrialPlace.bakery, 18),
+        TrialParcel(TrialPlace.market, 16, opensAt: 12),
+        TrialParcel(TrialPlace.florist, 41, slots: 2),
       ],
       goals: const [1, 2, 3],
       points: {
@@ -424,7 +427,7 @@ class DeliveryTrial {
         TrialParcel(TrialPlace.factory, 12),
         TrialParcel(TrialPlace.clinic, 22),
         TrialParcel(TrialPlace.bakery, 37),
-        TrialParcel(TrialPlace.market, 43),
+        TrialParcel(TrialPlace.market, 43, opensAt: 40),
         TrialParcel(TrialPlace.florist, 71, fragile: true),
       ],
       goals: const [3, 4, 5],
@@ -488,7 +491,7 @@ class DeliveryTrial {
       number: 8,
       seconds: 38,
       parcels: const [
-        TrialParcel(TrialPlace.bakery, 8),
+        TrialParcel(TrialPlace.bakery, 8, slots: 2),
         TrialParcel(TrialPlace.florist, 21, pickupAt: 8),
         TrialParcel(TrialPlace.market, 26),
       ],
@@ -609,6 +612,7 @@ class TrialRun {
   double? _waitingSince;
   TrialParcel? _queuedPickup;
   int get capacity => level.vehicle.capacity;
+  int get loadedSlots => _cargo.fold(0, (used, parcel) => used + parcel.slots);
   double _seconds(RoadEdge edge) => level.vehicle.secondsOn(edge);
 
   double now = 0;
@@ -725,7 +729,7 @@ class TrialRun {
     }
     if (atDepot) {
       return now >= parcel.pickupAt &&
-          (_cargo.contains(parcel) || _cargo.length < capacity);
+          (_cargo.contains(parcel) || loadedSlots + parcel.slots <= capacity);
     }
     return _cargo.contains(parcel);
   }
@@ -823,7 +827,7 @@ class TrialRun {
     final parcel = _queuedPickup;
     if (parcel == null ||
         !atDepot ||
-        _cargo.length >= capacity ||
+        loadedSlots + parcel.slots > capacity ||
         now < parcel.pickupAt) {
       return;
     }

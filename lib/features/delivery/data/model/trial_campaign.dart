@@ -171,9 +171,13 @@ class TrialCampaign {
         [near, outside.removeAt(0)],
       ],
     };
+    final oversized = kind == TrialContract.pairing && difficulty >= 2
+        ? outside.removeLast()
+        : null;
     for (var index = 0; index < outside.length; index += _load) {
       trips.add(outside.skip(index).take(_load).toList());
     }
+    if (oversized != null) trips.add([oversized]);
     final opensAt = ((2 * west + east) * .4).ceil() + 1;
     final parcels = [
       for (final place in trips.expand((trip) => trip))
@@ -187,6 +191,7 @@ class TrialCampaign {
               ? (west * .4).ceil() + 2
               : 0,
           fragile: place == near && kind == TrialContract.pairing,
+          slots: place == oversized ? 2 : 1,
         ),
     ];
     final sites = {
@@ -500,11 +505,17 @@ class TrialCampaign {
     );
     final solo = _solo(plan);
     final packed = <List<TrialPlace>>[];
-    for (final trip in solo) {
-      if (packed.isEmpty || packed.last.length == draft.vehicle.capacity) {
+    var remainingSlots = 0;
+    for (final place in solo.map((trip) => trip.single)) {
+      final parcel = draft.parcels.firstWhere(
+        (parcel) => parcel.place == place,
+      );
+      if (remainingSlots < parcel.slots) {
         packed.add([]);
+        remainingSlots = draft.vehicle.capacity;
       }
-      packed.last.add(trip.single);
+      packed.last.add(place);
+      remainingSlots -= parcel.slots;
     }
     int? bestCost;
     DeliveryTrial? best;

@@ -142,13 +142,12 @@ class TrialMap extends StatelessWidget {
           },
       ],
       'orders': [
-        for (final (index, parcel) in level.parcels.indexed)
+        for (final parcel in level.parcels)
           {
             'id': parcel.id,
             'at': parcel.id,
             'label': trialPlaceName(context, parcel.place),
             'number': cargo.indexOf(parcel) + 1,
-            'badge': String.fromCharCode(65 + index),
             'late': run.now > parcel.deadline || run.isDamaged(parcel),
             'done': run.arrivalOf(parcel) != null,
             'onTime': run.arrivalOf(parcel)?.onTime(parcel) == true,
@@ -270,11 +269,11 @@ class _FlatTrialMap extends StatelessWidget {
             const Color(0xffc8eee4),
             null,
           ),
-          for (final (index, parcel) in run.level.parcels.indexed)
+          for (final parcel in run.level.parcels)
             label(
               parcel.id,
               run.level.buildings[parcel.place]!,
-              '${String.fromCharCode(65 + index)} · ${trialPlaceName(context, parcel.place)}',
+              trialPlaceName(context, parcel.place),
               run.arrivalOf(parcel) != null
                   ? const Color(0xffd0dfce)
                   : run.cargo.contains(parcel)

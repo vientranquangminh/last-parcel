@@ -342,7 +342,7 @@
     "trialHarborName": "جولة الميناء",
     "trialFirstPick": "اضغط على طرد المخبز لتحميله.",
     "trialFirstGo": "اضغط على الانطلاق. ستتجه المركبة إلى المخبز تلقائيًا.",
-    "trialPairHint": "تتسع المركبة لطردين. اجمع الطلبين العاجلين في رحلة واحدة.",
+    "trialPairHint": "يستلم السوق الطرود بدءًا من الثانية 12. خطط لتسليم قريب قبل أن يفتح.",
     "trialBridgeHint": "يُغلق الجسر بعد الانطلاق بقليل. أي ضفة ستخدم أولًا؟",
     "trialRoughHint": "طلب المصنع عاجل. يسرّع الاختصار توصيل الطرود العادية لكنه قد يتلف طرد متجر الزهور.",
     "trialHarborHint": "يفتح الجسر لفترة قصيرة في البداية. اختر الطردين اللذين ستنقلهما أولًا.",
@@ -365,7 +365,7 @@
 
     "trialFragile": "قابل للكسر",
     "trialDue": "الموعد عند {seconds} ث",
-    "trialCargo": "تم تحميل {count}/2",
+    "trialCargo": "الحمولة {count}/{capacity}",
     "trialStars": "{count}/3 نجوم",
     "trialOnTime": "{count}/{total} في الموعد",
     "trialClear": "تم اجتياز المرحلة",
@@ -608,7 +608,7 @@
   "careerVehicleVan": "شاحنة صغيرة",
   "careerVehicleTruck": "شاحنة",
   "careerGarage": "المرآب",
-  "careerVehicleStats": "السرعة {speed}% · يحمل {count}",
+  "careerVehicleStats": "السرعة {speed}% · {count} من أماكن الحمولة",
   "careerVehicleUnlock": "يأتي مع: {goal}",
   "careerVehicleDrive": "قُد",
   "careerVehicleDriving": "تقودها",
@@ -620,5 +620,13 @@
   "careerBriefingInsured": "مؤمَّن لهذه المرحلة",
   "trialSpeed": "السرعة ×{speed}",
   "trialTip": "بقشيش +{coins}",
-  "trialTips": "بقشيش مجموع: +{coins} عملة"
+  "trialTips": "بقشيش مجموع: +{coins} عملة",
+  "trialOversized": "طرد كبير يشغل {slots} من أماكن الحمولة",
+  "trialGuideTitle": "طريقة اللعب",
+  "trialGuideSkip": "تخطٍّ",
+  "trialGuideParcel": "اضغط على طلب المخبز لتحميله على دراجتك.",
+  "trialGuideDispatch": "اضغط على زر الانطلاق. يبدأ العداد عندما تغادر المستودع.",
+  "trialGuideTip": "الوقت متوقف. اضغط على العملة المميزة لجمع الإكرامية.",
+  "trialGuideWallet": "هذا مجموع الإكراميات. يضاف إلى مدخرات جون في نهاية المستوى.",
+  "trialMusic": "موسيقى الخلفية"
 }

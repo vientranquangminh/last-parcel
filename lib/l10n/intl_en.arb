@@ -1136,7 +1136,7 @@
     "trialHarborName": "Harbor Run",
     "trialFirstPick": "Tap the bakery parcel to load it.",
     "trialFirstGo": "Tap Dispatch. John will ride to the bakery.",
-    "trialPairHint": "The scooter holds two parcels. Take both early orders on the same trip.",
+    "trialPairHint": "The Market only receives parcels from 12s. Plan a nearby stop before it opens.",
     "trialBridgeHint": "The bridge closes shortly after dispatch. Which side should you serve first?",
     "trialRoughHint": "The factory order is urgent. A shortcut helps regular cargo but can damage the florist’s parcel.",
     "trialHarborHint": "The early bridge window is short. Choose which two parcels to take across.",
@@ -1194,9 +1194,10 @@
         }
       }
     },
-    "trialCargo": "{count}/2 loaded",
+    "trialCargo": "{count}/{capacity} slots loaded",
     "@trialCargo": {
       "placeholders": {
+        "capacity": { "type": "int" },
         "count": {
           "type": "int"
         }
@@ -1823,7 +1824,7 @@
   "careerVehicleVan": "Van",
   "careerVehicleTruck": "Truck",
   "careerGarage": "Garage",
-  "careerVehicleStats": "Speed {speed}% · carries {count}",
+  "careerVehicleStats": "Speed {speed}% · {count} cargo slots",
   "@careerVehicleStats": {
     "placeholders": {
       "speed": {
@@ -1897,5 +1898,14 @@
         "type": "int"
       }
     }
-  }
+  },
+  "trialOversized": "Oversized · {slots} slots",
+  "trialGuideTitle": "How to play",
+  "trialGuideSkip": "Skip",
+  "trialGuideParcel": "Tap the Bakery order to load it onto your scooter.",
+  "trialGuideDispatch": "Tap Dispatch to start driving. The timer starts when you leave the depot.",
+  "trialGuideTip": "Time is paused. Tap the highlighted coin to collect a tip.",
+  "trialGuideWallet": "This is your tip total. It goes into John’s savings at the end of the level.",
+  "trialMusic": "Background music",
+  "@trialOversized": { "placeholders": { "slots": { "type": "int" } } }
 }
