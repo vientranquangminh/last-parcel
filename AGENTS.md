@@ -14,4 +14,4 @@ See [CLAUDE.md](CLAUDE.md), [.agents/INSTRUCTIONS.md](.agents/INSTRUCTIONS.md), 
 
 Flutter owns the campaign state, route planning, saves, store, and rewarded ads. Godot renders the map within the same Android app. Changes to the campaign scene or its shared art require regenerating the packaged map using the [Godot export instructions](prototypes/godot-city/README.md).
 
-Use descriptive branches and PRs targeting `main`. Use the repository owner's configured commit identity and keep merged branches for the owner. For the Android testing cycle, advance `staging` after merge and record the matching Firebase App Distribution build once it is published. Follow the latest user direction on release timing.
+Use descriptive branches and PRs targeting `main`. Use the repository owner's configured commit identity and keep merged branches for the owner. After each game update merges, fast-forward `staging` to `main`, verify the Firebase App Distribution build and record its tester link. A handoff that only records a completed release does not need another Android build.
