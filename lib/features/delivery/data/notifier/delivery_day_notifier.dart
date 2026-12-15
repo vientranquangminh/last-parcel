@@ -389,7 +389,7 @@ class DeliveryDayNotifier extends Notifier<DeliveryDayState> {
         state.phase == DeliveryPhase.planning &&
             !state.vipClaimed &&
             vipOffer(state.day, graph) != null,
-      DeliveryReward.trialHint => false,
+      DeliveryReward.trialHint || DeliveryReward.careerBoost => false,
     };
   }
 
@@ -422,7 +422,7 @@ class DeliveryDayNotifier extends Notifier<DeliveryDayState> {
             ),
           ),
         );
-      case DeliveryReward.trialHint:
+      case DeliveryReward.trialHint || DeliveryReward.careerBoost:
         return false;
     }
     GameDiagnostics.event('ad_rewarded', {

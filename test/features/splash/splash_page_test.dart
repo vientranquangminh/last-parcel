@@ -84,7 +84,10 @@ void main() {
   testWidgets('language is saved from the Trials home settings', (
     tester,
   ) async {
-    SharedPreferences.setMockInitialValues({'trial_stars_9': 3});
+    SharedPreferences.setMockInitialValues({
+      'trial_stars_9': 3,
+      'career_v1': '{"seen":["intro"]}',
+    });
     await open(tester);
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('trial-settings')));

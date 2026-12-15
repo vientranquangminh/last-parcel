@@ -97,4 +97,4 @@ table.
 
 ### Optional store and rewarded-ad variables
 
-Staging can read `REVENUECAT_GOOGLE_KEY`, `REWARDED_ADS`, `ADMOB_ANDROID_APP_ID`, `ADMOB_DOUBLE_PROFIT_UNIT`, `ADMOB_VIP_UNIT` and `GAME_DIAGNOSTICS` from GitHub Actions variables. Use AdMob test units during development, and supply the live app and placement IDs only when releasing live ads. Enable rewarded ads and diagnostics using `true` where intended.
+Staging can read `REVENUECAT_GOOGLE_KEY`, `REWARDED_ADS`, `ADMOB_ANDROID_APP_ID`, `ADMOB_DOUBLE_PROFIT_UNIT`, `ADMOB_VIP_UNIT`, `ADMOB_CAREER_UNIT` (the career payout and disaster refund videos; staging uses Google's test unit) and `GAME_DIAGNOSTICS` from GitHub Actions variables. Use AdMob test units during development, and supply the live app and placement IDs only when releasing live ads. Enable rewarded ads and diagnostics using `true` where intended.

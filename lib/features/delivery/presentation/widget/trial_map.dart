@@ -71,6 +71,13 @@ class TrialMap extends StatelessWidget {
     };
     return jsonEncode({
       'trial': true,
+      if (switch (level.hazard?.kind) {
+        TrialHazardKind.rain ||
+        TrialHazardKind.flood ||
+        TrialHazardKind.storm => true,
+        _ => false,
+      })
+        'event': 'rain',
       'trialRun': identityHashCode(run),
       'routeRevision': run.routeRevision,
       'reducedMotion': MediaQuery.disableAnimationsOf(context),
@@ -130,7 +137,7 @@ class TrialMap extends StatelessWidget {
                 ? strings.roughRoad
                 : '',
             'gate': gate?.matches(edge) == true,
-            'closed': gate?.matches(edge) == true && gate!.blocks(run.now),
+            'closed': level.isBlocked(edge, run.now),
             'surface': edge.isRough ? 'rough' : '',
           },
       ],
@@ -409,9 +416,8 @@ class _TrialPainter extends CustomPainter {
           ..strokeWidth = scale * 1.68,
       );
     }
-    final gate = run.level.gate;
     for (final edge in streets) {
-      final closed = gate?.matches(edge) == true && gate!.blocks(run.now);
+      final closed = run.level.isBlocked(edge, run.now);
       canvas.drawLine(
         point(edge.from),
         point(edge.to),

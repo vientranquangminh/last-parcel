@@ -106,8 +106,9 @@ CareerRun simulate(Strategy strategy) {
     );
     final day = 'd${run.played ~/ _levelsPerDay}';
     if (strategy == Strategy.balancedAds && career.canWatchAd(day)) {
-      career.watchAd(day);
-      career.boostPayout(payout);
+      career
+        ..watchAd(day)
+        ..boostPayout(payout);
       run.adsWatched++;
     }
     final debtBefore = career.debt;

@@ -121,6 +121,7 @@ jobs:
           ADMOB_ANDROID_APP_ID: ${{ vars.ADMOB_ANDROID_APP_ID }}
           ADMOB_DOUBLE_PROFIT_UNIT: ${{ vars.ADMOB_DOUBLE_PROFIT_UNIT }}
           ADMOB_VIP_UNIT: ${{ vars.ADMOB_VIP_UNIT }}
+          ADMOB_CAREER_UNIT: ${{ vars.ADMOB_CAREER_UNIT }}
           GAME_DIAGNOSTICS: ${{ vars.GAME_DIAGNOSTICS }}
         run: |
           {
@@ -130,6 +131,7 @@ jobs:
             printf 'ADMOB_ANDROID_APP_ID=%s\n' "$ADMOB_ANDROID_APP_ID"
             printf 'ADMOB_DOUBLE_PROFIT_UNIT=%s\n' "$ADMOB_DOUBLE_PROFIT_UNIT"
             printf 'ADMOB_VIP_UNIT=%s\n' "$ADMOB_VIP_UNIT"
+            printf 'ADMOB_CAREER_UNIT=%s\n' "$ADMOB_CAREER_UNIT"
             printf 'GAME_DIAGNOSTICS=%s\n' "$GAME_DIAGNOSTICS"
           } > .env.staging
 

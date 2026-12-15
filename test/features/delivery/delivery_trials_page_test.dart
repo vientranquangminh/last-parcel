@@ -5,11 +5,13 @@ import 'package:flutter_template/features/delivery/presentation/widget/trials_re
 import 'package:flutter_template/generated/l10n.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+const _told = {'career_v1': '{"seen":["intro"]}'};
+
 void main() {
   testWidgets('the campaign fits a narrow screen with enlarged text', (
     tester,
   ) async {
-    SharedPreferences.setMockInitialValues({});
+    SharedPreferences.setMockInitialValues({..._told});
     tester.view.physicalSize = const Size(320, 640);
     tester.view.devicePixelRatio = 1;
     tester.platformDispatcher.textScaleFactorTestValue = 1.3;
@@ -38,7 +40,7 @@ void main() {
   testWidgets('two misses offer a saved free hint when video is unavailable', (
     tester,
   ) async {
-    SharedPreferences.setMockInitialValues({'trial_stars_6': 3});
+    SharedPreferences.setMockInitialValues({..._told, 'trial_stars_6': 3});
     tester.view.physicalSize = const Size(1000, 650);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -84,6 +86,7 @@ void main() {
     tester,
   ) async {
     SharedPreferences.setMockInitialValues({
+      ..._told,
       for (var level = 1; level <= 3; level++) 'trial_stars_$level': 1,
     });
     tester.view.physicalSize = const Size(740, 350);
@@ -125,7 +128,7 @@ void main() {
   testWidgets(
     'the landscape board teaches one delivery and unlocks the next level',
     (tester) async {
-      SharedPreferences.setMockInitialValues({});
+      SharedPreferences.setMockInitialValues({..._told});
       tester.view.physicalSize = const Size(740, 350);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.resetPhysicalSize);

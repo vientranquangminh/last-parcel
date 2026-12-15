@@ -19,6 +19,7 @@ class TrialsResultDialog extends StatefulWidget {
     required this.hasNext,
     this.parSeconds,
     this.newBest = false,
+    this.extra,
   });
 
   final int level;
@@ -29,6 +30,7 @@ class TrialsResultDialog extends StatefulWidget {
   final bool hasNext;
   final int? parSeconds;
   final bool newBest;
+  final Widget? extra;
 
   @override
   State<TrialsResultDialog> createState() => _TrialsResultDialogState();
@@ -216,6 +218,8 @@ class _TrialsResultDialogState extends State<TrialsResultDialog>
                                     : strings.trialMedalGoal(par),
                               ),
                             ),
+                          if (widget.extra case final extra?)
+                            Opacity(opacity: stats, child: extra),
                           const SizedBox(height: 6),
                           Row(
                             children: [
@@ -640,7 +644,7 @@ class ChunkyButton extends StatefulWidget {
   final IconData icon;
   final Color face;
   final Color edge;
-  final VoidCallback onPressed;
+  final VoidCallback? onPressed;
 
   @override
   State<ChunkyButton> createState() => _ChunkyButtonState();
@@ -651,13 +655,21 @@ class _ChunkyButtonState extends State<ChunkyButton> {
   bool _down = false;
 
   @override
-  Widget build(BuildContext context) => Semantics(
+  Widget build(BuildContext context) {
+    final enabled = widget.onPressed != null;
+    final face = enabled ? widget.face : TrialsColors.socket;
+    final edge = enabled ? widget.edge : TrialsColors.socketDeep;
+    return _buildButton(face, edge, enabled);
+  }
+
+  Widget _buildButton(Color face, Color edge, bool enabled) => Semantics(
     button: true,
+    enabled: enabled,
     child: GestureDetector(
       behavior: HitTestBehavior.opaque,
-      onTapDown: (_) => setState(() => _down = true),
-      onTapCancel: () => setState(() => _down = false),
-      onTapUp: (_) => setState(() => _down = false),
+      onTapDown: enabled ? (_) => setState(() => _down = true) : null,
+      onTapCancel: enabled ? () => setState(() => _down = false) : null,
+      onTapUp: enabled ? (_) => setState(() => _down = false) : null,
       onTap: widget.onPressed,
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: 44),
@@ -665,7 +677,7 @@ class _ChunkyButtonState extends State<ChunkyButton> {
           padding: EdgeInsets.only(top: _down ? _depth - 1 : 0),
           child: DecoratedBox(
             decoration: BoxDecoration(
-              color: widget.edge,
+              color: edge,
               borderRadius: BorderRadius.circular(14),
             ),
             child: Padding(
@@ -676,12 +688,12 @@ class _ChunkyButtonState extends State<ChunkyButton> {
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
                     colors: [
-                      Color.lerp(widget.face, TrialsColors.highlight, .35)!,
-                      widget.face,
+                      Color.lerp(face, TrialsColors.highlight, .35)!,
+                      face,
                     ],
                   ),
                   borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: widget.edge, width: 1.5),
+                  border: Border.all(color: edge, width: 1.5),
                 ),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(
@@ -691,7 +703,13 @@ class _ChunkyButtonState extends State<ChunkyButton> {
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Icon(widget.icon, color: TrialsColors.ink, size: 20),
+                      Icon(
+                        widget.icon,
+                        color: enabled
+                            ? TrialsColors.ink
+                            : TrialsColors.inkSoft,
+                        size: 20,
+                      ),
                       const SizedBox(width: 6),
                       Flexible(
                         child: Text(
@@ -699,8 +717,10 @@ class _ChunkyButtonState extends State<ChunkyButton> {
                           textAlign: TextAlign.center,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: TrialsColors.ink,
+                          style: TextStyle(
+                            color: enabled
+                                ? TrialsColors.ink
+                                : TrialsColors.inkSoft,
                             fontSize: 15,
                             fontWeight: FontWeight.w900,
                           ),

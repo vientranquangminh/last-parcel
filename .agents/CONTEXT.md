@@ -62,7 +62,7 @@ lib/
 The landscape splash opens the Trials campaign at `/trials`. The in-level Home action opens the level list.
 Trials settings link to warehouse mode, and the warehouse title links back to Trials.
 `DeliveryTrial` defines nine authored lessons.
-`TrialCampaign` adds 36 deterministic stages whose solutions are checked in `TrialRun`. `TrialRun` uses the existing `RoadGraph.shortestPath` at each junction, advances in
+`TrialCampaign` adds generated deterministic levels whose solutions are checked in `TrialRun`. `TrialRun` uses the existing `RoadGraph.shortestPath` at each junction, advances in
 seconds, carries up to two orders, and awards stars from on-time deliveries in a single attempt. Graphs specify only
 horizontal and vertical links. A timed closure swaps to a graph without the closed link. A fragile load stops at a
 diverging junction if the quickest path uses a rough road and a safe path exists. The player chooses between the two
@@ -76,7 +76,27 @@ validated plan of each level (authored plans live in `_authoredPlans`) to set it
 full clear at or under that time; the order panel shows the target and the level list a bolt. Both renderers fade the
 route dashes behind the van with `trailFade` (Dart) and `trail_fade` (Godot). The clear popup is the standalone
 `TrialsResultDialog`, a raised slab with ribbon, painted 3D stars, confetti and `ChunkyButton`s; other Trials dialogs
-keep `TrialsDialog`.
+use `TrialsDialog`, itself a raised slab that springs in.
+
+### John's career (story mode)
+
+The design is in `docs/story-design.md`. `TrialCampaign` has 180 story levels over five stages (`stageEnds`
+30/65/105/140/180) and endless levels beyond. `Career` (`data/model/career.dart`, saved as JSON under `career_v1`)
+holds savings, debt, vans, defenses, insurance, life goals, the disasters faced, story lines seen and the daily
+rewarded-video count. `Career.settle` pays a cleared level (`CareerPayout`) and `Career.strike` applies a disaster
+(`CareerLoss`). `Career.disasterOn(n)` lists the fixed disaster levels with forecast odds; `Career.levelFor(n)` returns
+the level with its hazard (`TrialHazard`: rain soaks parcels carried too long, flood/storm/quake close streets through
+`DeliveryTrial.closures` and `blockedAt`, heat shortens fresh-goods deadlines), protected when a defense is built.
+`TrialCampaign.withHazard` builds and validates those variants. `tool/simulate_career.dart`
+(`fvm dart run tool/simulate_career.dart`) plays the story with four strategies and fails if a balance target breaks.
+
+The UI is in `presentation/widget/career_widgets.dart`: `CareerHeader` (John's portrait, stage, savings, next goal,
+forecast), `CareerGoalsDialog`, `CareerPrepareDialog`, `CareerAftermathDialog`, `CareerPayoutPanel` (the `extra` of
+`TrialsResultDialog`) and `showStory` dialogue cards. `DeliveryTrialsPage` wires them: the intro and radio forecasts
+via `_tellStory`, payout and disaster in `_save`, rewarded videos through the `careerBoost` placement
+(`ADMOB_CAREER_UNIT`). The shared 3D and motion pieces (`Raised`, `ChunkyTile`, `ChunkyRoundButton`, `ChunkyBar`,
+`PopIn`, `CountUp`, `Stamp`, `Shake`, `HazardStripes`) are in `presentation/widget/career_motion.dart`; use them for
+every player-facing screen (see "Look and feel" in the design doc).
 
 The guest route at `/` opens `lib/features/delivery/presentation/view/delivery_page.dart`. The feature uses Riverpod for the day state and keeps pathfinding, timing and settlement calculations in pure Dart models. Its bundled graph and artwork are in `assets/delivery/`. The template login placeholder is at `/onboarding`.
 

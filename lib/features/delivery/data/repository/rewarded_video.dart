@@ -21,6 +21,7 @@ class RewardedVideo extends ChangeNotifier {
   static bool get enabled =>
       _supported && const bool.fromEnvironment('REWARDED_ADS');
   static const _trialHintUnit = String.fromEnvironment('ADMOB_TRIAL_HINT_UNIT');
+  static const _careerUnit = String.fromEnvironment('ADMOB_CAREER_UNIT');
   static bool get trialHintEnabled =>
       _supported &&
       (FlavorConfig.isStaging || (enabled && _trialHintUnit.isNotEmpty));
@@ -49,6 +50,8 @@ class RewardedVideo extends ChangeNotifier {
     ),
     DeliveryReward.trialHint =>
       FlavorConfig.isStaging ? _testUnit : _trialHintUnit,
+    DeliveryReward.careerBoost =>
+      FlavorConfig.isStaging ? _testUnit : _careerUnit,
   };
 
   Future<void> start() async {

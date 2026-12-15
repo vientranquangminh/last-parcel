@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../common/resources/app_theme.dart';
+import 'career_motion.dart';
 
 abstract final class TrialsColors {
   static const ink = Color(0xff1e383f);
@@ -22,6 +23,13 @@ abstract final class TrialsColors {
   static const coral = Color(0xffef7a5a);
   static const socket = Color(0xffd9c7a2);
   static const socketDeep = Color(0xffc2ad84);
+  static const coralDeep = Color(0xffb8462c);
+  static const hud = Color(0xff28494e);
+  static const hudBorder = Color(0xff58776e);
+  static const skin = Color(0xfff2c9a0);
+  static const hair = Color(0xff3a2a20);
+  static const hairSalt = Color(0xff6d625a);
+  static const hairGrey = Color(0xffb4b0aa);
 }
 
 Future<T?> showTrialsDialog<T>(BuildContext context, WidgetBuilder builder) =>
@@ -57,80 +65,116 @@ class TrialsDialog extends StatelessWidget {
   Widget build(BuildContext context) => Dialog(
     insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
     constraints: const BoxConstraints(maxWidth: 480),
-    backgroundColor: TrialsColors.cream,
-    clipBehavior: Clip.antiAlias,
-    shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(22),
-      side: const BorderSide(color: Color(0xff547569), width: 2),
-    ),
-    child: Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        DecoratedBox(
-          decoration: const BoxDecoration(
-            color: TrialsColors.ink,
-            border: Border(
-              bottom: BorderSide(color: TrialsColors.gold, width: 3),
+    backgroundColor: Colors.transparent,
+    elevation: 0,
+    child: PopIn(
+      from: const Offset(0, .25),
+      scale: .85,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: TrialsColors.ink,
+          borderRadius: BorderRadius.circular(24),
+          boxShadow: const [
+            BoxShadow(
+              color: TrialsColors.shadow,
+              offset: Offset(0, 14),
+              blurRadius: 24,
             ),
-          ),
-          child: Padding(
-            padding: const EdgeInsetsDirectional.fromSTEB(14, 7, 6, 7),
-            child: Row(
-              children: [
-                DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: TrialsColors.mint,
-                    borderRadius: BorderRadius.circular(11),
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.all(8),
-                    child: Icon(icon, color: TrialsColors.ink, size: 21),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        title,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: TrialsColors.cream,
-                          fontSize: 19,
-                          fontWeight: FontWeight.w900,
-                        ),
-                      ),
-                      if (subtitle case final line?)
-                        Text(
-                          line,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: TrialsColors.mint,
-                            fontSize: 12,
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-                IconButton(
-                  tooltip: MaterialLocalizations.of(context).closeButtonLabel,
-                  onPressed: () => Navigator.of(context).pop(),
-                  icon: const Icon(
-                    Icons.close_rounded,
-                    color: TrialsColors.cream,
-                  ),
-                ),
-              ],
+          ],
+        ),
+        child: Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: Container(
+            clipBehavior: Clip.antiAlias,
+            decoration: BoxDecoration(
+              color: TrialsColors.cream,
+              borderRadius: BorderRadius.circular(24),
+              border: Border.all(color: TrialsColors.hudBorder, width: 2.5),
             ),
+            child: _body(context),
           ),
         ),
-        Flexible(child: child),
-        ?footer,
-      ],
+      ),
     ),
+  );
+
+  Widget _body(BuildContext context) => Column(
+    mainAxisSize: MainAxisSize.min,
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      DecoratedBox(
+        decoration: const BoxDecoration(
+          color: TrialsColors.ink,
+          border: Border(
+            bottom: BorderSide(color: TrialsColors.gold, width: 3),
+          ),
+        ),
+        child: Padding(
+          padding: const EdgeInsetsDirectional.fromSTEB(14, 7, 6, 7),
+          child: Row(
+            children: [
+              PopIn(
+                scale: 0,
+                from: Offset.zero,
+                index: 2,
+                child: Raised(
+                  face: TrialsColors.mint,
+                  edge: TrialsColors.tealDeep,
+                  radius: 12,
+                  depth: 4,
+                  shadow: false,
+                  padding: const EdgeInsets.all(6),
+                  child: Icon(icon, color: TrialsColors.ink, size: 21),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: TrialsColors.cream,
+                        fontSize: 19,
+                        fontWeight: FontWeight.w900,
+                        shadows: [
+                          Shadow(
+                            color: TrialsColors.shadow,
+                            offset: Offset(0, 2),
+                          ),
+                        ],
+                      ),
+                    ),
+                    if (subtitle case final line?)
+                      Text(
+                        line,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: TrialsColors.mint,
+                          fontSize: 12,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              ChunkyRoundButton(
+                icon: Icons.close_rounded,
+                tooltip: MaterialLocalizations.of(context).closeButtonLabel,
+                face: TrialsColors.coral,
+                edge: TrialsColors.coralDeep,
+                size: 36,
+                onPressed: () => Navigator.of(context).pop(),
+              ),
+            ],
+          ),
+        ),
+      ),
+      Flexible(child: child),
+      ?footer,
+    ],
   );
 }
