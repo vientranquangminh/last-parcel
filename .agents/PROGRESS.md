@@ -5,17 +5,17 @@ Snapshot of where the project stands, for the next agent. The live tracker is
 pull requests before you start. Architecture and file locations are in [CONTEXT.md](CONTEXT.md); conventions are in
 [CLAUDE.md](../CLAUDE.md).
 
-Last updated 2026-12-15 after Firebase distribution of staging build 17.
+Last updated 2026-12-15 after Firebase distribution of staging build 18.
 
 ## Start here
 
-- Install staging **build 17** at `5d1bb38` from [Firebase App Distribution](https://appdistribution.firebase.google.com/testerapps/1:257870871135:android:5ae5165fa4910d3d0079ea/releases/124f0fssntt2o).
-  [Run 49435306415](https://github.com/vientranquangminh/last-parcel/actions/runs/49435306415) passed analysis, 118 tests, APK signing, and distribution.
-- Build 17 contains the Harbor motion and map fixes (#50), three Trials playtest levels (#51), pinch focus and the regenerated map pack (#52),
-  and the receiving estimate build fix (#53). Build 16 stopped during analysis and did not reach distribution.
-- The current campaign implementation adds 36 verified generated levels, animated route previews, and optional
-  rewarded hints. Start with the [campaign model](../lib/features/delivery/data/model/trial_campaign.dart) and the
-  [pacing research](../docs/delivery-trials-research.md#campaign-difficulty-and-rewarded-hints).
+- Install staging **build 18** at `2135f5e` from [Firebase App Distribution](https://appdistribution.firebase.google.com/testerapps/1:257870871135:android:5ae5165fa4910d3d0079ea/releases/3ppor6bddmrjg).
+  [Run 49450327567](https://github.com/vientranquangminh/last-parcel/actions/runs/49450327567) passed analysis, 122 tests, APK signing, and distribution.
+- Build 18 makes Trials the primary mode and adds 36 verified generated levels, animated route previews, and optional
+  rewarded hints (#55). Start with the [campaign model](../lib/features/delivery/data/model/trial_campaign.dart) and
+  the [pacing research](../docs/delivery-trials-research.md#campaign-difficulty-and-rewarded-hints).
+- Clear level 9 or continue from a saved clear to open level 10. Compare 2D and 3D route previews and test the
+  optional hinted first trip after two misses on a generated level. Staging serves the Android rewarded test unit.
 - For Trials, start with [the run model](../lib/features/delivery/data/model/delivery_trial.dart), [the landscape HUD](../lib/features/delivery/presentation/view/delivery_trials_page.dart),
   [the Flutter map and scene data](../lib/features/delivery/presentation/widget/trial_map.dart), and [the Godot renderer](../prototypes/godot-city/campaign_map.gd).
 
@@ -54,14 +54,14 @@ Last updated 2026-12-15 after Firebase distribution of staging build 17.
 
 | Check | Last result |
 | --- | --- |
-| `flutter analyze` | No issues in staging build 17 |
-| `flutter test` | 118 passed, including the new receiving-window, express pickup and cargo pairing routes |
-| Godot `campaign_map_test.gd`, `delivery_test.gd` | Both passed in PR #52, including off-center pinch focus and finger release |
-| Browser playthrough and exported 3D renderer | The rebuilt Godot pack rendered Harbor Shift with Vietnamese labels at 820 × 500. The build 15 playthrough checked 2D order selection and delivery feedback. |
+| `flutter analyze` | No issues in staging build 18 |
+| `flutter test` | 122 passed, including all 36 generated maps, hint persistence, and compact navigation |
+| Godot `campaign_map_test.gd`, `delivery_test.gd` | Both passed in PR #55, including route reveal, repeated scene updates, and reduced motion |
+| Browser playthrough and exported 3D renderer | Chromium rendered the selected route on generated level 34 with Vietnamese labels |
 | Economy and rush simulators | Both pass for the staging 9 follow-up |
 | Firestore rules emulator | 32 of 32 passed. Rules deployed by workflow run 49259078180 |
-| Latest staging build | Build 17 at `5d1bb38`. [Firebase APK](https://appdistribution.firebase.google.com/testerapps/1:257870871135:android:5ae5165fa4910d3d0079ea/releases/124f0fssntt2o) · [Workflow](https://github.com/vientranquangminh/last-parcel/actions/runs/49435306415) |
-| Physical Android device | The owner completed Harbor Shift on build 15. Build 17 awaits a handset playtest. |
+| Latest staging build | Build 18 at `2135f5e`. [Firebase APK](https://appdistribution.firebase.google.com/testerapps/1:257870871135:android:5ae5165fa4910d3d0079ea/releases/3ppor6bddmrjg) · [Workflow](https://github.com/vientranquangminh/last-parcel/actions/runs/49450327567) |
+| Physical Android device | Owner playtested build 17. Verify build 18 route animation, the generated chapters, and test-ad delivery on a handset |
 
 ## What is on `main`
 
@@ -88,6 +88,7 @@ Last updated 2026-12-15 after Firebase distribution of staging build 17.
 | #50 | Street-length timing, rough-road slowdown, and Harbor curb and sign adjustments |
 | #51, #53 | Receiving windows, express pickup, and cargo-pairing playtest levels |
 | #52 | Stable 3D pinch focus and rebuilt Android map pack |
+| #55 | Primary 45-level Trials campaign, route motion and optional rewarded hints |
 
 Checkpoint schema is 8. The district gates are unchanged: Commercial from day 6 with 8 on-time deliveries, Industrial
 from day 16 with 30.
