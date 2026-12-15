@@ -424,13 +424,19 @@ class _TrialPainter extends CustomPainter {
           ..strokeWidth = scale * 1.28,
       );
     }
-    void trace(List<RoadEdge> path, Color color, double shift) {
+    void trace(
+      List<RoadEdge> path,
+      Color color,
+      double shift, {
+      double passed = 0,
+    }) {
       final span = path.fold<double>(
         0,
         (length, edge) => length + (point(edge.to) - point(edge.from)).distance,
       );
       var remaining = span * reveal;
-      for (final edge in path) {
+      for (final (index, edge) in path.indexed) {
+        final behind = index == 0 ? passed : 0.0;
         final a = point(edge.from);
         final b = point(edge.to);
         final side = a.dx == b.dx ? Offset(shift, 0) : Offset(0, shift);
@@ -441,7 +447,7 @@ class _TrialPainter extends CustomPainter {
         final limit = (remaining / length).clamp(0.0, 1.0);
         final tip = Offset.lerp(from, to, limit)!;
         canvas.drawLine(
-          from,
+          Offset.lerp(from, to, math.min(behind, limit))!,
           tip,
           paint
             ..color = color.withValues(alpha: .30)
@@ -450,6 +456,8 @@ class _TrialPainter extends CustomPainter {
         final count = math.max(1, (length / (scale * .75)).round());
         for (var i = 0; i < count; i++) {
           if ((i + .16) / count >= limit) break;
+          final fade = trailFade((i + .41) / count, behind);
+          if (fade <= 0) continue;
           final start = Offset.lerp(from, to, (i + .16) / count)!;
           final end = Offset.lerp(
             from,
@@ -460,8 +468,8 @@ class _TrialPainter extends CustomPainter {
             start,
             end,
             paint
-              ..color = color
-              ..strokeWidth = scale * .20,
+              ..color = color.withValues(alpha: fade)
+              ..strokeWidth = scale * .20 * (.4 + .6 * fade),
           );
         }
         if (limit < 1) {
@@ -471,7 +479,14 @@ class _TrialPainter extends CustomPainter {
       }
     }
 
-    trace(run.trail, const Color(0xffffdc79), 0);
+    trace(
+      run.trail,
+      const Color(0xffffdc79),
+      0,
+      passed: run.active != null && run.trail.firstOrNull == run.active
+          ? run.edgeProgress
+          : 0,
+    );
     if (run.fork case final fork?) {
       trace(fork.detour, const Color(0xff92dbbf), scale * .27);
     }
@@ -668,3 +683,10 @@ class _TrialPulse extends StatelessWidget {
     );
   }
 }
+
+/// Returns how visible a route dash at [at] along its street is once the van has covered [passed] of it.
+double trailFade(double at, double passed) => passed <= 0
+    ? 1
+    : ((at - passed + trailFadeSpan) / trailFadeSpan).clamp(0.0, 1.0);
+
+const trailFadeSpan = .18;

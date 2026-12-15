@@ -114,4 +114,15 @@ void main() {
       }
     }
   });
+
+  test('every level has a reachable speed medal inside its clock', () {
+    for (var number = 1; number <= TrialCampaign.levelCount; number++) {
+      final par = TrialCampaign.parSeconds(number);
+      final level = TrialCampaign.level(number);
+      expect(par, isNotNull, reason: 'level $number');
+      expect(par, lessThan(level.seconds), reason: 'level $number');
+      expect(par, greaterThan(0), reason: 'level $number');
+    }
+    expect(TrialCampaign.parSeconds(1), 7);
+  });
 }

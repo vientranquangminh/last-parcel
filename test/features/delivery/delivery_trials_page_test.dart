@@ -192,8 +192,18 @@ void main() {
         ),
         findsOneWidget,
       );
+      expect(
+        find.descendant(
+          of: popup,
+          matching: find.byKey(const ValueKey('trial-result-medal')),
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('Speed medal earned'), findsOneWidget);
+      expect(find.text('New best'), findsOneWidget);
       final prefs = await SharedPreferences.getInstance();
       expect(prefs.getInt('trial_stars_1'), 3);
+      expect(prefs.getInt('trial_best_1'), 7);
       await tester.tap(find.byKey(const ValueKey('trial-result-next')));
       await tester.pumpAndSettle();
       expect(popup, findsNothing);

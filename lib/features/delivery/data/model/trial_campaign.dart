@@ -45,6 +45,56 @@ class TrialCampaign {
     );
   }
 
+  /// The speed-medal time: when the validated rehearsal delivers the last parcel.
+  static int? parSeconds(int number) => _pars.putIfAbsent(number, () {
+    final stage = level(number);
+    final trips = number <= authoredCount
+        ? _authoredPlans[number - 1]
+        : verifiedTrips(number);
+    final run = _follow(stage, trips);
+    return run.onTime == stage.parcels.length ? run.now.ceil() : null;
+  });
+
+  static final _pars = <int, int?>{};
+
+  static const _authoredPlans = [
+    [
+      [TrialPlace.bakery],
+    ],
+    [
+      [TrialPlace.bakery, TrialPlace.market],
+      [TrialPlace.florist],
+    ],
+    [
+      [TrialPlace.market, TrialPlace.bakery],
+      [TrialPlace.clinic],
+    ],
+    [
+      [TrialPlace.factory, TrialPlace.clinic],
+      [TrialPlace.florist],
+    ],
+    [
+      [TrialPlace.pier, TrialPlace.florist],
+      [TrialPlace.market, TrialPlace.clinic],
+    ],
+    [
+      [TrialPlace.factory, TrialPlace.clinic],
+      [TrialPlace.bakery, TrialPlace.market],
+      [TrialPlace.florist],
+    ],
+    [
+      [TrialPlace.market, TrialPlace.pier],
+    ],
+    [
+      [TrialPlace.bakery],
+      [TrialPlace.florist, TrialPlace.market],
+    ],
+    [
+      [TrialPlace.factory],
+      [TrialPlace.clinic, TrialPlace.florist],
+    ],
+  ];
+
   static const _authoredTrips = [
     [TrialPlace.bakery],
     [TrialPlace.bakery, TrialPlace.market],

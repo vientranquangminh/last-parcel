@@ -31,6 +31,7 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
   static const _keyPrefix = 'trial_stars_';
   static const _failedPrefix = 'trial_failures_';
   static const _hintPrefix = 'trial_hint_';
+  static const _bestPrefix = 'trial_best_';
   static const _hintAfter = 2;
   static const _frame = Duration(milliseconds: 32);
   static const _ink = TrialsColors.ink;
@@ -41,6 +42,8 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
   Duration _last = Duration.zero;
   SharedPreferences? _preferences;
   Map<int, int> _records = {};
+  Map<int, int> _bestTimes = {};
+  TrialRun? _recordRun;
   Map<int, int> _failures = {};
   Set<int> _hints = {};
   RewardedVideo? _video;
@@ -98,6 +101,10 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
           for (final number in records.keys)
             if (prefs.getBool('$_hintPrefix$number') ?? false) number,
         };
+        _bestTimes = {
+          for (final number in records.keys)
+            number: ?prefs.getInt('$_bestPrefix$number'),
+        };
         _chapter = TrialCampaign.chapter(_nextLevel);
         if (records.values.every((stars) => stars == 0)) {
           _run = TrialRun(TrialCampaign.level(1));
@@ -144,6 +151,8 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
         onTime: run.onTime,
         parcels: run.level.parcels.length,
         hasNext: _hasNext(run),
+        parSeconds: TrialCampaign.parSeconds(run.level.number),
+        newBest: identical(_recordRun, run),
       ),
     );
     if (!mounted || !identical(run, _run)) return;
@@ -163,9 +172,18 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
     final previousBest = _records[level] ?? 0;
     final previousFailures = _failures[level] ?? 0;
     final failures = stars == 0 ? previousFailures + 1 : 0;
+    final time = run.now.ceil();
+    final previousTime = _bestTimes[level];
+    final record =
+        run.onTime == run.level.parcels.length &&
+        (previousTime == null || time < previousTime);
     setState(() {
       _records[level] = math.max(stars, previousBest);
       _failures[level] = failures;
+      if (record) {
+        _bestTimes[level] = time;
+        _recordRun = run;
+      }
     });
     GameDiagnostics.event('trial_finished', {
       'level': level,
@@ -184,6 +202,7 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
           _preferences!.setInt('$_keyPrefix$level', stars),
         if (failures != previousFailures)
           _preferences!.setInt('$_failedPrefix$level', failures),
+        if (record) _preferences!.setInt('$_bestPrefix$level', time),
       ]);
       if (writes.every((saved) => saved)) return;
     } on Object {
@@ -197,6 +216,12 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(context.localization.trialSaveError)),
     );
+  }
+
+  bool _hasMedal(int number) {
+    final best = _bestTimes[number];
+    final par = TrialCampaign.parSeconds(number);
+    return best != null && par != null && best <= par;
   }
 
   int get _nextLevel {
@@ -538,7 +563,10 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
                       style: const TextStyle(fontWeight: FontWeight.w900),
                     ),
                     if (unlocked)
-                      _StarRow(count: _records[number] ?? 0)
+                      _StarRow(
+                        count: _records[number] ?? 0,
+                        medal: _hasMedal(number),
+                      )
                     else
                       Tooltip(
                         message: strings.trialLocked,
@@ -808,6 +836,26 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
                     ),
                   ),
                 ),
+                if (TrialCampaign.parSeconds(level.number) case final par?)
+                  Flexible(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Padding(
+                        padding: const EdgeInsetsDirectional.only(end: 4),
+                        child: _MedalChip(
+                          par: par,
+                          live:
+                              run.now <= par &&
+                              level.parcels.every(
+                                (parcel) => switch (run.arrivalOf(parcel)) {
+                                  final arrival? => arrival.onTime(parcel),
+                                  null => run.now <= parcel.deadline,
+                                },
+                              ),
+                        ),
+                      ),
+                    ),
+                  ),
                 if (result)
                   _StarRow(count: run.stars)
                 else
@@ -1277,11 +1325,59 @@ class _ParcelRow extends StatelessWidget {
   }
 }
 
+/// The speed-medal target in the order panel, dimmed once it can no longer be won.
+class _MedalChip extends StatelessWidget {
+  const _MedalChip({required this.par, required this.live});
+
+  final int par;
+  final bool live;
+
+  @override
+  Widget build(BuildContext context) => Tooltip(
+    message: context.localization.trialMedalGoal(par),
+    child: AnimatedOpacity(
+      opacity: live ? 1 : .45,
+      duration: MediaQuery.disableAnimationsOf(context)
+          ? Duration.zero
+          : const Duration(milliseconds: 300),
+      child: DecoratedBox(
+        key: const ValueKey('trial-medal-target'),
+        decoration: BoxDecoration(
+          color: live ? _DeliveryTrialsPageState._gold : TrialsColors.border,
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(
+                Icons.bolt_rounded,
+                size: 14,
+                color: _DeliveryTrialsPageState._ink,
+              ),
+              Text(
+                context.localization.trialElapsedSeconds(par),
+                style: const TextStyle(
+                  color: _DeliveryTrialsPageState._ink,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
 class _StarRow extends StatelessWidget {
-  const _StarRow({required this.count, this.goals});
+  const _StarRow({required this.count, this.goals, this.medal = false});
 
   final int count;
   final List<int>? goals;
+  final bool medal;
   @override
   Widget build(BuildContext context) => Semantics(
     label: context.localization.trialStars(count),
@@ -1305,6 +1401,16 @@ class _StarRow extends StatelessWidget {
               ),
             ),
         ],
+        if (medal)
+          Tooltip(
+            message: context.localization.trialMedal,
+            child: const Icon(
+              Icons.bolt_rounded,
+              key: ValueKey('trial-medal'),
+              color: Color(0xff9e5018),
+              size: 16,
+            ),
+          ),
       ],
     ),
   );

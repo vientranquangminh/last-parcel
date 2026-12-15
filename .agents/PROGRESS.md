@@ -55,8 +55,8 @@ Last updated 2026-12-15 after Firebase distribution of staging build 20.
 | Check | Last result |
 | --- | --- |
 | `flutter analyze` | No issues in staging build 20 |
-| `flutter test` | 125 passed, including timed star reveal, reduced motion, and next-level navigation |
-| Godot `campaign_map_test.gd`, `delivery_test.gd` | Both passed in PR #57, including the generated depot marker and curb |
+| `flutter test` | 127 passed after #61, including the speed medal, new-best save and route fade |
+| Godot `campaign_map_test.gd`, `delivery_test.gd` | Both passed in #61, including dashes hidden behind the van; Android pack re-exported |
 | Browser playthrough and exported 3D renderer | Chromium rendered level 10 with the Market, Pier, and Depot clear of the roads |
 | Economy and rush simulators | Both pass for the staging 9 follow-up |
 | Firestore rules emulator | 32 of 32 passed. Rules deployed by workflow run 49259078180 |
@@ -92,6 +92,7 @@ Last updated 2026-12-15 after Firebase distribution of staging build 20.
 | #55 | Primary 45-level Trials campaign, route motion and optional rewarded hints |
 | #57 | Trials Home and settings, warehouse return, landscape splash, and generated lot clearance |
 | #59 | Trials-styled settings, aligned toolbar, and animated level-clear dialog |
+| #61 | 3D level-clear popup, route that fades behind the van, and speed medals with personal best times |
 
 Checkpoint schema is 8. The district gates are unchanged: Commercial from day 6 with 8 on-time deliveries, Industrial
 from day 16 with 30.
@@ -192,6 +193,18 @@ Levels 7–9 complete the training chapter and require every parcel on time. Bes
   elapsed time and on-time count. The dialog supports replay, the next level, or closing to inspect the delivered orders.
 - Reduced motion shows the final score immediately. Missed runs keep the inline outcome and hint flow.
 
+## 3D clear popup, fading route and speed medals (#61)
+
+- The clear popup is a raised slab with a gold ribbon title, a level pill and three painted 3D stars. Stars spin in on
+  the same schedule as before, the middle one larger, with a rotating sunburst and a short confetti fall. Stats sit on
+  embossed tiles and Retry and Next are chunky buttons with a ledge that sinks when pressed. It fits 760 × 350.
+- The gold route trace fades out just behind the van as it drives the current street, in 3D and in the 2D view,
+  instead of the whole street vanishing at the next junction.
+- Each level has a speed-medal time from its validated plan (7s on level 1, 36–80s in the generated chapters). Delivering
+  every parcel on time within it earns a bolt on the level card. The order panel shows the target and dims it once it is
+  lost, and the popup shows the medal or the goal plus a "New best" badge when the full-clear time improves.
+- Playtest: check that medal times feel reachable with shortcuts and quick reloads, and that the popup fits the phone.
+
 ## Map pinch verification
 
 Pinches keep the map point under the midpoint of the two fingers. The remaining finger starts a fresh drag threshold
@@ -201,7 +214,7 @@ release on a phone in Trials 3D.
 
 ## Open work, roughly in priority order
 
-1. **Next Android playtest.** Open Settings from the list and during a run. Clear an early level and check the
+1. **Next Android playtest.** Clear a level to see the 3D popup and the medal; watch the route fade behind the van. Open Settings from the list and during a run. Clear an early level and check the
    individual star animations, time, and delivery count. Try replay, next level, and closing the result to inspect the map.
 2. **Measure campaign pacing and hints.** Compare clear attempts and retries by chapter. After two misses on a
    generated level, try declining and completing the test ad. Verify immediate retry and that the hint survives
