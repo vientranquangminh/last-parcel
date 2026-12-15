@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
@@ -10,10 +11,13 @@ import '../../../../common/extensions/build_context_ext.dart';
 import '../../../../common/resources/app_theme.dart';
 import '../../../../common/utils/game_diagnostics.dart';
 import '../../../../navigation/route_const.dart';
+import '../../data/model/career.dart';
 import '../../data/model/delivery_reward.dart';
 import '../../data/model/delivery_trial.dart';
 import '../../data/model/trial_campaign.dart';
 import '../../data/repository/rewarded_video.dart';
+import '../widget/career_motion.dart';
+import '../widget/career_widgets.dart';
 import '../widget/trial_map.dart';
 import '../widget/trials_dialog.dart';
 import '../widget/trials_result_dialog.dart';
@@ -32,6 +36,7 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
   static const _failedPrefix = 'trial_failures_';
   static const _hintPrefix = 'trial_hint_';
   static const _bestPrefix = 'trial_best_';
+  static const _careerKey = 'career_v1';
   static const _hintAfter = 2;
   static const _frame = Duration(milliseconds: 32);
   static const _ink = TrialsColors.ink;
@@ -44,6 +49,11 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
   Map<int, int> _records = {};
   Map<int, int> _bestTimes = {};
   TrialRun? _recordRun;
+  Career _career = Career();
+  CareerPayout? _payout;
+  TrialRun? _payoutRun;
+  CareerLoss? _loss;
+  TrialRun? _lossRun;
   Map<int, int> _failures = {};
   Set<int> _hints = {};
   RewardedVideo? _video;
@@ -86,10 +96,20 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
     try {
       final prefs = await SharedPreferences.getInstance();
       if (!mounted) return;
+      final saved = prefs.getKeys().where((key) => key.startsWith(_keyPrefix));
+      final highest = saved.fold(
+        TrialCampaign.levelCount,
+        (top, key) =>
+            math.max(top, int.tryParse(key.substring(_keyPrefix.length)) ?? 0),
+      );
       final records = {
-        for (var number = 1; number <= TrialCampaign.levelCount; number++)
+        for (var number = 1; number <= highest; number++)
           number: (prefs.getInt('$_keyPrefix$number') ?? 0).clamp(0, 3),
       };
+      final stored = prefs.getString(_careerKey);
+      final career = stored == null
+          ? Career(seed: DateTime.now().millisecondsSinceEpoch % 9973 + 1)
+          : Career.fromJson(jsonDecode(stored) as Map<String, Object?>);
       setState(() {
         _preferences = prefs;
         _records = records;
@@ -105,11 +125,13 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
           for (final number in records.keys)
             number: ?prefs.getInt('$_bestPrefix$number'),
         };
+        _career = career;
         _chapter = TrialCampaign.chapter(_nextLevel);
         if (records.values.every((stars) => stars == 0)) {
-          _run = TrialRun(TrialCampaign.level(1));
+          _run = TrialRun(career.levelFor(1));
         }
       });
+      WidgetsBinding.instance.addPostFrameCallback((_) => _tellStory());
     } on Object {
       if (mounted) setState(() => _loadError = true);
     }
@@ -124,19 +146,20 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
     if (!run.finished) return;
     _ticker.stop();
     unawaited(_save(run));
-    if (run.stars > 0) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted &&
-            identical(run, _run) &&
-            ModalRoute.isCurrentOf(context) != false) {
-          unawaited(_showResult(run));
-        }
-      });
-    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted &&
+          identical(run, _run) &&
+          ModalRoute.isCurrentOf(context) != false) {
+        unawaited(run.stars > 0 ? _showResult(run) : _showAftermath(run));
+      }
+    });
   }
 
+  int? _par(DeliveryTrial level) =>
+      level.hazard == null ? TrialCampaign.parSeconds(level.number) : null;
+
   bool _hasNext(TrialRun run) =>
-      run.stars > 0 && run.level.number < TrialCampaign.levelCount;
+      run.stars > 0 && run.level.number < _career.lastOpenLevel;
 
   void _openNext(TrialRun run) =>
       _open(_hasNext(run) ? TrialCampaign.level(run.level.number + 1) : null);
@@ -151,10 +174,23 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
         onTime: run.onTime,
         parcels: run.level.parcels.length,
         hasNext: _hasNext(run),
-        parSeconds: TrialCampaign.parSeconds(run.level.number),
+        parSeconds: _par(run.level),
         newBest: identical(_recordRun, run),
+        extra: switch (_payout) {
+          final payout? when identical(_payoutRun, run) => CareerPayoutPanel(
+            payout: payout,
+            rewardLabel: _rewardLabel(
+              (payout.deliveries * Career.adBoost).round(),
+              refund: false,
+            ),
+            onReward: () => _reward(() => _career.boostPayout(payout)),
+          ),
+          _ => null,
+        },
       ),
     );
+    if (!mounted || !identical(run, _run)) return;
+    await _showAftermath(run);
     if (!mounted || !identical(run, _run)) return;
     switch (action) {
       case TrialResultAction.replay:
@@ -177,6 +213,7 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
     final record =
         run.onTime == run.level.parcels.length &&
         (previousTime == null || time < previousTime);
+    final hadMedal = _hasMedal(level);
     setState(() {
       _records[level] = math.max(stars, previousBest);
       _failures[level] = failures;
@@ -184,18 +221,29 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
         _bestTimes[level] = time;
         _recordRun = run;
       }
+      _payout = _career.settle(
+        number: level,
+        onTime: run.onTime,
+        newStars: math.max(0, stars - previousBest),
+        newMedal: !hadMedal && _hasMedal(level),
+        replay: previousBest > 0,
+      );
+      _payoutRun = run;
+      _loss = _career.strike(
+        number: level,
+        onTime: run.onTime,
+        parcels: run.level.parcels.length,
+      );
+      _lossRun = run;
     });
+    unawaited(_saveCareer());
+    _prepareHintVideo();
     GameDiagnostics.event('trial_finished', {
       'level': level,
       'stars': stars,
       'consecutive_failures': failures,
       'hint_revealed': _hints.contains(level).toString(),
     });
-    if (level > TrialCampaign.authoredCount &&
-        failures >= _hintAfter &&
-        !_hints.contains(level)) {
-      _prepareHintVideo();
-    }
     try {
       final writes = await Future.wait([
         if (stars > previousBest)
@@ -229,12 +277,167 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
       0,
       (last, record) => record.value > 0 ? math.max(last, record.key) : last,
     );
-    return math.min(TrialCampaign.levelCount, lastCleared + 1);
+    return math.min(_career.lastOpenLevel, lastCleared + 1);
+  }
+
+  int get _cleared => _records.entries.fold<int>(
+    0,
+    (last, record) => record.value > 0 ? math.max(last, record.key) : last,
+  );
+
+  int get _totalStars =>
+      _records.values.fold(0, (total, stars) => total + stars);
+
+  CareerDisaster? get _forecast {
+    final disaster = Career.forecastAfter(_cleared);
+    return disaster == null || _career.faced.containsKey(disaster.level)
+        ? null
+        : disaster;
+  }
+
+  String get _today {
+    final now = DateTime.now();
+    return '${now.year}-${now.month}-${now.day}';
+  }
+
+  Future<void> _saveCareer() async {
+    try {
+      if (await _preferences?.setString(
+            _careerKey,
+            jsonEncode(_career.toJson()),
+          ) !=
+          false) {
+        return;
+      }
+    } on Object {
+      // The career stays in memory for this session if the write fails.
+    }
+    _saveError();
+  }
+
+  /// Tells the story beats John has not seen yet: the intro and the next forecast.
+  Future<void> _tellStory() async {
+    if (!mounted || ModalRoute.isCurrentOf(context) == false) return;
+    final strings = context.localization;
+    if (_career.seen.add('intro')) {
+      unawaited(_saveCareer());
+      await showStory(context, [
+        (speaker: StorySpeaker.john, text: strings.storyIntro1),
+        (speaker: StorySpeaker.mai, text: strings.storyIntro2),
+      ], age: _career.age);
+      if (!mounted) return;
+    }
+    final forecast = _forecast;
+    if (_run == null &&
+        forecast != null &&
+        _career.seen.add('forecast-${forecast.level}')) {
+      unawaited(_saveCareer());
+      await showStory(context, [
+        (
+          speaker: StorySpeaker.radio,
+          text: strings.storyForecast(
+            forecastOdds(context, forecast),
+            forecast.level,
+          ),
+        ),
+      ], age: _career.age);
+    }
+  }
+
+  Future<void> _showGoals() async {
+    final goal = await showTrialsDialog<LifeGoal>(
+      context,
+      (_) => CareerGoalsDialog(
+        career: _career,
+        stars: _totalStars,
+        cleared: _cleared,
+      ),
+    );
+    if (!mounted || goal == null) return;
+    if (!_career.buy(goal, stars: _totalStars, cleared: _cleared)) return;
+    setState(() => _chapter = _career.stage.index);
+    GameDiagnostics.event('career_goal', {'goal': goal.name});
+    await _saveCareer();
+    if (!mounted) return;
+    await showStory(context, goalStory(context, goal), age: _career.age);
+    if (mounted) await _tellStory();
+  }
+
+  Future<void> _showPrepare() => showTrialsDialog<void>(
+    context,
+    (_) => CareerPrepareDialog(
+      career: _career,
+      forecast: _forecast,
+      onChanged: () {
+        setState(() {});
+        unawaited(_saveCareer());
+      },
+    ),
+  );
+
+  /// Shows a rewarded video if one is ready, otherwise grants [apply] directly, within the daily cap.
+  Future<int?> _reward(int Function() apply) async {
+    final day = _today;
+    if (!_career.canWatchAd(day)) return null;
+    final video = _video;
+    if (video == null || !video.canShow(DeliveryReward.careerBoost)) {
+      _career.watchAd(day);
+      final amount = apply();
+      setState(() {});
+      await _saveCareer();
+      return amount;
+    }
+    final done = Completer<int?>();
+    void listen() {
+      if (!video.isShowing && !done.isCompleted) done.complete(null);
+    }
+
+    video.addListener(listen);
+    await video.show(DeliveryReward.careerBoost, () {
+      if (done.isCompleted) return;
+      _career.watchAd(day);
+      done.complete(apply());
+    });
+    final amount = await done.future;
+    video.removeListener(listen);
+    if (mounted) setState(() {});
+    if (amount != null) await _saveCareer();
+    return amount;
+  }
+
+  String? _rewardLabel(int amount, {required bool refund}) {
+    if (!_career.canWatchAd(_today) || amount <= 0) return null;
+    final strings = context.localization;
+    final ready = _video?.canShow(DeliveryReward.careerBoost) == true;
+    return refund
+        ? (ready
+              ? strings.careerWatchRefund(amount)
+              : strings.careerClaimRefund(amount))
+        : (ready
+              ? strings.careerWatchBoost(amount)
+              : strings.careerClaimBoost(amount));
+  }
+
+  Future<void> _showAftermath(TrialRun run) async {
+    final loss = _loss;
+    if (loss == null || !identical(run, _lossRun) || !mounted) return;
+    _loss = null;
+    await showTrialsDialog<void>(
+      context,
+      (_) => CareerAftermathDialog(
+        loss: loss,
+        age: _career.age,
+        rewardLabel: _rewardLabel(loss.total ~/ 2, refund: true),
+        onReward: () => _reward(() => _career.refund(loss)),
+      ),
+    );
   }
 
   void _prepareHintVideo() {
     if (_video != null || !RewardedVideo.trialHintEnabled) return;
-    final video = RewardedVideo(placements: const {DeliveryReward.trialHint});
+    final video = RewardedVideo(
+      placements: const {DeliveryReward.trialHint, DeliveryReward.careerBoost},
+    );
     _video = video;
     _hintVideoGrace = Timer(const Duration(seconds: 3), () {
       if (mounted) setState(() => _hintVideoGrace = null);
@@ -288,10 +491,13 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
       GameDiagnostics.event('trial_retried', {'level': level!.number});
     }
     setState(() {
-      _run = level == null ? null : TrialRun(level);
+      _run = level == null ? null : TrialRun(_career.levelFor(level.number));
       if (level != null) _chapter = TrialCampaign.chapter(level.number);
       _planningMap = false;
     });
+    if (level == null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _tellStory());
+    }
   }
 
   Future<void> _showSettings(BuildContext context) async {
@@ -455,7 +661,7 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
     final first = TrialCampaign.firstLevel(_chapter);
     final last = TrialCampaign.lastLevel(_chapter);
     final compact = MediaQuery.sizeOf(context).width < 440;
-    final playNext = cleared < TrialCampaign.levelCount
+    final playNext = _career.retired || cleared < TrialCampaign.levelCount
         ? _action(
             strings.trialContinue(_nextLevel),
             key: const ValueKey('trial-continue'),
@@ -463,60 +669,92 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
           )
         : null;
     final chapters = [
-      strings.trialChapterTraining,
-      strings.trialChapterCity,
-      strings.trialChapterTimed,
-      strings.trialChapterExpert,
+      for (final stage in CareerStage.values) careerStageName(context, stage),
     ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    cleared == TrialCampaign.levelCount
-                        ? strings.trialLevelsDone
-                        : strings.trialTitle,
-                    style: Theme.of(context).textTheme.titleLarge
-                        ?.copyWith(color: _light, fontWeight: FontWeight.w900),
-                  ),
-                  Text(
-                    strings.trialProgress(cleared, TrialCampaign.levelCount),
-                    style: const TextStyle(color: _light, fontSize: 12),
-                  ),
-                ],
+              child: CareerHeader(
+                career: _career,
+                forecast: _forecast,
+                onGoals: () => unawaited(_showGoals()),
+                onPrepare: () => unawaited(_showPrepare()),
               ),
             ),
-            if (!compact && playNext != null)
-              ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 162),
-                child: playNext,
-              ),
             const SizedBox(width: 8),
             _hudControls([_settingsButton(context)]),
           ],
         ),
-        if (compact && playNext != null) playNext,
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: Row(
-            children: [
-              for (final (index, label) in chapters.indexed)
-                Padding(
-                  padding: const EdgeInsetsDirectional.only(end: 6),
-                  child: ChoiceChip(
-                    key: ValueKey('trial-chapter-$index'),
-                    label: Text(label),
-                    selected: _chapter == index,
-                    onSelected: (_) => setState(() => _chapter = index),
-                  ),
+        Row(
+          children: [
+            Expanded(
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: [
+                    for (final (index, label) in chapters.indexed)
+                      Padding(
+                        padding: const EdgeInsetsDirectional.only(end: 6),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 4),
+                          child: ChunkyTile(
+                            key: ValueKey('trial-chapter-$index'),
+                            face: _chapter == index
+                                ? TrialsColors.gold
+                                : index > _career.stage.index
+                                ? TrialsColors.socket
+                                : TrialsColors.mintLight,
+                            edge: _chapter == index
+                                ? TrialsColors.goldDeep
+                                : index > _career.stage.index
+                                ? TrialsColors.socketDeep
+                                : TrialsColors.tealDeep,
+                            radius: 12,
+                            depth: 4,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 6,
+                            ),
+                            onPressed: () => setState(() => _chapter = index),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  index > _career.stage.index
+                                      ? Icons.lock_outline
+                                      : _chapter == index
+                                      ? Icons.check_rounded
+                                      : Icons.flag_rounded,
+                                  size: 16,
+                                ),
+                                const SizedBox(width: 4),
+                                Text(
+                                  label,
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w900,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
                 ),
+              ),
+            ),
+            if (playNext != null) ...[
+              const SizedBox(width: 8),
+              ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: compact ? 130 : 170),
+                child: playNext,
+              ),
             ],
-          ),
+          ],
         ),
         Expanded(
           child: GridView.builder(
@@ -525,7 +763,7 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
               maxCrossAxisExtent: 245,
               mainAxisSpacing: 8,
               crossAxisSpacing: 8,
-              mainAxisExtent: 80,
+              mainAxisExtent: 84,
             ),
             padding: const EdgeInsets.symmetric(vertical: 8),
             itemCount: last - first + 1,
@@ -533,46 +771,69 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
               final number = first + index;
               final unlocked =
                   number <= _nextLevel || (_records[number] ?? 0) > 0;
-              return FilledButton(
-                key: ValueKey('trial-level-$number'),
-                onPressed: unlocked
-                    ? () => _open(TrialCampaign.level(number))
-                    : null,
-                style: FilledButton.styleFrom(
-                  backgroundColor: _light,
-                  foregroundColor: _ink,
-                  disabledBackgroundColor: const Color(0xff42595e),
-                  disabledForegroundColor: Colors.white70,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 6,
-                    vertical: 2,
-                  ),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(13),
-                  ),
-                ),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text(strings.trialLevel(number)),
-                    Text(
-                      _title(context, number),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(fontWeight: FontWeight.w900),
-                    ),
-                    if (unlocked)
-                      _StarRow(
-                        count: _records[number] ?? 0,
-                        medal: _hasMedal(number),
-                      )
-                    else
-                      Tooltip(
-                        message: strings.trialLocked,
-                        child: const Icon(Icons.lock_outline, size: 16),
+              final face = Career.disasterOn(number) != null
+                  ? TrialsColors.goldLight
+                  : (_records[number] ?? 0) > 0
+                  ? TrialsColors.mintLight
+                  : TrialsColors.cream;
+              return PopIn(
+                index: index % 9,
+                child: ChunkyTile(
+                  key: ValueKey('trial-level-$number'),
+                  onPressed: unlocked
+                      ? () => _open(TrialCampaign.level(number))
+                      : null,
+                  face: face,
+                  edge: Career.disasterOn(number) != null
+                      ? TrialsColors.coralDeep
+                      : TrialsColors.slabEdge,
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text(
+                        strings.trialLevel(number),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                       ),
-                  ],
+                      Text(
+                        _title(context, number),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(fontWeight: FontWeight.w900),
+                      ),
+                      if (unlocked)
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            if (Career.disasterOn(number) case final disaster?)
+                              Tooltip(
+                                message: strings.careerDisasterLevel,
+                                child: Icon(
+                                  hazardIcon(
+                                    _career.faced[number] ??
+                                        disaster.odds.keys.first,
+                                  ),
+                                  key: ValueKey('trial-disaster-$number'),
+                                  size: 16,
+                                  color: TrialsColors.coralDeep,
+                                ),
+                              ),
+                            _StarRow(
+                              count: _records[number] ?? 0,
+                              medal: _hasMedal(number),
+                            ),
+                          ],
+                        )
+                      else
+                        Tooltip(
+                          message: number > _career.lastOpenLevel
+                              ? strings.careerStageLocked
+                              : strings.trialLocked,
+                          child: const Icon(Icons.lock_outline, size: 16),
+                        ),
+                    ],
+                  ),
                 ),
               );
             },
@@ -634,6 +895,75 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
                       style: const TextStyle(
                         color: _light,
                         fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          if (run.level.hazard case final hazard?)
+            PositionedDirectional(
+              top: gate == null ? 8 : 44,
+              start: 8,
+              end: 60,
+              child: IgnorePointer(
+                child: Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: PopIn(
+                    from: const Offset(0, -1.2),
+                    scale: .8,
+                    child: Raised(
+                      key: const ValueKey('trial-hazard'),
+                      face: TrialsColors.coral,
+                      edge: TrialsColors.coralDeep,
+                      radius: 12,
+                      depth: 4,
+                      padding: EdgeInsets.zero,
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(10),
+                        child: CustomPaint(
+                          painter: HazardStripes(
+                            color: TrialsColors.coralDeep.withValues(
+                              alpha: .35,
+                            ),
+                          ),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 6,
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Shake(
+                                  child: Icon(
+                                    hazardIcon(hazard.kind),
+                                    color: _light,
+                                    size: 18,
+                                  ),
+                                ),
+                                const SizedBox(width: 6),
+                                Flexible(
+                                  child: Text(
+                                    hazardBanner(context, hazard),
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      color: _light,
+                                      fontWeight: FontWeight.w900,
+                                      shadows: [
+                                        Shadow(
+                                          color: TrialsColors.coralDeep,
+                                          offset: Offset(0, 1.5),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
                       ),
                     ),
                   ),
@@ -836,7 +1166,7 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
                     ),
                   ),
                 ),
-                if (TrialCampaign.parSeconds(level.number) case final par?)
+                if (_par(level) case final par?)
                   Flexible(
                     child: FittedBox(
                       fit: BoxFit.scaleDown,
@@ -1037,6 +1367,7 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
     final strings = context.localization;
     final arrival = run.arrivalOf(parcel);
     if (arrival != null) {
+      if (arrival.soaked) return strings.careerSoaked;
       if (arrival.damaged) return strings.trialDamaged;
       if (!arrival.onTime(parcel)) {
         return strings.trialLate((arrival.time - parcel.deadline).ceil());
@@ -1048,12 +1379,15 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
     }
     if (run.isDamaged(parcel)) return strings.trialDamaged;
     if (run.finished) return strings.trialUndelivered;
+    final dry = run.dryFor(parcel);
     return [
       if (parcel.opensAt > 0)
         strings.trialReceivingWindow(parcel.opensAt, parcel.deadline)
       else
         strings.trialDue(parcel.deadline),
       if (parcel.fragile) strings.trialFragile,
+      if (dry != null)
+        dry > 0 ? strings.careerDry(dry.ceil()) : strings.careerSoaked,
       if (estimate != null) strings.trialEta(estimate),
       if (parcel.pickupAt > 0 && !run.cargo.contains(parcel))
         if (run.queuedPickup == parcel)
@@ -1069,13 +1403,13 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
     String label, {
     required Key key,
     required VoidCallback? onPressed,
-  }) => FilledButton(
+  }) => ChunkyTile(
     key: key,
     onPressed: onPressed,
-    style: FilledButton.styleFrom(
-      backgroundColor: _gold,
-      foregroundColor: _ink,
-    ),
+    face: TrialsColors.gold,
+    edge: TrialsColors.goldDeep,
+    radius: 22,
+    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
     child: Text(
       label,
       textAlign: TextAlign.center,

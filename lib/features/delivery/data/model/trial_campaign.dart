@@ -8,9 +8,9 @@ typedef _Stage = ({DeliveryTrial level, List<List<TrialPlace>> trips});
 
 class TrialCampaign {
   static const authoredCount = 9;
-  static const levelsPerChapter = 12;
-  static const chapterCount = 4;
-  static const levelCount = authoredCount + levelsPerChapter * 3;
+  static const stageEnds = [30, 65, 105, 140, 180];
+  static const chapterCount = 5;
+  static const levelCount = 180;
   static const _reloadSeconds = 4.0;
   static final _generated = <int, _Stage>{};
 
@@ -21,15 +21,31 @@ class TrialCampaign {
   static TrialContract contract(int number) =>
       TrialContract.values[(number - authoredCount - 1) % 3];
 
-  static int chapter(int number) => number <= authoredCount
-      ? 0
-      : (number - authoredCount - 1) ~/ levelsPerChapter + 1;
+  /// The life stage a level belongs to; levels after the story stay in the last stage.
+  static int chapter(int number) {
+    final index = stageEnds.indexWhere((end) => number <= end);
+    return index < 0 ? chapterCount - 1 : index;
+  }
+
+  /// How many extra stops, closures and how little slack a generated level has, from 1 to 3.
+  static int difficulty(int number) {
+    if (number <= authoredCount) return 0;
+    if (number <= 45) return (number - authoredCount - 1) ~/ 12 + 1;
+    if (number > levelCount) return (number - levelCount - 1) % 10 < 4 ? 2 : 3;
+    final stage = chapter(number);
+    final first = firstLevel(stage);
+    final position = (number - first) / (lastLevel(stage) - first + 1);
+    return position < .34
+        ? 1
+        : position < .67
+        ? 2
+        : 3;
+  }
 
   static int firstLevel(int chapter) =>
-      chapter == 0 ? 1 : authoredCount + (chapter - 1) * levelsPerChapter + 1;
+      chapter == 0 ? 1 : stageEnds[chapter - 1] + 1;
 
-  static int lastLevel(int chapter) =>
-      chapter == chapterCount - 1 ? levelCount : firstLevel(chapter + 1) - 1;
+  static int lastLevel(int chapter) => stageEnds[chapter];
 
   static List<TrialPlace> firstTrip(int number) {
     return number <= authoredCount
@@ -109,7 +125,7 @@ class TrialCampaign {
 
   static _Stage _generate(int number) {
     final random = _TrialRandom(number);
-    final difficulty = chapter(number);
+    final difficulty = TrialCampaign.difficulty(number);
     final kind = contract(number);
     for (var attempt = 0; attempt < 16; attempt++) {
       final candidate = _layout(number, difficulty, kind, random);
@@ -333,6 +349,157 @@ class TrialCampaign {
     gate: layout.gate,
     depotSite: layout.depotSite,
   );
+
+  static final _hazards = <String, DeliveryTrial>{};
+
+  /// Level [number] played under [kind]; [protected] applies the matching defense inside the level.
+  static DeliveryTrial withHazard(
+    int number,
+    TrialHazardKind kind, {
+    bool protected = false,
+  }) => _hazards.putIfAbsent(
+    '$number-${kind.name}-$protected',
+    () => _hazard(number, kind, protected),
+  );
+
+  static List<List<TrialPlace>> _plan(int number) => number <= authoredCount
+      ? _authoredPlans[number - 1]
+      : verifiedTrips(number);
+
+  static DeliveryTrial _hazard(int number, TrialHazardKind kind, bool shield) {
+    final base = level(number);
+    final plan = _plan(number);
+    final random = _TrialRandom(number * 7 + kind.index + 1);
+    final permanent = base.seconds + 1;
+    final inner = [
+      for (final street in base.streets)
+        if (street.from != trialDepot && street.to != trialDepot)
+          TrialGate(street.from, street.to, 0, permanent),
+    ];
+    List<TrialGate> pick(int count, int Function(int index) closes, int span) {
+      final pool = [...inner];
+      return [
+        for (var index = 0; index < count && pool.isNotEmpty; index++)
+          () {
+            final street = pool.removeAt(random.nextInt(pool.length));
+            final at = closes(index);
+            return TrialGate(street.from, street.to, at, at + span);
+          }(),
+      ];
+    }
+
+    var parcels = base.parcels;
+    int? soakAfter;
+    switch (kind) {
+      case TrialHazardKind.rain:
+        soakAfter = _dryWindow(base, plan);
+      case TrialHazardKind.heat when !shield:
+        parcels = [
+          for (final parcel in base.parcels)
+            parcel.place == TrialPlace.bakery ||
+                    parcel.place == TrialPlace.florist
+                ? TrialParcel(
+                    parcel.place,
+                    parcel.deadline - 4,
+                    fragile: parcel.fragile,
+                    opensAt: parcel.opensAt,
+                    pickupAt: parcel.pickupAt,
+                  )
+                : parcel,
+        ];
+      default:
+        break;
+    }
+    final hazard = TrialHazard(kind, soakAfter: soakAfter, protected: shield);
+    for (var attempt = 0; attempt < 12; attempt++) {
+      final closures = switch (kind) {
+        TrialHazardKind.flood => pick(
+          shield ? 1 : 3,
+          (index) => 8 + index * 10 + random.nextInt(4),
+          permanent,
+        ),
+        TrialHazardKind.storm => pick(
+          3,
+          (index) => 4 + index * 9 + random.nextInt(5),
+          14,
+        ),
+        TrialHazardKind.quake => pick(2, (_) => 0, permanent),
+        _ => const <TrialGate>[],
+      };
+      final candidate = _rated(base, hazard, closures, parcels, plan);
+      if (candidate != null) return candidate;
+      if (kind != TrialHazardKind.flood &&
+          kind != TrialHazardKind.storm &&
+          kind != TrialHazardKind.quake) {
+        break;
+      }
+    }
+    return _rated(base, hazard, const [], parcels, plan) ??
+        base.withHazard(hazard);
+  }
+
+  static int _dryWindow(DeliveryTrial level, List<List<TrialPlace>> plan) {
+    final run = TrialRun(level);
+    var longest = 0.0;
+    for (final trip in plan) {
+      for (final place in trip) {
+        run.choose(level.parcels.firstWhere((parcel) => parcel.place == place));
+      }
+      final departure = run.now;
+      _drive(run, TrialRoute.detour);
+      final first = level.parcels.firstWhere(
+        (parcel) => parcel.place == trip.first,
+      );
+      final arrival = run.arrivalOf(first);
+      if (arrival != null) {
+        longest = math.max(longest, arrival.time - departure);
+      }
+    }
+    return longest.ceil() + 3;
+  }
+
+  static DeliveryTrial? _rated(
+    DeliveryTrial base,
+    TrialHazard hazard,
+    List<TrialGate> closures,
+    List<TrialParcel> parcels,
+    List<List<TrialPlace>> plan,
+  ) {
+    final draft = base.withHazard(hazard, closures: closures, parcels: parcels);
+    final finalRoads = draft.graph.withEdges(
+      draft.graph.edges.where(
+        (edge) => !closures.any(
+          (closure) => closure.opensAt > base.seconds && closure.matches(edge),
+        ),
+      ),
+    );
+    for (final parcel in parcels) {
+      if (finalRoads.shortestPath(
+            trialDepot,
+            parcel.id,
+            vehicleSpeedKph: 36,
+            vehicleTag: 'van',
+          ) ==
+          null) {
+        return null;
+      }
+    }
+    final solo = [
+      for (final trip in plan)
+        for (final place in trip) [place],
+    ];
+    final best = math.max(
+      _follow(draft, plan).onTime,
+      _follow(draft, solo).onTime,
+    );
+    if (best == 0) return null;
+    return base.withHazard(
+      hazard,
+      closures: closures,
+      parcels: parcels,
+      goals: [math.max(1, best - 2), math.max(1, best - 1), best],
+    );
+  }
 
   static TrialRun _follow(DeliveryTrial level, List<List<TrialPlace>> trips) {
     final run = TrialRun(level);

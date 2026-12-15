@@ -68,11 +68,16 @@ Each disaster goes through four steps.
 
 | Disaster | In the level | Defense that helps in play | Loss without defense |
 | --- | --- | --- | --- |
-| Heavy rain | Parcels carried too long get soaked (damaged) | Waterproof wrap: no soaking | 15% of savings |
-| Flood | Rising water closes streets one after another | Raised depot: fewer streets flood | 30% of savings and a van |
-| Storm | Fallen trees block streets during the level | Storm shutters (loss only) | 25% of savings |
-| Earthquake | Bridges and overpasses closed for the level | Reinforced depot (loss only) | 40% of savings and a van |
-| Heat wave | Fresh goods (bakery, florist) have earlier deadlines | Cool boxes: normal deadlines | 15% of savings |
+| Heavy rain | Parcels carried too long get soaked (damaged) | Waterproof wrap: no soaking | 20% of exposure |
+| Flood | Rising water closes streets one after another | Raised depot: fewer streets flood | 45% of exposure and vans |
+| Storm | Fallen trees block streets during the level | Storm shutters (loss only) | 35% of exposure and vans |
+| Earthquake | Bridges and overpasses closed for the level | Reinforced depot (loss only) | 60% of exposure and vans |
+| Heat wave | Fresh goods (bakery, florist) have earlier deadlines | Cool boxes: normal deadlines | 20% of exposure |
+
+Exposure is savings plus a fixed damage for the stage (300, 1200, 2500, 4000, 6000 coins), so a player with empty
+pockets still pays for repairs. Storms, floods and earthquakes also wreck a share of the vans. Defenses take their
+protection off the loss first, then insurance pays half of the rest (and its premium rises 30% per claim), then
+driving moves it by up to 20%. A loss larger than savings becomes debt.
 
 Disasters get stronger in later stages, so an early defense needs upgrading (level 1 to level 2) to keep up.
 
@@ -102,10 +107,26 @@ These keep "buy every defense and grow fast" from being the best plan.
 
 ## Monetization
 
-- Rewarded videos the player chooses to watch, capped at **three a day**: double a level's payout, or halve the next
-  disaster's loss. When video is unavailable, the staging build offers the same reward for free so testers can play.
+- Rewarded videos the player chooses to watch, capped at **three a day**: add 50% of a level's delivery pay, or get
+  back half of a disaster's loss after it hits. When video is unavailable, the staging build offers the same reward for free so testers can play.
 - No interstitial or forced ads, so there is nothing to remove and **no "remove ads" purchase**.
 - No coin packs, no paid defenses, no loot boxes, no paid skins. The existing supporter cosmetics stay as they are.
+
+## Look and feel
+
+The game looks and moves like a chunky 3D party game in the spirit of Overcooked and Moving Out. UI is a main part of
+the appeal, so plain flat Material screens are not good enough for any player-facing screen.
+
+- **Chunky 3D.** Panels, buttons, tiles, chips and badges are raised slabs: a lighter face with a top highlight sits
+  on a darker edge, with a soft drop shadow. Buttons sink into their edge when pressed. Use the shared pieces in
+  `lib/features/delivery/presentation/widget/career_motion.dart` (`Raised`, `ChunkyTile`, `ChunkyRoundButton`,
+  `ChunkyBar`) and `ChunkyButton`, not flat `FilledButton`, `ChoiceChip` or `LinearProgressIndicator`.
+- **Lots of motion.** Things spring in (`PopIn`, staggered in lists), numbers count up (`CountUp`), results land like
+  stamps (`Stamp`), hazards shake (`Shake`), dialogue types out. Every animation is short and finite, and is skipped
+  when the system asks for reduced motion (`MediaQuery.disableAnimationsOf`).
+- **Warm, toy-like palette.** Cream, gold, mint, teal and coral from `TrialsColors`; dark teal HUD; heavy rounded type.
+- **Characters on screen.** John, Mai and Lan appear in portraits that age with the story.
+- When you add or restyle a screen, check it in a screenshot before merging.
 
 ## What stays from the earlier game
 

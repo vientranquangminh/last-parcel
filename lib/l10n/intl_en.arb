@@ -1423,5 +1423,359 @@
         "type": "int"
       }
     }
-  }
+  },
+  "careerTitle": "John's road",
+  "careerAge": "John · {age}",
+  "@careerAge": {
+    "placeholders": {
+      "age": {
+        "type": "int"
+      }
+    }
+  },
+  "careerStageCourier": "Courier",
+  "careerStageShop": "Small shop",
+  "careerStageCarrier": "Carrier",
+  "careerStageCrisis": "Crisis",
+  "careerStageCompany": "Company",
+  "careerCoins": "{amount} coins",
+  "@careerCoins": {
+    "placeholders": {
+      "amount": {
+        "type": "int"
+      }
+    }
+  },
+  "careerDebt": "Debt {amount}",
+  "@careerDebt": {
+    "placeholders": {
+      "amount": {
+        "type": "int"
+      }
+    }
+  },
+  "careerNextGoal": "Next: {goal}",
+  "@careerNextGoal": {
+    "placeholders": {
+      "goal": {
+        "type": "String"
+      }
+    }
+  },
+  "careerRetired": "John has retired. Company mode never ends.",
+  "careerGoals": "Life goals",
+  "careerPrepare": "Prepare",
+  "careerPay": "Pay {cost}",
+  "@careerPay": {
+    "placeholders": {
+      "cost": {
+        "type": "int"
+      }
+    }
+  },
+  "careerBought": "Done",
+  "careerBlockOrder": "After the previous goal",
+  "careerBlockLevels": "Clear level {level} first",
+  "@careerBlockLevels": {
+    "placeholders": {
+      "level": {
+        "type": "int"
+      }
+    }
+  },
+  "careerBlockStars": "Needs {stars} stars, you have {have}",
+  "@careerBlockStars": {
+    "placeholders": {
+      "stars": {
+        "type": "int"
+      },
+      "have": {
+        "type": "int"
+      }
+    }
+  },
+  "careerBlockMoney": "{amount} more coins needed",
+  "@careerBlockMoney": {
+    "placeholders": {
+      "amount": {
+        "type": "int"
+      }
+    }
+  },
+  "careerGoalScooter": "Own scooter",
+  "careerGoalRing": "Engagement ring",
+  "careerGoalWedding": "Wedding",
+  "careerGoalDepot": "Rent a depot",
+  "careerGoalVan": "First van",
+  "careerGoalHouse": "Build a house",
+  "careerGoalBaby": "A baby",
+  "careerGoalHarbor": "Harbor branch",
+  "careerGoalFleet": "Fleet of four",
+  "careerGoalRepair": "Repair the depot",
+  "careerGoalBank": "Pay back the bank",
+  "careerGoalRival": "Buy out the rival",
+  "careerGoalCity": "Second city",
+  "careerGoalUniversity": "Lan's university",
+  "careerGoalRetire": "Retire",
+  "careerHazardRain": "Heavy rain",
+  "careerHazardFlood": "Flood",
+  "careerHazardStorm": "Storm",
+  "careerHazardQuake": "Earthquake",
+  "careerHazardHeat": "Heat wave",
+  "careerDefenseRain": "Waterproof wrap",
+  "careerDefenseFlood": "Raised depot",
+  "careerDefenseStorm": "Storm shutters",
+  "careerDefenseQuake": "Reinforced depot",
+  "careerDefenseHeat": "Cool boxes",
+  "careerOdds": "{hazard} {percent}%",
+  "@careerOdds": {
+    "placeholders": {
+      "hazard": {
+        "type": "String"
+      },
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "careerForecast": "Forecast for level {level}: {odds}",
+  "@careerForecast": {
+    "placeholders": {
+      "level": {
+        "type": "int"
+      },
+      "odds": {
+        "type": "String"
+      }
+    }
+  },
+  "careerDefenseLevel": "Level {level} of 2 · cuts {percent}% of the loss",
+  "@careerDefenseLevel": {
+    "placeholders": {
+      "level": {
+        "type": "int"
+      },
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "careerDefenseNone": "Not built",
+  "careerUpgrade": "Build · {cost}",
+  "@careerUpgrade": {
+    "placeholders": {
+      "cost": {
+        "type": "int"
+      }
+    }
+  },
+  "careerDefenseMax": "Fully built",
+  "careerInsurance": "Insurance",
+  "careerInsuranceBody": "Pays half of what defenses miss. {premium} coins per level.",
+  "@careerInsuranceBody": {
+    "placeholders": {
+      "premium": {
+        "type": "int"
+      }
+    }
+  },
+  "careerInsure": "Insure",
+  "careerCancelInsurance": "Cancel",
+  "careerVans": "Vans: {count}",
+  "@careerVans": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "careerVansBody": "Each van earns money on every level you clear. Disasters can wreck them.",
+  "careerBuyVan": "Buy a van · {cost}",
+  "@careerBuyVan": {
+    "placeholders": {
+      "cost": {
+        "type": "int"
+      }
+    }
+  },
+  "careerSellVan": "Sell a van",
+  "careerVansLocked": "Vans open when John rents a depot.",
+  "careerUpkeep": "Upkeep {amount} coins per level",
+  "@careerUpkeep": {
+    "placeholders": {
+      "amount": {
+        "type": "int"
+      }
+    }
+  },
+  "careerPayout": "+{amount} coins",
+  "@careerPayout": {
+    "placeholders": {
+      "amount": {
+        "type": "int"
+      }
+    }
+  },
+  "careerPayDeliveries": "Deliveries",
+  "careerPayBonus": "New stars and medal",
+  "careerPayBusiness": "Vans",
+  "careerPayUpkeep": "Upkeep",
+  "careerPayDebt": "Debt repaid",
+  "careerReplayPay": "Replays pay 30%",
+  "careerRecoveryPay": "Recovery contract ×1.5",
+  "careerWatchBoost": "Video: +{amount}",
+  "@careerWatchBoost": {
+    "placeholders": {
+      "amount": {
+        "type": "int"
+      }
+    }
+  },
+  "careerClaimBoost": "Bonus: +{amount}",
+  "@careerClaimBoost": {
+    "placeholders": {
+      "amount": {
+        "type": "int"
+      }
+    }
+  },
+  "careerBoosted": "+{amount} from the video",
+  "@careerBoosted": {
+    "placeholders": {
+      "amount": {
+        "type": "int"
+      }
+    }
+  },
+  "careerAdsLeft": "{count} of 3 videos left today",
+  "@careerAdsLeft": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "careerAftermathTitle": "{hazard} hit",
+  "@careerAftermathTitle": {
+    "placeholders": {
+      "hazard": {
+        "type": "String"
+      }
+    }
+  },
+  "careerLossExposure": "Damage",
+  "careerLossDefended": "Defenses saved",
+  "careerLossInsured": "Insurance paid",
+  "careerLossPerformance": "Your driving",
+  "careerLossTotal": "You lost",
+  "careerLossVans": "Vans wrecked: {count}",
+  "@careerLossVans": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "careerLossBorrowed": "Borrowed from the bank: {amount}",
+  "@careerLossBorrowed": {
+    "placeholders": {
+      "amount": {
+        "type": "int"
+      }
+    }
+  },
+  "careerRecoveryOffer": "Recovery contracts: the next {levels} levels pay ×1.5",
+  "@careerRecoveryOffer": {
+    "placeholders": {
+      "levels": {
+        "type": "int"
+      }
+    }
+  },
+  "careerWatchRefund": "Video: get back {amount}",
+  "@careerWatchRefund": {
+    "placeholders": {
+      "amount": {
+        "type": "int"
+      }
+    }
+  },
+  "careerClaimRefund": "Ask for aid: get back {amount}",
+  "@careerClaimRefund": {
+    "placeholders": {
+      "amount": {
+        "type": "int"
+      }
+    }
+  },
+  "careerRefunded": "Got back {amount}",
+  "@careerRefunded": {
+    "placeholders": {
+      "amount": {
+        "type": "int"
+      }
+    }
+  },
+  "careerRainBanner": "Heavy rain: parcels soak after {seconds}s in the van",
+  "@careerRainBanner": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "careerRainSafe": "Heavy rain: waterproof wrap keeps parcels dry",
+  "careerFloodBanner": "Flood: streets close as the water rises",
+  "careerStormBanner": "Storm: fallen trees block streets for a while",
+  "careerQuakeBanner": "Earthquake: damaged streets are closed",
+  "careerHeatBanner": "Heat wave: bakery and florist deadlines come earlier",
+  "careerHeatSafe": "Heat wave: cool boxes keep normal deadlines",
+  "careerDry": "Dry {seconds}s",
+  "@careerDry": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "careerSoaked": "Soaked",
+  "careerStageLocked": "Opens in John's next stage of life",
+  "careerDisasterLevel": "Disaster level",
+  "careerCompanyMode": "Company mode",
+  "storyContinue": "Continue",
+  "storyJohn": "John",
+  "storyMai": "Mai",
+  "storyLan": "Lan",
+  "storyRadio": "Radio",
+  "storyBank": "Your loan is cleared, Mr. John. Few businesses recover that fast.",
+  "storyIntro1": "Twenty-four, a borrowed scooter and a phone full of orders. Mai says if I save enough, we can get married.",
+  "storyIntro2": "Deliver on time, save every coin, and don't get soaked!",
+  "storyScooter": "My own scooter at last. No more borrowing my cousin's.",
+  "storyRing": "The ring is in my pocket. Now I just need the courage.",
+  "storyWedding": "We're married! Let's dream bigger: a depot of our own.",
+  "storyDepot": "A small depot by the market. 'John Delivery' is painted on the door.",
+  "storyVan": "Our first van. Customers can send bigger orders now.",
+  "storyHouse": "A house with a garden. John, I think there's room for one more.",
+  "storyBaby": "Meet Lan! Someone has to pay for her milk, boss.",
+  "storyHarbor": "A branch at the harbor. The ships bring work every day.",
+  "storyFleet": "Four vans with our logo. We're a real carrier now.",
+  "storyRepair": "The depot stands again, stronger than before.",
+  "storyRival": "The rival that laughed at us sold us their trucks. Funny how life turns.",
+  "storyCity": "Our second city. Lan cut the ribbon.",
+  "storyUniversity": "I got into university, Dad! Thank you for every parcel you carried.",
+  "storyRetire1": "Fifty years old. Lan runs the dispatch board better than I ever did.",
+  "storyRetire2": "Retire, love. The company will keep going, and you can still drive on weekends.",
+  "storyForecast": "{odds} expected on level {level}. Prepare now, or pay later.",
+  "@storyForecast": {
+    "placeholders": {
+      "odds": {
+        "type": "String"
+      },
+      "level": {
+        "type": "int"
+      }
+    }
+  },
+  "storyAftermathReady": "We were ready. While others clean up, we take the rebuilding contracts.",
+  "storyAftermathHurt": "It hurts, but we're still standing. We'll rebuild."
 }

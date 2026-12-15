@@ -56,6 +56,17 @@ class TrialGate {
       (edge.from == to && edge.to == from);
 }
 
+enum TrialHazardKind { rain, flood, storm, quake, heat }
+
+/// Weather or disaster rules a story level is played under.
+class TrialHazard {
+  const TrialHazard(this.kind, {this.soakAfter, this.protected = false});
+
+  final TrialHazardKind kind;
+  final int? soakAfter;
+  final bool protected;
+}
+
 class TrialIsland {
   const TrialIsland(this.x, this.y, this.width, this.height, this.lots);
 
@@ -78,6 +89,8 @@ class DeliveryTrial {
     required this.islands,
     this.gate,
     this.depotSite,
+    this.closures = const [],
+    this.hazard,
   }) {
     final edges = [
       for (final street in streets)
@@ -109,11 +122,29 @@ class DeliveryTrial {
               : RoadNodeKind.junction,
         ),
     ], edges);
-    final closure = gate;
-    _closedGraph = closure == null
-        ? graph
-        : graph.withEdges(edges.where((edge) => !closure.matches(edge)));
+    _edges = edges;
   }
+
+  /// A copy of this level played under [hazard], with extra timed [closures] and changed [parcels].
+  DeliveryTrial withHazard(
+    TrialHazard hazard, {
+    List<TrialGate> closures = const [],
+    List<TrialParcel>? parcels,
+    List<int>? goals,
+  }) => DeliveryTrial(
+    number: number,
+    seconds: seconds,
+    parcels: parcels ?? this.parcels,
+    goals: goals ?? this.goals,
+    points: points,
+    streets: streets,
+    buildings: buildings,
+    islands: islands,
+    gate: gate,
+    depotSite: depotSite,
+    closures: closures,
+    hazard: hazard,
+  );
 
   final int number;
   final int seconds;
@@ -125,8 +156,22 @@ class DeliveryTrial {
   final List<TrialIsland> islands;
   final TrialGate? gate;
   final TrialPoint? depotSite;
+  final List<TrialGate> closures;
+  final TrialHazard? hazard;
   late final RoadGraph graph;
-  late final RoadGraph _closedGraph;
+  late final List<RoadEdge> _edges;
+  final _blockedGraphs = <String, RoadGraph>{};
+
+  /// The gate and hazard closures that block traffic at [now].
+  List<TrialGate> blockedAt(double now) => [
+    if (gate case final closure? when closure.blocks(now)) closure,
+    for (final closure in closures)
+      if (closure.blocks(now)) closure,
+  ];
+
+  /// Whether [edge] is closed by the gate or a hazard at [now].
+  bool isBlocked(RoadEdge edge, double now) =>
+      blockedAt(now).any((closure) => closure.matches(edge));
 
   bool get gateIsBridge {
     final closure = gate;
@@ -144,7 +189,17 @@ class DeliveryTrial {
     double now, {
     required bool safe,
   }) {
-    final roads = gate?.blocks(now) == true ? _closedGraph : graph;
+    final blocked = blockedAt(now);
+    final roads = blocked.isEmpty
+        ? graph
+        : _blockedGraphs.putIfAbsent(
+            blocked.map((closure) => '${closure.from}-${closure.to}').join(),
+            () => graph.withEdges(
+              _edges.where(
+                (edge) => !blocked.any((closure) => closure.matches(edge)),
+              ),
+            ),
+          );
     return roads.shortestPath(
           from,
           to,
@@ -471,10 +526,16 @@ class DeliveryTrial {
 enum TrialOutcome { early, onTime, late, damaged }
 
 class TrialArrival {
-  const TrialArrival(this.time, {required this.damaged, this.waited = 0});
+  const TrialArrival(
+    this.time, {
+    required this.damaged,
+    this.waited = 0,
+    this.soaked = false,
+  });
 
   final double time;
   final bool damaged;
+  final bool soaked;
   final int waited;
   bool onTime(TrialParcel parcel) => !damaged && time <= parcel.deadline;
 
@@ -511,6 +572,7 @@ class TrialRun {
   final _cargo = <TrialParcel>[];
   final _arrivals = <TrialParcel, TrialArrival>{};
   final _damaged = <TrialParcel>{};
+  final _loadedAt = <TrialParcel, double>{};
   double? _waitingSince;
   TrialParcel? _queuedPickup;
   static const capacity = 2;
@@ -604,6 +666,16 @@ class TrialRun {
 
   bool isDamaged(TrialParcel parcel) => _damaged.contains(parcel);
 
+  /// Seconds before [parcel] gets soaked in the rain, or null when it cannot.
+  double? dryFor(TrialParcel parcel) {
+    final limit = level.hazard?.soakAfter;
+    final loaded = _loadedAt[parcel];
+    if (limit == null || loaded == null || level.hazard!.protected) return null;
+    return math.max(0, limit - (now - loaded));
+  }
+
+  bool _soaked(TrialParcel parcel) => dryFor(parcel) == 0;
+
   bool canChoose(TrialParcel parcel) {
     if (paused ||
         finished ||
@@ -646,6 +718,9 @@ class TrialRun {
 
   void dispatch() {
     if (!atDepot || _cargo.isEmpty || paused) return;
+    for (final parcel in _cargo) {
+      _loadedAt.putIfAbsent(parcel, () => now);
+    }
     started = true;
     _moving = true;
     _returning = false;
@@ -730,9 +805,11 @@ class TrialRun {
       if (now < parcel.opensAt) {
         if (deliveredTarget) _waitingSince = now;
       } else {
+        final soaked = _soaked(parcel);
         _arrivals[parcel] = TrialArrival(
           now,
-          damaged: _damaged.remove(parcel),
+          damaged: _damaged.remove(parcel) | soaked,
+          soaked: soaked,
           waited: deliveredTarget && _waitingSince != null
               ? (now - _waitingSince! - 1e-9).ceil()
               : 0,

@@ -18,7 +18,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
-  setUp(() => SharedPreferences.setMockInitialValues({}));
+  setUp(
+    () => SharedPreferences.setMockInitialValues({
+      'career_v1': '{"seen":["intro"]}',
+    }),
+  );
 
   testWidgets(
     'offline entry plans, reorders, settles and replays a delivery day',

@@ -6,7 +6,7 @@ Snapshot of where the project stands, for the next agent. **Product direction:**
 pull requests before you start. Architecture and file locations are in [CONTEXT.md](CONTEXT.md); conventions are in
 [CLAUDE.md](../CLAUDE.md).
 
-Last updated 2026-12-15 after Firebase distribution of staging build 20.
+Last updated 2026-12-15 after John's career story (#63) merged.
 
 ## Start here
 
@@ -47,6 +47,9 @@ Working together:
   ads, no "remove ads" purchase, no coin packs, no paid defenses, no loot boxes, no skins for sale. The existing
   supporter cosmetics (depot and scooter) stay.
 - Commits follow Conventional Commits. PR bodies mirror the repository template.
+- **UI is a priority.** Every player-facing screen looks chunky and 3D in the spirit of Overcooked and Moving Out, with
+  plenty of animation. Plain flat screens are not acceptable. Follow "Look and feel" in
+  [docs/story-design.md](../docs/story-design.md#look-and-feel) and use the shared pieces in `career_motion.dart`.
 
 ## Environment notes
 
@@ -222,6 +225,22 @@ Levels 7–9 complete the training chapter and require every parcel on time. Bes
   lost, and the popup shows the medal or the goal plus a "New best" badge when the full-clear time improves.
 - Playtest: check that medal times feel reachable with shortcuts and quick reloads, and that the popup fits the phone.
 
+## John's career story (#63)
+
+Roadmap items S1 to S4 shipped together on `feature/career-story`:
+
+- The career model, five stages, 15 life goals, disasters with forecasts, defenses, insurance, vans, debt and the
+  capped rewarded videos (`careerBoost`). The numbers are in [the design doc](../docs/story-design.md).
+- 180 story levels (171 generated) and endless Company levels; each disaster level has validated hazard variants.
+- The career UI in the chunky 3D style: header, goals, prepare shop, story cards with typed-out dialogue, payout panel
+  with count-up and stamps, aftermath with shaking portrait and stamped total, 3D level tiles, stage chips and dialogs.
+
+Verified: `fvm flutter analyze` clean, 141 Flutter tests pass (career model, career flow, campaign validation of all
+generated levels and hazard variants), `fvm dart run tool/simulate_career.dart` passes every balance target (balanced
+finishes in about 300 plays, growth-only and defense-only later, videos at most 15% ahead). Screenshots of the list,
+goals, prepare, story and aftermath were checked at 760×350. Not yet checked on a phone: play through the first
+disaster (level 14 rain) on staging.
+
 ## Map pinch verification
 
 Pinches keep the map point under the midpoint of the two fingers. The remaining finger starts a fresh drag threshold
@@ -236,12 +255,14 @@ Status values: planned, in progress (branch), done (PR).
 | # | Item | Status |
 | --- | --- | --- |
 | S0 | Direction doc, shared roadmap and tracker rules | done (#62) |
-| S1 | Career model: stages, life goals, pay, business income, debt, saves, `tool/simulate_career.dart` | in progress (`feature/career-story`) |
-| S2 | Disasters in levels: rain, flood, storm, earthquake, heat; forecast, defenses, insurance, aftermath | in progress (`feature/career-story`) |
-| S3 | Career UI: John's timeline header, goals, dialogue cards, prepare shop, payout with rewarded video | in progress (`feature/career-story`) |
-| S4 | 180 story levels and endless Company mode after retirement | in progress (`feature/career-story`) |
-| S5 | Staging playtest of the full story and balance tuning from the owner's notes | planned |
+| S1 | Career model: stages, life goals, pay, business income, debt, saves, `tool/simulate_career.dart` | done (#63) |
+| S2 | Disasters in levels: rain, flood, storm, earthquake, heat; forecast, defenses, insurance, aftermath | done (#63) |
+| S3 | Career UI: John's timeline header, goals, dialogue cards, prepare shop, payout with rewarded video | done (#63) |
+| S4 | 180 story levels and endless Company mode after retirement | done (#63) |
+| S5 | Staging playtest of the full story and balance tuning from the owner's notes | next: waiting for the owner's notes |
 | S6 | Weekly events in Company mode | planned |
+| S7 | 3D look pass on the remaining screens: in-level HUD and order panel, settings, warehouse mode, Rush shifts | planned |
+| S8 | Godot disaster visuals: darker rain lighting, flood water, fallen trees, cracked bridges | planned |
 
 Other open work, not part of the story roadmap yet:
 
