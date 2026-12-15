@@ -1352,5 +1352,43 @@
     }
   },
   "trialExpressQueued": "Queued for the next depot stop",
-  "trialExpressReady": "Ready at the depot"
+  "trialExpressReady": "Ready at the depot",
+  "trialChapterTraining": "Training",
+  "trialChapterCity": "City Routes",
+  "trialChapterTimed": "Timed Streets",
+  "trialChapterExpert": "Expert Dispatch",
+  "trialProgress": "{cleared}/{total} cleared",
+  "@trialProgress": {
+    "placeholders": {
+      "cleared": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "trialContinue": "Play level {level}",
+  "@trialContinue": {
+    "placeholders": {
+      "level": {
+        "type": "int"
+      }
+    }
+  },
+  "trialReceivingTip": "Use the time before the receiver opens to deliver another parcel.",
+  "trialExpressTip": "Plan a short first trip so the van can return for the express pickup.",
+  "trialPairingTip": "Give the urgent stop a trip without fragile cargo so it can use the shortcut.",
+  "trialGeneralTip": "Compare the first trip and the time you need to return to the depot.",
+  "trialWatchHint": "Watch one ad to reveal the first trip",
+  "trialRevealHint": "Reveal first trip",
+  "trialFirstTripHint": "First trip: {stops}",
+  "@trialFirstTripHint": {
+    "placeholders": {
+      "stops": {
+        "type": "String"
+      }
+    }
+  },
+  "trialCheckingHint": "Checking video availability…"
 }

@@ -8,9 +8,13 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../../common/extensions/build_context_ext.dart';
 import '../../../../common/resources/app_theme.dart';
+import '../../../../common/utils/game_diagnostics.dart';
 import '../../../../common/widgets/orientation_policy.dart';
 import '../../../../navigation/route_const.dart';
+import '../../data/model/delivery_reward.dart';
 import '../../data/model/delivery_trial.dart';
+import '../../data/model/trial_campaign.dart';
+import '../../data/repository/rewarded_video.dart';
 import '../widget/trial_map.dart';
 
 class DeliveryTrialsPage extends StatefulWidget {
@@ -23,6 +27,9 @@ class DeliveryTrialsPage extends StatefulWidget {
 class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
     with SingleTickerProviderStateMixin, WidgetsBindingObserver {
   static const _keyPrefix = 'trial_stars_';
+  static const _failedPrefix = 'trial_failures_';
+  static const _hintPrefix = 'trial_hint_';
+  static const _hintAfter = 2;
   static const _frame = Duration(milliseconds: 32);
   static const _ink = Color(0xff1e383f);
   static const _light = Color(0xfffff4d7);
@@ -33,6 +40,11 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
   VoidCallback? _restoreOrientation;
   SharedPreferences? _preferences;
   Map<int, int> _records = {};
+  Map<int, int> _failures = {};
+  Set<int> _hints = {};
+  RewardedVideo? _video;
+  Timer? _hintVideoGrace;
+  int _chapter = 0;
   TrialRun? _run;
   bool _loadError = false;
   bool _planningMap = false;
@@ -68,6 +80,8 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
     WidgetsBinding.instance.removeObserver(this);
     _restoreOrientation?.call();
     _ticker.dispose();
+    _hintVideoGrace?.cancel();
+    _video?.dispose();
     super.dispose();
   }
 
@@ -76,17 +90,23 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
       final prefs = await SharedPreferences.getInstance();
       if (!mounted) return;
       final records = {
-        for (final level in DeliveryTrial.levels)
-          level.number: (prefs.getInt('$_keyPrefix${level.number}') ?? 0).clamp(
-            0,
-            3,
-          ),
+        for (var number = 1; number <= TrialCampaign.levelCount; number++)
+          number: (prefs.getInt('$_keyPrefix$number') ?? 0).clamp(0, 3),
       };
       setState(() {
         _preferences = prefs;
         _records = records;
+        _failures = {
+          for (final number in records.keys)
+            number: prefs.getInt('$_failedPrefix$number') ?? 0,
+        };
+        _hints = {
+          for (final number in records.keys)
+            if (prefs.getBool('$_hintPrefix$number') ?? false) number,
+        };
+        _chapter = TrialCampaign.chapter(_nextLevel);
         if (records.values.every((stars) => stars == 0)) {
-          _run = TrialRun(DeliveryTrial.levels.first);
+          _run = TrialRun(TrialCampaign.level(1));
         }
       });
     } on Object {
@@ -108,19 +128,79 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
   Future<void> _save(TrialRun run) async {
     final level = run.level.number;
     final stars = run.stars;
-    if (stars <= (_records[level] ?? 0)) return;
-    setState(() => _records[level] = stars);
+    final previousBest = _records[level] ?? 0;
+    final previousFailures = _failures[level] ?? 0;
+    final failures = stars == 0 ? previousFailures + 1 : 0;
+    setState(() {
+      _records[level] = math.max(stars, previousBest);
+      _failures[level] = failures;
+    });
+    GameDiagnostics.event('trial_finished', {
+      'level': level,
+      'stars': stars,
+      'consecutive_failures': failures,
+      'hint_revealed': _hints.contains(level).toString(),
+    });
+    if (level > TrialCampaign.authoredCount &&
+        failures >= _hintAfter &&
+        !_hints.contains(level)) {
+      _prepareHintVideo();
+    }
     try {
-      final result = await _preferences!.setInt('$_keyPrefix$level', stars);
-      if (result) return;
+      final writes = await Future.wait([
+        if (stars > previousBest)
+          _preferences!.setInt('$_keyPrefix$level', stars),
+        if (failures != previousFailures)
+          _preferences!.setInt('$_failedPrefix$level', failures),
+      ]);
+      if (writes.every((saved) => saved)) return;
     } on Object {
       // The in-session record stays visible even if the device write fails.
     }
-    if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(context.localization.trialSaveError)),
-      );
+    _saveError();
+  }
+
+  void _saveError() {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(context.localization.trialSaveError)),
+    );
+  }
+
+  int get _nextLevel {
+    final lastCleared = _records.entries.fold<int>(
+      0,
+      (last, record) => record.value > 0 ? math.max(last, record.key) : last,
+    );
+    return math.min(TrialCampaign.levelCount, lastCleared + 1);
+  }
+
+  void _prepareHintVideo() {
+    if (_video != null || !RewardedVideo.trialHintEnabled) return;
+    final video = RewardedVideo(placements: const {DeliveryReward.trialHint});
+    _video = video;
+    _hintVideoGrace = Timer(const Duration(seconds: 3), () {
+      if (mounted) setState(() => _hintVideoGrace = null);
+    });
+    video.addListener(() {
+      if (mounted) setState(() {});
+    });
+    unawaited(video.start());
+  }
+
+  Future<void> _revealHint(int number, {required bool rewarded}) async {
+    if (!mounted || _hints.contains(number)) return;
+    setState(() => _hints.add(number));
+    GameDiagnostics.event('trial_hint_revealed', {
+      'level': number,
+      'rewarded': rewarded.toString(),
+    });
+    try {
+      if (await _preferences!.setBool('$_hintPrefix$number', true)) return;
+    } on Object {
+      // Preserve access to the hint while the current session remains open.
     }
+    _saveError();
   }
 
   void _dispatch() {
@@ -145,18 +225,30 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
   }
 
   void _open(DeliveryTrial? level) {
+    if (_video?.isShowing == true) return;
     _ticker.stop();
+    if (_run?.finished == true && _run?.level.number == level?.number) {
+      GameDiagnostics.event('trial_retried', {'level': level!.number});
+    }
     setState(() {
       _run = level == null ? null : TrialRun(level);
+      if (level != null) _chapter = TrialCampaign.chapter(level.number);
       _planningMap = false;
     });
   }
 
   void _exit() => context.go(AppRoutePath.delivery);
 
-  String _title(BuildContext context, DeliveryTrial level) {
+  String _title(BuildContext context, int level) {
     final strings = context.localization;
-    return switch (level.number) {
+    if (level > TrialCampaign.authoredCount) {
+      return switch (TrialCampaign.contract(level)) {
+        TrialContract.receiving => strings.trialDockWindowName,
+        TrialContract.express => strings.trialExpressName,
+        TrialContract.pairing => strings.trialCargoPairName,
+      };
+    }
+    return switch (level) {
       1 => strings.trialFirstName,
       2 => strings.trialPairName,
       3 => strings.trialBridgeName,
@@ -179,6 +271,9 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
       if (!run.atDepot) return strings.trialDriving;
       return strings.trialReload;
     }
+    if (run.level.number > TrialCampaign.authoredCount) {
+      return _strategy(context, run.level.number);
+    }
     return switch (run.level.number) {
       1 => run.cargo.isEmpty ? strings.trialFirstPick : strings.trialFirstGo,
       2 => strings.trialPairHint,
@@ -189,6 +284,24 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
       8 => strings.trialExpressHint,
       9 => strings.trialCargoPairHint,
       _ => strings.trialRushHourHint,
+    };
+  }
+
+  String _strategy(BuildContext context, int number) {
+    final strings = context.localization;
+    final kind = number > TrialCampaign.authoredCount
+        ? TrialCampaign.contract(number)
+        : switch (number) {
+            7 => TrialContract.receiving,
+            8 => TrialContract.express,
+            4 || 6 || 9 => TrialContract.pairing,
+            _ => null,
+          };
+    return switch (kind) {
+      TrialContract.receiving => strings.trialReceivingTip,
+      TrialContract.express => strings.trialExpressTip,
+      TrialContract.pairing => strings.trialPairingTip,
+      null => strings.trialGeneralTip,
     };
   }
 
@@ -238,7 +351,15 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
 
   Widget _levels(BuildContext context) {
     final strings = context.localization;
-    final complete = _records.values.every((stars) => stars > 0);
+    final cleared = _records.values.where((stars) => stars > 0).length;
+    final first = TrialCampaign.firstLevel(_chapter);
+    final last = TrialCampaign.lastLevel(_chapter);
+    final chapters = [
+      strings.trialChapterTraining,
+      strings.trialChapterCity,
+      strings.trialChapterTimed,
+      strings.trialChapterExpert,
+    ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -250,64 +371,103 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
               tooltip: strings.trialCampaign,
             ),
             Expanded(
-              child: Text(
-                complete ? strings.trialLevelsDone : strings.trialTitle,
-                style: Theme.of(context).textTheme.titleLarge
-                    ?.copyWith(color: _light, fontWeight: FontWeight.w900),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    cleared == TrialCampaign.levelCount
+                        ? strings.trialLevelsDone
+                        : strings.trialTitle,
+                    style: Theme.of(context).textTheme.titleLarge
+                        ?.copyWith(color: _light, fontWeight: FontWeight.w900),
+                  ),
+                  Text(
+                    strings.trialProgress(cleared, TrialCampaign.levelCount),
+                    style: const TextStyle(color: _light, fontSize: 12),
+                  ),
+                ],
               ),
             ),
+            if (cleared < TrialCampaign.levelCount)
+              _action(
+                strings.trialContinue(_nextLevel),
+                key: const ValueKey('trial-continue'),
+                onPressed: () => _open(TrialCampaign.level(_nextLevel)),
+              ),
           ],
         ),
-        Expanded(
-          child: GridView.extent(
-            maxCrossAxisExtent: 280,
-            mainAxisSpacing: 10,
-            crossAxisSpacing: 10,
-            childAspectRatio: 1.8,
-            padding: const EdgeInsets.all(12),
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
             children: [
-              for (final level in DeliveryTrial.levels)
-                Builder(
-                  builder: (context) {
-                    final unlocked =
-                        level.number == 1 ||
-                        level.isPlaytest ||
-                        (_records[level.number - 1] ?? 0) > 0;
-                    return FilledButton(
-                      key: ValueKey('trial-level-${level.number}'),
-                      onPressed: unlocked ? () => _open(level) : null,
-                      style: FilledButton.styleFrom(
-                        backgroundColor: _light,
-                        foregroundColor: _ink,
-                        disabledBackgroundColor: const Color(0xff42595e),
-                        disabledForegroundColor: Colors.white70,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(16),
-                        ),
-                      ),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Text(strings.trialLevel(level.number)),
-                          Text(
-                            _title(context, level),
-                            maxLines: 2,
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(fontWeight: FontWeight.w900),
-                          ),
-                          if (unlocked)
-                            _StarRow(count: _records[level.number] ?? 0)
-                          else
-                            Tooltip(
-                              message: strings.trialLocked,
-                              child: const Icon(Icons.lock_outline, size: 18),
-                            ),
-                        ],
-                      ),
-                    );
-                  },
+              for (final (index, label) in chapters.indexed)
+                Padding(
+                  padding: const EdgeInsetsDirectional.only(end: 6),
+                  child: ChoiceChip(
+                    key: ValueKey('trial-chapter-$index'),
+                    label: Text(label),
+                    selected: _chapter == index,
+                    onSelected: (_) => setState(() => _chapter = index),
+                  ),
                 ),
             ],
+          ),
+        ),
+        Expanded(
+          child: GridView.builder(
+            key: PageStorageKey('trial-chapter-grid-$_chapter'),
+            gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+              maxCrossAxisExtent: 245,
+              mainAxisSpacing: 8,
+              crossAxisSpacing: 8,
+              childAspectRatio: 2.5,
+            ),
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            itemCount: last - first + 1,
+            itemBuilder: (context, index) {
+              final number = first + index;
+              final unlocked =
+                  number <= _nextLevel || (_records[number] ?? 0) > 0;
+              return FilledButton(
+                key: ValueKey('trial-level-$number'),
+                onPressed: unlocked
+                    ? () => _open(TrialCampaign.level(number))
+                    : null,
+                style: FilledButton.styleFrom(
+                  backgroundColor: _light,
+                  foregroundColor: _ink,
+                  disabledBackgroundColor: const Color(0xff42595e),
+                  disabledForegroundColor: Colors.white70,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 6,
+                    vertical: 2,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(13),
+                  ),
+                ),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(strings.trialLevel(number)),
+                    Text(
+                      _title(context, number),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(fontWeight: FontWeight.w900),
+                    ),
+                    if (unlocked)
+                      _StarRow(count: _records[number] ?? 0)
+                    else
+                      Tooltip(
+                        message: strings.trialLocked,
+                        child: const Icon(Icons.lock_outline, size: 16),
+                      ),
+                  ],
+                ),
+              );
+            },
           ),
         ),
       ],
@@ -409,7 +569,7 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
             ),
             Expanded(
               child: Text(
-                '${strings.trialLevel(run.level.number)} · ${_title(context, run.level)}',
+                '${strings.trialLevel(run.level.number)} · ${_title(context, run.level.number)}',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: Theme.of(context).textTheme.titleMedium
@@ -510,7 +670,7 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
       canSelect: run.canChoose(parcel),
       onSelect: () => setState(() => run.choose(parcel)),
     );
-    final hasNext = run.stars > 0 && level.number < DeliveryTrial.levels.length;
+    final hasNext = run.stars > 0 && level.number < TrialCampaign.levelCount;
     return DecoratedBox(
       decoration: BoxDecoration(
         color: _light,
@@ -522,10 +682,24 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             if (result)
-              Text(
-                run.stars > 0 ? strings.trialClear : strings.trialMissed,
-                style: Theme.of(context).textTheme.titleMedium
-                    ?.copyWith(fontWeight: FontWeight.w900, color: _ink),
+              TweenAnimationBuilder<double>(
+                tween: Tween(begin: 0, end: 1),
+                duration: MediaQuery.disableAnimationsOf(context)
+                    ? Duration.zero
+                    : const Duration(milliseconds: 430),
+                curve: Curves.easeOutCubic,
+                child: Text(
+                  run.stars > 0 ? strings.trialClear : strings.trialMissed,
+                  style: Theme.of(context).textTheme.titleMedium
+                      ?.copyWith(fontWeight: FontWeight.w900, color: _ink),
+                ),
+                builder: (context, value, child) => Opacity(
+                  opacity: value,
+                  child: Transform.translate(
+                    offset: Offset(0, (value - 1) * 8),
+                    child: child,
+                  ),
+                ),
               ),
             Row(
               children: [
@@ -539,11 +713,11 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
                   ),
                 ),
                 if (result)
-                  _StarRow(count: run.stars)
+                  _StarRow(count: run.stars, animate: true)
                 else
                   _StarRow(
                     count: run.stars,
-                    goals: level.number == 1 || level.isPlaytest
+                    goals: level.number == 1 || level.requiresEveryParcel
                         ? null
                         : level.goals,
                   ),
@@ -565,11 +739,16 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
                     ),
                     const SizedBox(height: 4),
                   ],
+                  if ((result &&
+                          run.stars == 0 &&
+                          (_failures[level.number] ?? 0) >= _hintAfter) ||
+                      (!run.started && _hints.contains(level.number)))
+                    _hintCard(context, level.number),
                   if (pending.isNotEmpty) ...[
                     _OrderSection(
                       title: result
                           ? strings.trialUndelivered
-                          : level.isPlaytest
+                          : level.requiresEveryParcel
                           ? strings.trialAllOnTime
                           : strings.trialPending,
                     ),
@@ -590,7 +769,9 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
                   Expanded(
                     child: OutlinedButton(
                       key: const ValueKey('trial-retry'),
-                      onPressed: () => _open(level),
+                      onPressed: _video?.isShowing == true
+                          ? null
+                          : () => _open(level),
                       child: Text(strings.trialReplay),
                     ),
                   ),
@@ -599,9 +780,13 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
                     child: _action(
                       hasNext ? strings.trialNext : strings.trialLevels,
                       key: const ValueKey('trial-next'),
-                      onPressed: () => _open(
-                        hasNext ? DeliveryTrial.levels[level.number] : null,
-                      ),
+                      onPressed: _video?.isShowing == true
+                          ? null
+                          : () => _open(
+                              hasNext
+                                  ? TrialCampaign.level(level.number + 1)
+                                  : null,
+                            ),
                     ),
                   ),
                 ],
@@ -624,6 +809,81 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
               ),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _hintCard(BuildContext context, int number) {
+    final strings = context.localization;
+    final known = _hints.contains(number);
+    final video = _video;
+    final canWatch =
+        number > TrialCampaign.authoredCount &&
+        video?.canShow(DeliveryReward.trialHint) == true;
+    final checkingVideo =
+        number > TrialCampaign.authoredCount &&
+        !canWatch &&
+        _hintVideoGrace?.isActive == true;
+    final firstTrip = known
+        ? TrialCampaign.firstTrip(number)
+              .map((place) => trialPlaceName(context, place))
+              .join(' → ')
+        : null;
+    return Container(
+      margin: const EdgeInsets.only(bottom: 6),
+      padding: const EdgeInsets.all(8),
+      decoration: BoxDecoration(
+        color: const Color(0xffd9eee3),
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            _strategy(context, number),
+            style: const TextStyle(color: _ink, fontWeight: FontWeight.w700),
+          ),
+          if (firstTrip != null)
+            Text(
+              strings.trialFirstTripHint(firstTrip),
+              key: const ValueKey('trial-hint-route'),
+              style: const TextStyle(color: _ink, fontWeight: FontWeight.w900),
+            )
+          else
+            TextButton.icon(
+              key: const ValueKey('trial-reveal-hint'),
+              icon: Icon(
+                canWatch ? Icons.play_circle_outline : Icons.lightbulb_outline,
+              ),
+              label: Text(
+                canWatch
+                    ? strings.trialWatchHint
+                    : checkingVideo
+                    ? strings.trialCheckingHint
+                    : strings.trialRevealHint,
+              ),
+              onPressed: video?.isShowing == true || checkingVideo
+                  ? null
+                  : () {
+                      if (canWatch && video != null) {
+                        unawaited(
+                          video.show(DeliveryReward.trialHint, () {
+                            unawaited(_revealHint(number, rewarded: true));
+                          }),
+                        );
+                      } else {
+                        unawaited(_revealHint(number, rewarded: false));
+                      }
+                    },
+            ),
+          if (video?.privacyRequired == true)
+            TextButton(
+              onPressed: video?.isShowing == true
+                  ? null
+                  : () => unawaited(video!.privacyOptions()),
+              child: Text(strings.rewardPrivacy),
+            ),
+        ],
       ),
     );
   }
@@ -827,74 +1087,94 @@ class _ParcelRow extends StatelessWidget {
     };
     return Padding(
       padding: const EdgeInsets.only(bottom: 4),
-      child: Material(
-        color:
-            outcomeSurface ??
-            (selected ? const Color(0xffffdea0) : const Color(0xfff7e8c7)),
-        borderRadius: BorderRadius.circular(9),
-        child: Semantics(
-          selected: selected,
-          button: canSelect,
-          child: InkWell(
-            key: ValueKey('trial-parcel-${parcel.id}'),
-            borderRadius: BorderRadius.circular(9),
-            onTap: canSelect ? onSelect : null,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(minHeight: 36),
-                child: Row(
-                  children: [
-                    CircleAvatar(
-                      radius: 12,
-                      backgroundColor: selected
-                          ? const Color(0xffeab058)
-                          : const Color(0xffe0cfa8),
-                      child: outcomeIcon == null
-                          ? Text(
-                              badge,
+      child: AnimatedContainer(
+        duration: MediaQuery.disableAnimationsOf(context)
+            ? Duration.zero
+            : const Duration(milliseconds: 240),
+        curve: Curves.easeOutCubic,
+        decoration: BoxDecoration(
+          color:
+              outcomeSurface ??
+              (selected ? const Color(0xffffdea0) : const Color(0xfff7e8c7)),
+          borderRadius: BorderRadius.circular(9),
+          border: Border.all(
+            color: selected ? const Color(0xffd38b42) : const Color(0x00d38b42),
+          ),
+        ),
+        child: Material(
+          type: MaterialType.transparency,
+          child: Semantics(
+            selected: selected,
+            button: canSelect,
+            child: InkWell(
+              key: ValueKey('trial-parcel-${parcel.id}'),
+              borderRadius: BorderRadius.circular(9),
+              onTap: canSelect ? onSelect : null,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 36),
+                  child: Row(
+                    children: [
+                      CircleAvatar(
+                        radius: 12,
+                        backgroundColor: selected
+                            ? const Color(0xffeab058)
+                            : const Color(0xffe0cfa8),
+                        child: outcomeIcon == null
+                            ? Text(
+                                badge,
+                                style: const TextStyle(
+                                  color: _DeliveryTrialsPageState._ink,
+                                  fontWeight: FontWeight.w900,
+                                  fontSize: 12,
+                                ),
+                              )
+                            : Icon(outcomeIcon, size: 15, color: outcomeColor),
+                      ),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Text(
+                              trialPlaceName(context, parcel.place),
                               style: const TextStyle(
                                 color: _DeliveryTrialsPageState._ink,
                                 fontWeight: FontWeight.w900,
+                                fontSize: 14,
+                              ),
+                            ),
+                            Text(
+                              status,
+                              style: TextStyle(
+                                color: outcomeColor,
+                                fontWeight: outcome == null
+                                    ? FontWeight.w500
+                                    : FontWeight.w800,
                                 fontSize: 12,
                               ),
-                            )
-                          : Icon(outcomeIcon, size: 15, color: outcomeColor),
-                    ),
-                    const SizedBox(width: 6),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Text(
-                            trialPlaceName(context, parcel.place),
-                            style: const TextStyle(
-                              color: _DeliveryTrialsPageState._ink,
-                              fontWeight: FontWeight.w900,
-                              fontSize: 14,
                             ),
-                          ),
-                          Text(
-                            status,
-                            style: TextStyle(
-                              color: outcomeColor,
-                              fontWeight: outcome == null
-                                  ? FontWeight.w500
-                                  : FontWeight.w800,
-                              fontSize: 12,
-                            ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
-                    ),
-                    if (selected && outcome == null)
-                      const Icon(
-                        Icons.inventory_2_rounded,
-                        size: 16,
-                        color: _DeliveryTrialsPageState._ink,
+                      AnimatedSwitcher(
+                        duration: MediaQuery.disableAnimationsOf(context)
+                            ? Duration.zero
+                            : const Duration(milliseconds: 190),
+                        transitionBuilder: (child, animation) =>
+                            ScaleTransition(scale: animation, child: child),
+                        child: selected && outcome == null
+                            ? const Icon(
+                                Icons.inventory_2_rounded,
+                                size: 16,
+                                color: _DeliveryTrialsPageState._ink,
+                              )
+                            : const SizedBox(width: 16),
                       ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -906,10 +1186,31 @@ class _ParcelRow extends StatelessWidget {
 }
 
 class _StarRow extends StatelessWidget {
-  const _StarRow({required this.count, this.goals});
+  const _StarRow({required this.count, this.goals, this.animate = false});
 
   final int count;
   final List<int>? goals;
+  final bool animate;
+
+  Widget _star(BuildContext context, int index) {
+    final earned = index < count;
+    final icon = Icon(
+      earned ? Icons.star_rounded : Icons.star_outline_rounded,
+      color: earned ? const Color(0xff9e5018) : const Color(0xff7b654a),
+      size: 16,
+    );
+    if (!animate || !earned || MediaQuery.disableAnimationsOf(context)) {
+      return icon;
+    }
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: 1),
+      duration: Duration(milliseconds: 360 + index * 110),
+      curve: Interval(index * .23, 1, curve: Curves.easeOutBack),
+      child: icon,
+      builder: (context, scale, child) =>
+          Transform.scale(scale: scale, child: child),
+    );
+  }
 
   @override
   Widget build(BuildContext context) => Semantics(
@@ -918,13 +1219,7 @@ class _StarRow extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         for (var index = 0; index < 3; index++) ...[
-          Icon(
-            index < count ? Icons.star_rounded : Icons.star_outline_rounded,
-            color: index < count
-                ? const Color(0xff9e5018)
-                : const Color(0xff7b654a),
-            size: 16,
-          ),
+          _star(context, index),
           if (goals case final goals?)
             Text(
               '${goals[index]}',

@@ -389,6 +389,7 @@ class DeliveryDayNotifier extends Notifier<DeliveryDayState> {
         state.phase == DeliveryPhase.planning &&
             !state.vipClaimed &&
             vipOffer(state.day, graph) != null,
+      DeliveryReward.trialHint => false,
     };
   }
 
@@ -421,6 +422,8 @@ class DeliveryDayNotifier extends Notifier<DeliveryDayState> {
             ),
           ),
         );
+      case DeliveryReward.trialHint:
+        return false;
     }
     GameDiagnostics.event('ad_rewarded', {
       'placement': reward.name,

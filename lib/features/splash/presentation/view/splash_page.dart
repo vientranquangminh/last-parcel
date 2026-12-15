@@ -6,11 +6,10 @@ import '../../../../common/extensions/build_context_ext.dart';
 import '../../../../common/resources/app_params.dart';
 import '../../../../common/resources/app_theme.dart';
 import '../../../../common/widgets/app_scaffold.dart';
-import '../../../../flavor_config.dart';
 import '../../../../navigation/route_const.dart';
 import '../widget/parcel_delivery_scene.dart';
 
-/// Animated splash that hands over to the delivery page.
+/// Animated splash that opens the Trials campaign.
 class SplashPage extends StatefulWidget {
   const SplashPage({super.key});
 
@@ -47,13 +46,11 @@ class _SplashPageState extends State<SplashPage>
     if (status == AnimationStatus.completed) _finish();
   }
 
-  /// Leaves the splash for the delivery page once.
+  /// Leaves the splash for the campaign once.
   void _finish() {
     if (_done || !mounted) return;
     _done = true;
-    context.go(
-      FlavorConfig.isStaging ? AppRoutePath.trials : AppRoutePath.delivery,
-    );
+    context.go(AppRoutePath.trials);
   }
 
   @override

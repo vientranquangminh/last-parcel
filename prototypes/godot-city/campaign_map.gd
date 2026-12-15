@@ -17,6 +17,7 @@ const MAX_ZOOM := 4.0
 const STEP_ZOOM := 1.4
 const STEP_TURN := PI / 4.0
 const DRAG_SLOP := 12.0
+const ROUTE_REVEAL_SECONDS := 0.62
 const POSITIONS := {
 	"depot": Vector2(-6, 5), "south": Vector2(-1.5, 5), "lane": Vector2(3, 5),
 	"market": Vector2(7.5, 5), "flower": Vector2(4.6, 8), "center": Vector2(3, 0.25),
@@ -39,6 +40,10 @@ var art := ART.new()
 var ui := STYLE.new()
 var land := Node3D.new()
 var route := Node3D.new()
+var route_key := ""
+var route_motion_key := ""
+var route_reveal := 1.0
+var route_marks: Array[Dictionary] = []
 var camera := Camera3D.new()
 var marker_layer := CanvasLayer.new()
 var bubble_layer := CanvasLayer.new()
@@ -334,6 +339,9 @@ func _process(delta: float) -> void:
 		return
 	if get_viewport().get_visible_rect().size != viewport_size:
 		_fit_camera()
+	if route_reveal < 1.0:
+		route_reveal = minf(1.0, route_reveal + delta / ROUTE_REVEAL_SECONDS)
+		_update_route_reveal()
 	_move_vehicle()
 	_react()
 	for marker in markers:
@@ -587,32 +595,74 @@ func _helper_segments() -> Array:
 
 
 func _build_route() -> void:
+	var trail: Array = state.get("trail", state.segments)
+	var alternate: Array = state.get("alternateTrail", [])
+	var helper := _helper_segments()
+	var next_key := JSON.stringify([layout_key, trail, alternate, helper])
+	var next_motion_key := JSON.stringify([state.get("trialRun"), state.get("routeRevision"), not alternate.is_empty()])
+	var animate: bool = state.get("trial", false) and not state.get("reducedMotion", false)
+	if not animate:
+		route_reveal = 1.0
+	elif next_motion_key != route_motion_key:
+		route_reveal = 0.0
+	route_motion_key = next_motion_key
+	if next_key == route_key:
+		_update_route_reveal()
+		return
+	route_key = next_key
 	_clear(route)
-	_draw_dashes(state.get("trail", state.segments), ART.GOLD, 0.0)
-	_draw_dashes(state.get("alternateTrail", []), Color("#97e5c4"), 0.12)
-	_draw_dashes(_helper_segments(), HELPER, 0.12)
+	route_marks.clear()
+	_draw_dashes(trail, ART.GOLD, 0.0)
+	_draw_dashes(alternate, Color("#97e5c4"), 0.12)
+	_draw_dashes(helper, HELPER, 0.12)
+	_update_route_reveal()
+
+
+func _update_route_reveal() -> void:
+	var head := 1.0 - pow(1.0 - route_reveal, 2.4)
+	for mark in route_marks:
+		var dash: Node3D = mark.dash
+		var amount := 1.0 if route_reveal >= 1.0 else clampf((head - float(mark.at)) * 12.0 + 0.15, 0.0, 1.0)
+		dash.visible = amount > 0.0
+		dash.scale = Vector3(float(mark.width) * amount, dash.scale.y, float(mark.length) * amount)
 
 
 func _draw_dashes(segments: Array, color: Color, shift: float) -> void:
 	var drawn := {}
+	var span := 0.0
+	for segment: Dictionary in segments:
+		span += _point(segment.from).distance_to(_point(segment.to))
+	var covered := 0.0
+	var trial: bool = state.get("trial", false)
 	for segment: Dictionary in segments:
 		var from: String = segment.from
 		var to: String = segment.to
 		var key := _road_key(from, to)
-		if drawn.has(key):
-			continue
-		drawn[key] = true
 		var a := _point(from)
 		var b := _point(to)
 		var direction := b - a
-		var count := maxi(1, roundi(direction.length() / 0.58))
+		var length := direction.length()
+		if drawn.has(key):
+			covered += length
+			continue
+		drawn[key] = true
+		var count := maxi(1, roundi(length / 0.58))
 		var side := Vector3(direction.z, 0, -direction.x).normalized() * shift * 2.0 * (1.0 if from < to else -1.0)
 		for step in count:
-			var at := _travel_point(from, to, (step + 0.5) / count) + side
+			var fraction := (step + 0.5) / count
+			var at := _travel_point(from, to, fraction) + side
 			at.y -= 0.045 - shift * 0.1
-			var dash := art.box(route, at, Vector3(0.21, 0.018, 0.33), color)
+			var arrow := trial and step % 3 == 0
+			var width := 0.35 if arrow else 0.21
+			var dash_length := 0.42 if arrow else 0.33
+			var dash := art.box(route, at, Vector3(width, 0.025, dash_length),
+				color.lightened(0.26) if arrow else color)
 			dash.rotation.y = atan2(direction.x, direction.z)
 			dash.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			if trial:
+				route_marks.append({"dash": dash, "at": (covered + fraction * length) / span,
+					"width": width, "length": dash_length})
+		covered += length
 
 
 func _build_markers(roads: Array[Dictionary]) -> void:

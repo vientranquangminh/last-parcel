@@ -72,6 +72,8 @@ class TrialMap extends StatelessWidget {
     return jsonEncode({
       'trial': true,
       'trialRun': identityHashCode(run),
+      'routeRevision': run.routeRevision,
+      'reducedMotion': MediaQuery.disableAnimationsOf(context),
       'roughEvent': run.roughEvent,
       'roughDamage': run.roughDamage,
       'district': level.islands.length - 1,
@@ -175,9 +177,17 @@ class _FlatTrialMap extends StatelessWidget {
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
       final viewport = constraints.biggest;
+      final width = run.level.islands.fold<int>(
+        31,
+        (span, island) => math.max(span, island.width + island.x.abs() * 2),
+      );
+      final height = run.level.islands.fold<int>(
+        22,
+        (span, island) => math.max(span, island.height + island.y.abs() * 2),
+      );
       final scale = math.min(
-        (viewport.width - 24) / 31,
-        (viewport.height - (showLegend ? 40 : 12)) / 22,
+        (viewport.width - 24) / width,
+        (viewport.height - (showLegend ? 40 : 12)) / height,
       );
       final center = viewport.center(Offset(0, showLegend ? -9 : 0));
       Offset project(TrialPoint point) =>
@@ -233,7 +243,17 @@ class _FlatTrialMap extends StatelessWidget {
       return Stack(
         fit: StackFit.expand,
         children: [
-          CustomPaint(painter: _TrialPainter(run, project, scale)),
+          TweenAnimationBuilder<double>(
+            key: ValueKey((run, run.routeRevision, run.fork != null)),
+            tween: Tween(begin: 0, end: 1),
+            duration: MediaQuery.disableAnimationsOf(context)
+                ? Duration.zero
+                : const Duration(milliseconds: 620),
+            curve: Curves.easeOutCubic,
+            builder: (context, reveal, _) => CustomPaint(
+              painter: _TrialPainter(run, project, scale, reveal),
+            ),
+          ),
           label(
             trialDepot,
             run.level.points[trialDepot]!,
@@ -292,11 +312,12 @@ class _FlatTrialMap extends StatelessWidget {
 }
 
 class _TrialPainter extends CustomPainter {
-  _TrialPainter(this.run, this.project, this.scale);
+  _TrialPainter(this.run, this.project, this.scale, this.reveal);
 
   final TrialRun run;
   final Offset Function(TrialPoint) project;
   final double scale;
+  final double reveal;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -390,19 +411,37 @@ class _TrialPainter extends CustomPainter {
       );
     }
     void trace(List<RoadEdge> path, Color color, double shift) {
+      final span = path.fold<double>(
+        0,
+        (length, edge) => length + (point(edge.to) - point(edge.from)).distance,
+      );
+      var remaining = span * reveal;
       for (final edge in path) {
         final a = point(edge.from);
         final b = point(edge.to);
         final side = a.dx == b.dx ? Offset(shift, 0) : Offset(0, shift);
         final from = a + side;
         final to = b + side;
-        final count = math.max(
-          1,
-          ((to - from).distance / (scale * .75)).round(),
+        final length = (to - from).distance;
+        if (length <= 0 || remaining <= 0) break;
+        final limit = (remaining / length).clamp(0.0, 1.0);
+        final tip = Offset.lerp(from, to, limit)!;
+        canvas.drawLine(
+          from,
+          tip,
+          paint
+            ..color = color.withValues(alpha: .30)
+            ..strokeWidth = scale * .32,
         );
+        final count = math.max(1, (length / (scale * .75)).round());
         for (var i = 0; i < count; i++) {
+          if ((i + .16) / count >= limit) break;
           final start = Offset.lerp(from, to, (i + .16) / count)!;
-          final end = Offset.lerp(from, to, (i + .57) / count)!;
+          final end = Offset.lerp(
+            from,
+            to,
+            math.min(limit, (i + .67) / count),
+          )!;
           canvas.drawLine(
             start,
             end,
@@ -411,6 +450,10 @@ class _TrialPainter extends CustomPainter {
               ..strokeWidth = scale * .20,
           );
         }
+        if (limit < 1) {
+          canvas.drawCircle(tip, scale * .28, paint..color = color);
+        }
+        remaining -= length;
       }
     }
 

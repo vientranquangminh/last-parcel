@@ -59,8 +59,8 @@ lib/
 
 ## Delivery prototype
 
-The staging splash launches landscape Delivery Trials at `/trials`. `DeliveryTrial` defines six core levels and
-three playtest levels with fixed road graphs and parcel deadlines. `TrialRun` uses the existing `RoadGraph.shortestPath` at each junction, advances in
+The splash launches the landscape Trials campaign at `/trials`. `DeliveryTrial` defines nine authored lessons.
+`TrialCampaign` adds 36 deterministic stages whose solutions are checked in `TrialRun`. `TrialRun` uses the existing `RoadGraph.shortestPath` at each junction, advances in
 seconds, carries up to two orders, and awards stars from on-time deliveries in a single attempt. Graphs specify only
 horizontal and vertical links. A timed closure swaps to a graph without the closed link. A fragile load stops at a
 diverging junction if the quickest path uses a rough road and a safe path exists. The player chooses between the two
@@ -68,7 +68,8 @@ estimated durations while the clock runs. A route choice is committed until deli
 street for vehicle motion, two route traces at a fork, and outcome events for the delivery and rough-road animations.
 Trials author building positions separately from the road graph. Both renderers put destination signs over those
 buildings, and the courier still stops at a connected curb. The optional 2D planning view stays in the same run and
-shows rough and blocked links. Best scores live in SharedPreferences separately from campaign checkpoints.
+shows rough and blocked links. Best stars, consecutive misses and revealed trip hints live in SharedPreferences
+separately from warehouse checkpoints.
 
 The guest route at `/` opens `lib/features/delivery/presentation/view/delivery_page.dart`. The feature uses Riverpod for the day state and keeps pathfinding, timing and settlement calculations in pure Dart models. Its bundled graph and artwork are in `assets/delivery/`. The template login placeholder is at `/onboarding`.
 

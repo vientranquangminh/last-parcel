@@ -13,7 +13,9 @@ Last updated 2026-12-15 after Firebase distribution of staging build 17.
   [Run 49435306415](https://github.com/vientranquangminh/last-parcel/actions/runs/49435306415) passed analysis, 118 tests, APK signing, and distribution.
 - Build 17 contains the Harbor motion and map fixes (#50), three Trials playtest levels (#51), pinch focus and the regenerated map pack (#52),
   and the receiving estimate build fix (#53). Build 16 stopped during analysis and did not reach distribution.
-- Open the level list to try levels 7–9 directly. Check pinch and release in the 3D map on a physical Android phone.
+- The current campaign implementation adds 36 verified generated levels, animated route previews, and optional
+  rewarded hints. Start with the [campaign model](../lib/features/delivery/data/model/trial_campaign.dart) and the
+  [pacing research](../docs/delivery-trials-research.md#campaign-difficulty-and-rewarded-hints).
 - For Trials, start with [the run model](../lib/features/delivery/data/model/delivery_trial.dart), [the landscape HUD](../lib/features/delivery/presentation/view/delivery_trials_page.dart),
   [the Flutter map and scene data](../lib/features/delivery/presentation/widget/trial_map.dart), and [the Godot renderer](../prototypes/godot-city/campaign_map.gd).
 
@@ -129,10 +131,10 @@ real-time dispatch with several maps).
 
 ## Delivery Trials
 
-- Staging opens `/trials` from the splash screen. A fresh install starts the first lesson directly. Returning players
+- The app opens `/trials` from the splash screen. A fresh install starts the first lesson directly. Returning players
   see the level list and their local best stars. The warehouse button returns to the existing campaign. On a phone,
   Trials requests landscape while active and restores portrait on exit. The layout also works in a tall window.
-- Six authored levels teach one delivery, choosing a load of two, a timed drawbridge, fragile cargo, a harbor run and
+- The first six authored levels teach one delivery, choosing a load of two, a timed drawbridge, fragile cargo, a harbor run and
   Rush Hour. Rush Hour has five parcels, two urgent stops and a timed road closure. Travel time follows street length,
   with lower speed on rough streets. The clock runs at the same rate when carrying cargo or returning to the depot.
   It starts at first dispatch and keeps running while reloading.
@@ -150,11 +152,23 @@ real-time dispatch with several maps).
 
 ## Trials playtest levels
 
-Levels 7–9 are available from the level list without having to clear the original six. Each requires every parcel on time. Existing star records keep their keys.
+Levels 7–9 complete the training chapter and require every parcel on time. Best stars keep their existing keys. A player with an older clear can open the level after their highest recorded clear.
 
 - **The Dock Window.** The pier accepts deliveries from 15s to 18s. Select both stops to compare handoff estimates, visit the market first, and check the recorded wait on the result.
 - **Market Closing.** An express parcel becomes available at the depot at 8s. Queue it while the van is out, then pass through the depot to load it. Check that queueing still leaves the return decision with the player.
 - **Split the Load.** The factory requires the rough shortcut to meet its deadline. Carry the clinic parcel on that trip and collect the fragile flowers on a paved trip. Try the shortcut and detour with flowers on board to see each cost.
+
+## Generated campaign
+
+- Levels 10–45 unlock sequentially across City Routes, Timed Streets and Expert Dispatch. The maps are derived from
+  their level numbers, so a retry has the same roads, orders and time windows.
+- The generator validates a three-star rehearsal with four seconds at the depot per reload. It also checks that
+  deadline-first pairing fails with either junction choice. Higher chapters add parcels, closures and less spare time.
+- The pre-dispatch preview draws both selected stops in order using an animated trace in Godot and the 2D view.
+  Reduced motion shows the full route immediately.
+- The results show a strategy cue after two consecutive misses. In generated stages, an Android rewarded test video
+  can reveal the first trip in staging. A free reveal is available when video is unavailable. Hint claims and attempts
+  persist locally.
 
 ## Map pinch verification
 
@@ -165,12 +179,11 @@ release on a phone in Trials 3D.
 
 ## Open work, roughly in priority order
 
-1. **Next Android playtest.** Check the difference between paved and rough street speed in level 4, the vertical
-   Harbor Shift pier walkway in level 5, and sign readability in both map views. Switch views during a run and check
-   the current load and clock. Verify that reactions remain visible near the map edges and best stars survive restart.
-2. **Compare the three playtest levels.** Check if players forecast each trade-off, explain the result and voluntarily
-   replay. A build 15 simulation cleared the original six levels at three stars by loading in deadline order. Compare
-   that behavior with the deadline-first and alternate routes in levels 7–9 before extending the mode.
+1. **Next Android playtest.** Select both parcels in 3D and 2D and verify the route draws from depot to destination
+   without restarting on clock ticks. Try the pinch release and check the map at phone size in all four chapters.
+2. **Measure campaign pacing and hints.** Compare clear attempts and retries by chapter. After two misses on a
+   generated level, try declining and completing the test ad. Verify immediate retry and that the hint survives
+   restart. Follow the [test notes](../docs/delivery-trials-research.md#what-to-measure) before changing pressure.
 3. Rush follow-ups include a guided first shift, campaign coin rewards and cloud backup of scores.
 4. **Anti-cheat** for leaderboard scores through Cloud Functions. This needs the Firebase Blaze plan; the owner has not
    upgraded yet.

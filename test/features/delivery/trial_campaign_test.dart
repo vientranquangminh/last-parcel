@@ -1,0 +1,91 @@
+import 'package:flutter_template/features/delivery/data/model/delivery_trial.dart';
+import 'package:flutter_template/features/delivery/data/model/trial_campaign.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+void main() {
+  void drive(TrialRun run, TrialRoute route) {
+    run.dispatch();
+    while (!run.atDepot && !run.finished) {
+      if (run.fork != null) run.selectRoute(route);
+      run.advance(.25);
+    }
+    run.advance(4);
+  }
+
+  test(
+    'every generated stage has a verified solution and rejects deadline order',
+    () {
+      final maps = <String>{};
+      for (var number = 10; number <= TrialCampaign.levelCount; number++) {
+        final level = TrialCampaign.level(number);
+        final chapter = TrialCampaign.chapter(number);
+        expect(level.parcels.length, 3 + chapter, reason: 'level $number');
+        expect(level.gate != null, chapter >= 2);
+        expect(level.requiresEveryParcel, isTrue);
+        expect(
+          level.points.keys.every((id) => level.districtOf(id) == 0),
+          isTrue,
+        );
+        expect(identical(level, TrialCampaign.level(number)), isTrue);
+        expect(maps.add('${level.points}${level.streets}'), isTrue);
+
+        final solved = TrialRun(level);
+        for (final trip in TrialCampaign.verifiedTrips(number)) {
+          for (final place in trip) {
+            solved.choose(
+              level.parcels.firstWhere((parcel) => parcel.place == place),
+            );
+          }
+          drive(solved, TrialRoute.detour);
+        }
+        expect(solved.stars, 3, reason: 'verified route for level $number');
+
+        for (final choice in TrialRoute.values) {
+          final sorted = TrialRun(level);
+          while (!sorted.finished) {
+            final available =
+                level.parcels
+                    .where(
+                      (parcel) =>
+                          sorted.arrivalOf(parcel) == null &&
+                          sorted.now >= parcel.pickupAt,
+                    )
+                    .toList()
+                  ..sort((a, b) => a.deadline.compareTo(b.deadline));
+            if (available.isEmpty) {
+              expect(sorted.started, isTrue);
+              sorted.advance(1);
+            } else {
+              for (final parcel in available.take(TrialRun.capacity)) {
+                sorted.choose(parcel);
+              }
+              drive(sorted, choice);
+            }
+          }
+          expect(
+            sorted.stars,
+            0,
+            reason: 'deadline order on level $number, $choice',
+          );
+        }
+      }
+      expect(maps, hasLength(36));
+    },
+  );
+
+  test('planning traces both selected stops and revises only when selection changes', () {
+    final level = TrialCampaign.level(7);
+    final [pier, market] = level.parcels;
+    final run = TrialRun(level)..choose(market);
+    final before = run.routeRevision;
+    expect(run.trail.last.to, market.id);
+    run.choose(pier);
+    expect(run.routeRevision, before + 1);
+    expect(run.trail.first.to, market.id);
+    expect(run.trail.last.to, pier.id);
+    run
+      ..dispatch()
+      ..advance(.75);
+    expect(run.routeRevision, before + 1);
+  });
+}

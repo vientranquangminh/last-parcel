@@ -412,5 +412,19 @@
   "trialWaitingFor": "Đang chờ đến giây {seconds}. Chọn kiện khác trên xe để đi tiếp.",
   "trialPickupOpens": "Về kho ở giây {seconds}",
   "trialExpressQueued": "Đã xếp cho lần về kho tới",
-  "trialExpressReady": "Đã có ở kho"
+  "trialExpressReady": "Đã có ở kho",
+  "trialChapterTraining": "Huấn luyện",
+  "trialChapterCity": "Đường phố",
+  "trialChapterTimed": "Đường đóng theo giờ",
+  "trialChapterExpert": "Điều phối nâng cao",
+  "trialProgress": "Đã qua {cleared}/{total} ải",
+  "trialContinue": "Chơi ải {level}",
+  "trialReceivingTip": "Tận dụng lúc điểm nhận còn đóng để giao một kiện khác.",
+  "trialExpressTip": "Đi chuyến đầu ngắn để xe kịp quay về kho lấy kiện giao nhanh.",
+  "trialPairingTip": "Tách đơn gấp khỏi hàng dễ vỡ để chuyến đó dùng được đường tắt.",
+  "trialGeneralTip": "So sánh thời gian chuyến đầu và thời gian cần để về kho.",
+  "trialWatchHint": "Xem một quảng cáo để biết chuyến đầu",
+  "trialRevealHint": "Xem gợi ý chuyến đầu",
+  "trialFirstTripHint": "Chuyến đầu đi qua {stops}",
+  "trialCheckingHint": "Đang kiểm tra quảng cáo…"
 }

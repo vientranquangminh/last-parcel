@@ -631,12 +631,11 @@ class _DeliveryPageState extends ConsumerState<DeliveryPage>
                 subtitle: Text(strings.rushIntro),
                 onTap: () => open(AppRouteName.rush),
               ),
-              if (!FlavorConfig.isProduction)
-                AppPlatformListTile(
-                  leading: const Icon(Icons.grid_view_rounded),
-                  title: Text(strings.trialTitle),
-                  onTap: () => open(AppRouteName.trials),
-                ),
+              AppPlatformListTile(
+                leading: const Icon(Icons.grid_view_rounded),
+                title: Text(strings.trialTitle),
+                onTap: () => open(AppRouteName.trials),
+              ),
             ],
           ),
         );
