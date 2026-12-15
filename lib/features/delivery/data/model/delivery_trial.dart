@@ -551,7 +551,7 @@ class TrialRun {
     var at = trialDepot;
     var eta = now;
     for (final parcel in _cargo) {
-      for (final edge in level.path(at, parcel.id, eta)) {
+      for (final edge in level.path(at, parcel.id, eta, safe: false)) {
         eta += trialSeconds(edge);
       }
       eta = math.max(eta, parcel.opensAt.toDouble());
