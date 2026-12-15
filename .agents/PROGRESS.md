@@ -54,10 +54,10 @@ Last updated 2026-12-15 after the owner's playtest of staging build 15.
 
 | Check | Last result |
 | --- | --- |
-| `flutter analyze` | No issues for Delivery Trials |
-| `flutter test` | 113 passed, including the 2D legend, completed orders, authored building positions and arrival outcomes |
-| Godot `campaign_map_test.gd`, `delivery_test.gd` | Both passed, including building signs, timed gates, reactions inside the viewport, and cargo damage following the courier |
-| Browser playthrough and exported 3D renderer | The 2D map loaded the factory order, delivery moved it to the completed group, and rough-road damage appeared. The rebuilt Godot pack displayed both reactions at 480 × 300 / DPR 2. |
+| `flutter analyze` | No issues in PR #50 |
+| `flutter test` | 114 passed, including travel-time ratios, Harbor curb geometry and a three-star route per level with four-second reloads |
+| Godot `campaign_map_test.gd`, `delivery_test.gd` | Both passed in PR #50, including walkway alignment and sign sizing |
+| Browser playthrough and exported 3D renderer | The rebuilt Godot pack rendered Harbor Shift with Vietnamese labels at 820 × 500. The build 15 playthrough checked 2D order selection and delivery feedback. |
 | Economy and rush simulators | Both pass for the staging 9 follow-up |
 | Firestore rules emulator | 32 of 32 passed. Rules deployed by workflow run 49259078180 |
 | Latest staging build | Build 15 at `1bd7486`. [Firebase APK](https://appdistribution.firebase.google.com/testerapps/1:257870871135:android:5ae5165fa4910d3d0079ea/releases/3lc05js1ufasg) · [Live tracker](https://github.com/vientranquangminh/last-parcel/issues/22) |
