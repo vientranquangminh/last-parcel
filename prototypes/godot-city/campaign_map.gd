@@ -639,7 +639,7 @@ func _marker(text: String, label: String, at: Vector3, fill: Color, ink: Color, 
 	if named:
 		var ui_scale := _trial_ui_scale()
 		marker.custom_minimum_size = Vector2(38, 32) * ui_scale
-		marker.add_theme_font_size_override("font_size", roundi(15.0 * ui_scale))
+		marker.add_theme_font_size_override("font_size", roundi(13.0 * ui_scale))
 	marker.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	marker_layer.add_child(marker)
 	markers.append({"control": marker, "at": at})

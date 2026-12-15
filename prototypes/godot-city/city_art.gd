@@ -71,9 +71,14 @@ func rough_street(parent: Node3D, a: Vector3, b: Vector3) -> void:
 
 func trial_walkway(parent: Node3D, curb: Vector3, building: Vector3) -> void:
 	var span := Vector3(building.x - curb.x, 0, building.z - curb.z)
-	var center := (curb + building) * 0.5
-	center.y = 0.035
-	var walk := box(parent, center, Vector3(0.57, 0.09, maxf(0.2, span.length() - 0.7)), CURB)
+	const road_edge := 0.82
+	const entrance := 1.0
+	var length := span.length() - road_edge - entrance
+	if length <= 0.0:
+		return
+	var center := curb + span.normalized() * (road_edge + length * 0.5)
+	center.y = 0.03
+	var walk := box(parent, center, Vector3(0.46, 0.06, length), Color("#c7ae8e"))
 	walk.rotation.y = atan2(span.x, span.z)
 
 

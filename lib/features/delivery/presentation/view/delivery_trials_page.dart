@@ -99,8 +99,7 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
     final delta = elapsed - _last;
     _last = elapsed;
     final run = _run!;
-    final speed = run.returningEmpty ? 2 : 1;
-    setState(() => run.advance(delta.inMicroseconds * speed / 1e6));
+    setState(() => run.advance(delta.inMicroseconds / 1e6));
     if (!run.finished) return;
     _ticker.stop();
     unawaited(_save(run));
@@ -170,7 +169,6 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
   String _hint(BuildContext context, TrialRun run) {
     final strings = context.localization;
     if (run.started) {
-      if (run.returningEmpty) return strings.trialQuickReturn;
       if (!run.atDepot) return strings.trialDriving;
       return strings.trialReload;
     }
@@ -600,9 +598,7 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
               )
             else
               _action(
-                run.returningEmpty
-                    ? strings.trialQuickReturn
-                    : run.target == trialDepot
+                run.target == trialDepot
                     ? strings.trialReturning
                     : strings.trialReturn,
                 key: const ValueKey('trial-return'),

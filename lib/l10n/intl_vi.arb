@@ -385,7 +385,6 @@
     "trialForkPrompt": "Chọn đường · đường tắt làm hỏng kiện dễ vỡ",
     "trialShortcut": "Đường tắt · {seconds} giây",
     "trialDetour": "Đi vòng · {seconds} giây",
-    "trialQuickReturn": "Về kho ×2",
     "trialGateCloses": "Đường đóng sau {seconds} giây",
     "trialGateOpens": "Đường đang đóng · mở sau {seconds} giây",
     "trialGateOpen": "Đường đã mở",

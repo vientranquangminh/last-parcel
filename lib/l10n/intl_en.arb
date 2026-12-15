@@ -1266,7 +1266,6 @@
         }
       }
     },
-    "trialQuickReturn": "Returning to depot ×2",
     "trialGateCloses": "Road closes in {seconds}s",
     "@trialGateCloses": {
       "placeholders": {

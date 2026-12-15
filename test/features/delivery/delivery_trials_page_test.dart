@@ -29,15 +29,17 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Paved road'), findsOneWidget);
     expect(find.text('Rough road'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('trial-pin-factory')));
+    await tester.pump();
     await tester.tap(find.byKey(const ValueKey('trial-pin-florist')));
     await tester.pump();
     await tester.tap(find.byKey(const ValueKey('trial-dispatch')));
     await tester.pump();
-    await tester.pump(const Duration(seconds: 4, milliseconds: 100));
+    await tester.pump(const Duration(seconds: 3, milliseconds: 100));
 
     final shortcut = find.byKey(const ValueKey('trial-route-shortcut'));
     expect(find.text('Shortcut · 7s'), findsOneWidget);
-    expect(find.text('Detour · 9s'), findsOneWidget);
+    expect(find.text('Detour · 12s'), findsOneWidget);
     await tester.tap(shortcut);
     await tester.pump();
     expect(shortcut, findsNothing);
