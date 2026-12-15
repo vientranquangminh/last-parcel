@@ -1,0 +1,40 @@
+name: Verify map camera and export pack
+
+on:
+  push:
+    branches: [feature/map-pinch-focus]
+
+permissions:
+  contents: read
+
+jobs:
+  export-map:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install Godot 4.5.1
+        run: |
+          set -eu
+          stem=Godot_v4.5.1-stable_linux.x86_64
+          curl --fail --location --retry 3 "https://github.com/godotengine/godot/releases/download/4.5.1-stable/$stem.zip" --output "$RUNNER_TEMP/godot.zip"
+          unzip -q "$RUNNER_TEMP/godot.zip" -d "$RUNNER_TEMP"
+          mv "$RUNNER_TEMP/$stem" "$RUNNER_TEMP/godot"
+      - name: Import assets, test the map, and export the Android pack
+        run: |
+          set -eu
+          godot="$RUNNER_TEMP/godot"
+          project=prototypes/godot-city
+          "$godot" --headless --path "$project" --editor --import
+          "$godot" --headless --path "$project" -s tests/campaign_map_test.gd
+          "$godot" --headless --path "$project" -s tests/delivery_test.gd
+          "$godot" --headless --path "$project" --export-pack "Campaign Map" "$RUNNER_TEMP/map.pck"
+          sha256sum "$RUNNER_TEMP/map.pck"
+          base64 -w 800 "$RUNNER_TEMP/map.pck" | sed 's/^/GODOT_MAP_PACK /'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-map-pack
+          path: ${{ runner.temp }}/map.pck
+          if-no-files-found: error
