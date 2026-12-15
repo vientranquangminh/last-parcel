@@ -30,19 +30,46 @@ abstract final class TrialsColors {
   static const hair = Color(0xff3a2a20);
   static const hairSalt = Color(0xff6d625a);
   static const hairGrey = Color(0xffb4b0aa);
+  static const storm = Color(0xff6c7f8c);
+  static const skyTop = Color(0xff9fd8e6);
+  static const skyDawn = Color(0xffffd9a0);
+  static const sea = Color(0xff4fa3a5);
+  static const seaDeep = Color(0xff2f7f86);
 }
 
 Future<T?> showTrialsDialog<T>(BuildContext context, WidgetBuilder builder) =>
-    showDialog<T>(
+    showGeneralDialog<T>(
       context: context,
-      builder: (context) => Theme(
+      barrierDismissible: true,
+      barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
+      barrierColor: TrialsColors.ink.withValues(alpha: .73),
+      transitionDuration: MediaQuery.disableAnimationsOf(context)
+          ? Duration.zero
+          : const Duration(milliseconds: 280),
+      pageBuilder: (context, _, _) => Theme(
         data: AppTheme.deliveryTheme(Theme.of(context)),
         child: Builder(builder: builder),
       ),
-      barrierColor: TrialsColors.ink.withValues(alpha: .73),
-      animationStyle: MediaQuery.disableAnimationsOf(context)
-          ? AnimationStyle.noAnimation
-          : null,
+      transitionBuilder: (context, animation, _, child) {
+        final rise = CurvedAnimation(
+          parent: animation,
+          curve: const Cubic(.2, 1, .3, 1),
+          reverseCurve: Curves.easeIn,
+        );
+        return FadeTransition(
+          opacity: CurvedAnimation(parent: animation, curve: Curves.easeOut),
+          child: SlideTransition(
+            position: Tween(
+              begin: const Offset(0, .06),
+              end: Offset.zero,
+            ).animate(rise),
+            child: ScaleTransition(
+              scale: Tween(begin: .96, end: 1.0).animate(rise),
+              child: child,
+            ),
+          ),
+        );
+      },
     );
 
 class TrialsDialog extends StatelessWidget {
@@ -67,32 +94,28 @@ class TrialsDialog extends StatelessWidget {
     constraints: const BoxConstraints(maxWidth: 480),
     backgroundColor: Colors.transparent,
     elevation: 0,
-    child: PopIn(
-      from: const Offset(0, .25),
-      scale: .85,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: TrialsColors.ink,
-          borderRadius: BorderRadius.circular(24),
-          boxShadow: const [
-            BoxShadow(
-              color: TrialsColors.shadow,
-              offset: Offset(0, 14),
-              blurRadius: 24,
-            ),
-          ],
-        ),
-        child: Padding(
-          padding: const EdgeInsets.only(bottom: 8),
-          child: Container(
-            clipBehavior: Clip.antiAlias,
-            decoration: BoxDecoration(
-              color: TrialsColors.cream,
-              borderRadius: BorderRadius.circular(24),
-              border: Border.all(color: TrialsColors.hudBorder, width: 2.5),
-            ),
-            child: _body(context),
+    child: DecoratedBox(
+      decoration: BoxDecoration(
+        color: TrialsColors.ink,
+        borderRadius: BorderRadius.circular(24),
+        boxShadow: const [
+          BoxShadow(
+            color: TrialsColors.shadow,
+            offset: Offset(0, 14),
+            blurRadius: 24,
           ),
+        ],
+      ),
+      child: Padding(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: Container(
+          clipBehavior: Clip.antiAlias,
+          decoration: BoxDecoration(
+            color: TrialsColors.cream,
+            borderRadius: BorderRadius.circular(24),
+            border: Border.all(color: TrialsColors.hudBorder, width: 2.5),
+          ),
+          child: _body(context),
         ),
       ),
     ),

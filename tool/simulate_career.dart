@@ -56,11 +56,10 @@ CareerRun simulate(Strategy strategy) {
         if (career.stage != CareerStage.courier) career.insured = true;
       }
       if (strategy == Strategy.balanced || strategy == Strategy.balancedAds) {
-        if (Career.forecastAfter(level) case final disaster?
-            when !career.faced.containsKey(disaster.level)) {
-          final likely = disaster.odds.entries
-              .reduce((a, b) => a.value >= b.value ? a : b)
-              .key;
+        if (Career.hintAfter(level) case final disaster?
+            when !career.faced.containsKey(disaster.level) &&
+                !career.spared.contains(disaster.level)) {
+          final likely = disaster.rumoured;
           final wanted = career.stage.index >= CareerStage.crisis.index ? 2 : 1;
           if (career.defenseOf(likely) < wanted) career.defend(likely);
         }

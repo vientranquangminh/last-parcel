@@ -19,6 +19,22 @@ TrialStreet _street(String from, String to, {bool rough = false}) =>
 
 double trialSeconds(RoadEdge edge) => edge.minutesAt(_speed) * 60;
 
+/// What John drives in a level: each has its own speed and load.
+enum TrialVehicle {
+  rentedScooter(speed: .88, capacity: 2),
+  scooter(speed: 1, capacity: 2),
+  van(speed: .97, capacity: 3),
+  truck(speed: .93, capacity: 4);
+
+  const TrialVehicle({required this.speed, required this.capacity});
+
+  final double speed;
+  final int capacity;
+
+  /// Seconds this vehicle needs to drive [edge].
+  double secondsOn(RoadEdge edge) => trialSeconds(edge) / speed;
+}
+
 double _streetLength(TrialPoint from, TrialPoint to) {
   final x = to.x - from.x;
   final y = to.y - from.y;
@@ -91,6 +107,7 @@ class DeliveryTrial {
     this.depotSite,
     this.closures = const [],
     this.hazard,
+    this.vehicle = TrialVehicle.scooter,
   }) {
     final edges = [
       for (final street in streets)
@@ -144,7 +161,26 @@ class DeliveryTrial {
     depotSite: depotSite,
     closures: closures,
     hazard: hazard,
+    vehicle: vehicle,
   );
+
+  /// A copy of this level driven with [vehicle], scored by [goals].
+  DeliveryTrial withVehicle(TrialVehicle vehicle, List<int> goals) =>
+      DeliveryTrial(
+        number: number,
+        seconds: seconds,
+        parcels: parcels,
+        goals: goals,
+        points: points,
+        streets: streets,
+        buildings: buildings,
+        islands: islands,
+        gate: gate,
+        depotSite: depotSite,
+        closures: closures,
+        hazard: hazard,
+        vehicle: vehicle,
+      );
 
   final int number;
   final int seconds;
@@ -158,6 +194,7 @@ class DeliveryTrial {
   final TrialPoint? depotSite;
   final List<TrialGate> closures;
   final TrialHazard? hazard;
+  final TrialVehicle vehicle;
   late final RoadGraph graph;
   late final List<RoadEdge> _edges;
   final _blockedGraphs = <String, RoadGraph>{};
@@ -551,14 +588,19 @@ class TrialArrival {
 enum TrialRoute { shortcut, detour }
 
 class TrialFork {
-  const TrialFork(this.shortcut, this.detour);
+  const TrialFork(
+    this.shortcut,
+    this.detour, {
+    this.vehicle = TrialVehicle.scooter,
+  });
 
   final List<RoadEdge> shortcut;
   final List<RoadEdge> detour;
+  final TrialVehicle vehicle;
 
   int secondsFor(TrialRoute route) =>
       pathFor(route)
-          .fold<double>(0, (total, edge) => total + trialSeconds(edge))
+          .fold<double>(0, (total, edge) => total + vehicle.secondsOn(edge))
           .ceil();
 
   List<RoadEdge> pathFor(TrialRoute route) =>
@@ -575,7 +617,8 @@ class TrialRun {
   final _loadedAt = <TrialParcel, double>{};
   double? _waitingSince;
   TrialParcel? _queuedPickup;
-  static const capacity = 2;
+  int get capacity => level.vehicle.capacity;
+  double _seconds(RoadEdge edge) => level.vehicle.secondsOn(edge);
 
   double now = 0;
   String node = trialDepot;
@@ -618,7 +661,7 @@ class TrialRun {
     var eta = now;
     for (final parcel in _cargo) {
       for (final edge in level.path(at, parcel.id, eta, safe: false)) {
-        eta += trialSeconds(edge);
+        eta += _seconds(edge);
       }
       eta = math.max(eta, parcel.opensAt.toDouble());
       estimates[parcel] = (eta - 1e-9).ceil();
@@ -634,7 +677,7 @@ class TrialRun {
       _returning || _cargo.isEmpty ? trialDepot : _cargo.first.id;
   double get edgeProgress => active == null
       ? 0
-      : ((now - _edgeStartedAt) / trialSeconds(active!)).clamp(0, 1);
+      : ((now - _edgeStartedAt) / _seconds(active!)).clamp(0, 1);
 
   bool get _carryingFragile =>
       _cargo.any((parcel) => parcel.fragile && !_damaged.contains(parcel));
@@ -649,7 +692,7 @@ class TrialRun {
         final leg = level.path(from, parcel.id, departure, safe: false);
         preview.addAll(leg);
         for (final edge in leg) {
-          departure += trialSeconds(edge);
+          departure += _seconds(edge);
         }
         departure = math.max(departure, parcel.opensAt.toDouble());
         from = parcel.id;
@@ -773,7 +816,7 @@ class TrialRun {
         }
         break;
       }
-      final reaches = _edgeStartedAt + trialSeconds(edge);
+      final reaches = _edgeStartedAt + _seconds(edge);
       now = math.min(until, reaches);
       if (now == reaches) {
         node = edge.to;
@@ -851,7 +894,7 @@ class TrialRun {
         route.any((edge) => edge.isRough)) {
       final detour = level.path(node, target, now, safe: true);
       if (detour.isNotEmpty && detour.first != route.first) {
-        fork = TrialFork(route, detour);
+        fork = TrialFork(route, detour, vehicle: level.vehicle);
         return;
       }
     }

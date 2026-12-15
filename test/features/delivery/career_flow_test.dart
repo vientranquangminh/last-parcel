@@ -39,12 +39,31 @@ Future<Map<String, Object?>> _savedCareer() async {
 void main() {
   testWidgets('a fresh career opens with John\'s story', (tester) async {
     await _pumpPage(tester, {});
-    expect(find.byKey(const ValueKey('story-card')), findsOneWidget);
-    while (find.byKey(const ValueKey('story-card')).evaluate().isNotEmpty) {
-      await tester.tap(find.byKey(const ValueKey('story-continue')));
+    expect(find.byKey(const ValueKey('prologue')), findsOneWidget);
+    expect(find.byKey(const ValueKey('prologue-page-0')), findsOneWidget);
+    var pages = 0;
+    while (find.byKey(const ValueKey('prologue')).evaluate().isNotEmpty) {
+      if (find.byKey(const ValueKey('prologue-cast')).evaluate().isNotEmpty) {
+        expect(find.byKey(const ValueKey('cast-john')), findsOneWidget);
+        expect(find.byKey(const ValueKey('cast-mai')), findsOneWidget);
+        expect(find.byKey(const ValueKey('cast-tuan')), findsOneWidget);
+      }
+      await tester.tap(find.byKey(const ValueKey('prologue-next')));
       await tester.pumpAndSettle();
+      pages++;
     }
+    expect(pages, greaterThan(5));
     expect(tester.takeException(), isNull);
+    expect(await _savedCareer(), containsPair('seen', contains('intro')));
+  });
+
+  testWidgets('the prologue can be skipped and is not shown again', (
+    tester,
+  ) async {
+    await _pumpPage(tester, {});
+    await tester.tap(find.byKey(const ValueKey('prologue-skip')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('prologue')), findsNothing);
     expect(await _savedCareer(), containsPair('seen', contains('intro')));
   });
 
@@ -164,5 +183,88 @@ void main() {
     await tester.pump();
     await tester.pump();
     expect(find.text('120 coins'), findsOneWidget);
+  });
+
+  testWidgets('the garage swaps the vehicle John drives', (tester) async {
+    await _pumpPage(tester, {
+      'trial_stars_1': 3,
+      'career_v1': jsonEncode({
+        'seed': 1,
+        'goals': ['scooter'],
+        'seen': ['intro'],
+      }),
+    });
+    await tester.tap(find.byKey(const ValueKey('career-vehicle')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('career-garage')), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('career-vehicle-scooter')),
+      findsOneWidget,
+    );
+    await tester.tap(_button('career-vehicle-rentedScooter'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('career-garage')), findsNothing);
+    expect(await _savedCareer(), containsPair('vehicle', 'rentedScooter'));
+  });
+
+  for (final (seed, struck) in [(1, true), (5, false)]) {
+    testWidgets(
+      'a disaster level reveals ${struck ? 'a strike' : 'a false '
+                'alarm'} only once it starts',
+      (tester) async {
+        await _pumpPage(tester, {
+          for (var level = 1; level <= 13; level++) 'trial_stars_$level': 3,
+          'career_v1': jsonEncode({
+            'seed': seed,
+            'seen': ['intro', 'hint-14'],
+          }),
+        });
+        expect(find.byKey(const ValueKey('career-hint')), findsOneWidget);
+        expect(find.byKey(const ValueKey('career-strike')), findsNothing);
+        await tester.tap(find.byKey(const ValueKey('trial-continue')));
+        await tester.pumpAndSettle();
+        expect(
+          find.byKey(ValueKey(struck ? 'career-strike' : 'career-spared')),
+          findsOneWidget,
+        );
+        await tester.tap(find.byKey(const ValueKey('career-alarm-go')));
+        await tester.pumpAndSettle();
+        expect(find.byKey(const ValueKey('career-alarm-go')), findsNothing);
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
+
+  testWidgets('the goals timeline hides the stages John has not reached', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: CareerGoalsDialog(
+            career: Career(savings: 400),
+            stars: 0,
+            cleared: 0,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('career-buy-scooter')), findsOneWidget);
+    for (final stage in [
+      CareerStage.shop,
+      CareerStage.carrier,
+      CareerStage.crisis,
+    ]) {
+      expect(
+        find.descendant(
+          of: find.byKey(ValueKey('career-stage-${stage.name}')),
+          matching: find.text('???'),
+        ),
+        findsWidgets,
+      );
+    }
   });
 }

@@ -104,6 +104,13 @@ func _run() -> void:
 	snapshot.event = ""
 	map_view.set_scene(snapshot)
 	_expect(map_view.rain == null, "Clear days stop the rain.")
+	for model in ["rented", "scooter", "van", "truck"]:
+		snapshot.van = model
+		map_view.set_scene(snapshot)
+		_expect(map_view.vehicle.get_node_or_null("Exhaust") is CPUParticles3D,
+			"The %s puffs exhaust while it drives." % model)
+	snapshot.van = "van"
+	map_view.set_scene(snapshot)
 	var plain := _descendants(map_view.land)
 	snapshot.roads[0].project = true
 	map_view.set_scene(snapshot)

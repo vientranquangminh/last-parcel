@@ -1135,8 +1135,8 @@
     "trialRoughName": "Fragile Freight",
     "trialHarborName": "Harbor Run",
     "trialFirstPick": "Tap the bakery parcel to load it.",
-    "trialFirstGo": "Tap Dispatch. The van will drive to the bakery.",
-    "trialPairHint": "The van holds two parcels. Take both early orders on the same trip.",
+    "trialFirstGo": "Tap Dispatch. John will ride to the bakery.",
+    "trialPairHint": "The scooter holds two parcels. Take both early orders on the same trip.",
     "trialBridgeHint": "The bridge closes shortly after dispatch. Which side should you serve first?",
     "trialRoughHint": "The factory order is urgent. A shortcut helps regular cargo but can damage the florist’s parcel.",
     "trialHarborHint": "The early bridge window is short. Choose which two parcels to take across.",
@@ -1377,7 +1377,7 @@
     }
   },
   "trialReceivingTip": "Use the time before the receiver opens to deliver another parcel.",
-  "trialExpressTip": "Plan a short first trip so the van can return for the express pickup.",
+  "trialExpressTip": "Plan a short first trip so John can return for the express pickup.",
   "trialPairingTip": "Give the urgent stop a trip without fragile cargo so it can use the shortcut.",
   "trialGeneralTip": "Compare the first trip and the time you need to return to the depot.",
   "trialWatchHint": "Watch one ad to reveal the first trip",
@@ -1527,28 +1527,6 @@
   "careerDefenseStorm": "Storm shutters",
   "careerDefenseQuake": "Reinforced depot",
   "careerDefenseHeat": "Cool boxes",
-  "careerOdds": "{hazard} {percent}%",
-  "@careerOdds": {
-    "placeholders": {
-      "hazard": {
-        "type": "String"
-      },
-      "percent": {
-        "type": "int"
-      }
-    }
-  },
-  "careerForecast": "Forecast for level {level}: {odds}",
-  "@careerForecast": {
-    "placeholders": {
-      "level": {
-        "type": "int"
-      },
-      "odds": {
-        "type": "String"
-      }
-    }
-  },
   "careerDefenseLevel": "Level {level} of 2 · cuts {percent}% of the loss",
   "@careerDefenseLevel": {
     "placeholders": {
@@ -1748,8 +1726,6 @@
   "storyLan": "Lan",
   "storyRadio": "Radio",
   "storyBank": "Your loan is cleared, Mr. John. Few businesses recover that fast.",
-  "storyIntro1": "Twenty-four, a borrowed scooter and a phone full of orders. Mai says if I save enough, we can get married.",
-  "storyIntro2": "Deliver on time, save every coin, and don't get soaked!",
   "storyScooter": "My own scooter at last. No more borrowing my cousin's.",
   "storyRing": "The ring is in my pocket. Now I just need the courage.",
   "storyWedding": "We're married! Let's dream bigger: a depot of our own.",
@@ -1758,24 +1734,115 @@
   "storyHouse": "A house with a garden. John, I think there's room for one more.",
   "storyBaby": "Meet Lan! Someone has to pay for her milk, boss.",
   "storyHarbor": "A branch at the harbor. The ships bring work every day.",
-  "storyFleet": "Four vans with our logo. We're a real carrier now.",
+  "storyFleet": "Vans with our logo, and a big truck for the heavy runs. We're a real carrier now.",
   "storyRepair": "The depot stands again, stronger than before.",
   "storyRival": "The rival that laughed at us sold us their trucks. Funny how life turns.",
   "storyCity": "Our second city. Lan cut the ribbon.",
   "storyUniversity": "I got into university, Dad! Thank you for every parcel you carried.",
   "storyRetire1": "Fifty years old. Lan runs the dispatch board better than I ever did.",
   "storyRetire2": "Retire, love. The company will keep going, and you can still drive on weekends.",
-  "storyForecast": "{odds} expected on level {level}. Prepare now, or pay later.",
-  "@storyForecast": {
+  "storyAftermathReady": "We were ready. While others clean up, we take the rebuilding contracts.",
+  "storyAftermathHurt": "It hurts, but we're still standing. We'll rebuild.",
+  "storyTuan": "Tuan",
+  "storyBankName": "Bank",
+  "storyTagJohn": "courier",
+  "storyTagMai": "John's girlfriend",
+  "storyTagMaiWife": "John's wife",
+  "storyTagTuan": "John's cousin, mechanic",
+  "storyTagLan": "John and Mai's daughter",
+  "storyTagRadio": "Harbor FM",
+  "storyTagBank": "City Bank",
+  "castTitle": "People in John's life",
+  "castLater": "You'll meet them later",
+  "castBioJohn": "24, a courier with a phone full of orders and a dream bigger than the harbor.",
+  "castQuoteJohn": "One parcel at a time. One day, a whole company.",
+  "castBioMai": "Keeps the books at the market and every plan John forgets.",
+  "castQuoteMai": "Every coin counts, John. I wrote it down.",
+  "castBioTuan": "Fixes anything with wheels. Rents John his old scooter.",
+  "castQuoteTuan": "She squeaks and she's slow, but she's never let me down. Mostly.",
+  "castBioRadio": "Harbor City's morning radio: news, gossip and weather that isn't always right.",
+  "castQuoteRadio": "The sky can't keep a secret, if you listen.",
+  "castBioLan": "Born into a family that delivers. Smarter than both her parents.",
+  "castQuoteLan": "Dad, why don't we use the bridge at rush hour?",
+  "castBioBank": "Lends money when disaster leaves John short.",
+  "prologueScene1": "Harbor City. Ships come in at dawn, and every box they bring needs someone to carry it the last mile.",
+  "prologueScene2": "John is 24. A rented room, a phone full of orders, and a dream bigger than the harbor: a delivery company of his own.",
+  "prologueMeet": "Meet the people in John's life",
+  "prologueTuan": "Here, cousin. My old scooter. She's slow and carries two parcels at most, but she runs. Bring her back in one piece!",
+  "prologueMai": "Save every coin, John. Your own scooter first, a faster one. Then... maybe a ring?",
+  "prologueJohn": "Deal. Fast, careful, on time. Watch me.",
+  "prologueRadio": "Good morning, Harbor City! Rain, heat, storms: this season, anything goes. Nobody can tell you when. Listen for the signs.",
+  "prologueScene3": "Deliver on time to earn coins, and spend them on John's life goals. Disasters never announce themselves: when people start talking, decide whether to prepare, or gamble.",
+  "prologueSkip": "Skip",
+  "prologueNext": "Next",
+  "prologueStart": "Start the story",
+  "careerRumour": "Rumour",
+  "careerHintRain": "My knee aches today. Grandma always said that means rain is coming.",
+  "careerHintFlood": "The river is running higher than usual for this time of year.",
+  "careerHintStorm": "The seagulls are flying inland. The old fishermen are tying down their boats.",
+  "careerHintQuake": "Some wells in the hills turned cloudy overnight, and the dogs won't stop barking.",
+  "careerHintHeat": "Not a cloud in weeks. The ice shop sold out before noon.",
+  "careerPrepareCalm": "All quiet in town. Nobody is talking about the weather.",
+  "careerPrepareMaybe": "Maybe nothing, maybe something. Defenses and insurance cost money either way.",
+  "careerStrikeTitle": "{hazard}!",
+  "@careerStrikeTitle": {
     "placeholders": {
-      "odds": {
+      "hazard": {
         "type": "String"
+      }
+    }
+  },
+  "careerStrikeBody": "It's really happening, and there is no {defense}. Be quick and careful!",
+  "@careerStrikeBody": {
+    "placeholders": {
+      "defense": {
+        "type": "String"
+      }
+    }
+  },
+  "careerStrikeProtected": "It's really happening, but the {defense} is ready.",
+  "@careerStrikeProtected": {
+    "placeholders": {
+      "defense": {
+        "type": "String"
+      }
+    }
+  },
+  "careerStrikeGo": "Let's go!",
+  "careerSparedTitle": "False alarm",
+  "careerSpared": "The {hazard} never came. Clear skies today!",
+  "@careerSpared": {
+    "placeholders": {
+      "hazard": {
+        "type": "String"
+      }
+    }
+  },
+  "careerVehicleRented": "Rented scooter",
+  "careerVehicleScooter": "Own scooter",
+  "careerVehicleVan": "Van",
+  "careerVehicleTruck": "Truck",
+  "careerGarage": "Garage",
+  "careerVehicleStats": "Speed {speed}% · carries {count}",
+  "@careerVehicleStats": {
+    "placeholders": {
+      "speed": {
+        "type": "int"
       },
-      "level": {
+      "count": {
         "type": "int"
       }
     }
   },
-  "storyAftermathReady": "We were ready. While others clean up, we take the rebuilding contracts.",
-  "storyAftermathHurt": "It hurts, but we're still standing. We'll rebuild."
+  "careerVehicleUnlock": "Comes with: {goal}",
+  "@careerVehicleUnlock": {
+    "placeholders": {
+      "goal": {
+        "type": "String"
+      }
+    }
+  },
+  "careerVehicleDrive": "Drive",
+  "careerVehicleDriving": "Driving",
+  "careerGoalSecret": "???"
 }

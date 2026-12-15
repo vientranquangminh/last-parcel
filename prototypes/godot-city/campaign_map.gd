@@ -781,8 +781,15 @@ func _drive(courier: Node3D, segments: Array, minutes: float, parked: Vector3) -
 	if state.get("trial", false) and progress != null and not segments.is_empty() and segments[0].get("rough", false):
 		shake = sin(float(progress) * TAU * 5.0)
 		at.y += absf(shake) * 0.15
+	var clock := Time.get_ticks_msec()
+	if courier.position.distance_to(at) > 0.001:
+		courier.set_meta("moved_at", clock)
+	var moving: bool = clock - int(courier.get_meta("moved_at", -1000)) < 300
 	courier.position = at
 	courier.rotation = Vector3(0, angle, shake * 0.10)
+	var exhaust := courier.get_node_or_null("Exhaust") as CPUParticles3D
+	if exhaust != null and exhaust.emitting != moving:
+		exhaust.emitting = moving
 
 
 func _trial_site(id: String) -> Vector3:

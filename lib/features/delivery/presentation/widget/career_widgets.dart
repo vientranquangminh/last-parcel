@@ -7,10 +7,11 @@ import '../../data/model/career.dart';
 import '../../data/model/delivery_trial.dart';
 import '../../data/model/trial_campaign.dart';
 import 'career_motion.dart';
+import 'career_story.dart';
 import 'trials_dialog.dart';
 import 'trials_result_dialog.dart';
 
-enum StorySpeaker { john, mai, lan, radio, bank }
+enum StorySpeaker { john, mai, tuan, lan, radio, bank }
 
 typedef StoryLine = ({StorySpeaker speaker, String text});
 
@@ -81,20 +82,6 @@ IconData hazardIcon(TrialHazardKind kind) => switch (kind) {
   TrialHazardKind.heat => Icons.wb_sunny_rounded,
 };
 
-/// The forecast odds as one line, most likely first.
-String forecastOdds(BuildContext context, CareerDisaster disaster) {
-  final entries = disaster.odds.entries.toList()
-    ..sort((a, b) => b.value.compareTo(a.value));
-  return entries
-      .map(
-        (entry) => context.localization.careerOdds(
-          hazardName(context, entry.key),
-          entry.value,
-        ),
-      )
-      .join(' · ');
-}
-
 /// The line shown in a level played under [hazard].
 String hazardBanner(BuildContext context, TrialHazard hazard) {
   final strings = context.localization;
@@ -151,14 +138,22 @@ Future<void> showStory(
   BuildContext context,
   List<StoryLine> lines, {
   required int age,
-}) =>
-    showTrialsDialog<void>(context, (_) => _StoryCard(lines: lines, age: age));
+  bool married = false,
+}) => showTrialsDialog<void>(
+  context,
+  (_) => _StoryCard(lines: lines, age: age, married: married),
+);
 
 class _StoryCard extends StatefulWidget {
-  const _StoryCard({required this.lines, required this.age});
+  const _StoryCard({
+    required this.lines,
+    required this.age,
+    required this.married,
+  });
 
   final List<StoryLine> lines;
   final int age;
+  final bool married;
 
   @override
   State<_StoryCard> createState() => _StoryCardState();
@@ -171,13 +166,8 @@ class _StoryCardState extends State<_StoryCard> {
   Widget build(BuildContext context) {
     final strings = context.localization;
     final line = widget.lines[_index];
-    final name = switch (line.speaker) {
-      StorySpeaker.john => strings.storyJohn,
-      StorySpeaker.mai => strings.storyMai,
-      StorySpeaker.lan => strings.storyLan,
-      StorySpeaker.radio => strings.storyRadio,
-      StorySpeaker.bank => strings.storyBank,
-    };
+    final name = storySpeakerName(context, line.speaker);
+    final tag = storySpeakerTag(context, line.speaker, married: widget.married);
     final last = _index == widget.lines.length - 1;
     final motion = careerMotion(context);
     return Dialog(
@@ -186,139 +176,149 @@ class _StoryCardState extends State<_StoryCard> {
       elevation: 0,
       insetPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
       constraints: const BoxConstraints(maxWidth: 540),
-      child: PopIn(
-        from: const Offset(0, .5),
-        child: Stack(
-          clipBehavior: Clip.none,
-          children: [
-            Padding(
-              padding: const EdgeInsets.only(top: 16),
-              child: Raised(
-                face: TrialsColors.cream,
-                edge: TrialsColors.slabEdge,
-                depth: 8,
-                radius: 24,
-                padding: const EdgeInsets.fromLTRB(14, 20, 14, 12),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    AnimatedSwitcher(
-                      duration: motion
-                          ? const Duration(milliseconds: 420)
-                          : Duration.zero,
-                      transitionBuilder: (child, animation) => ScaleTransition(
-                        scale: CurvedAnimation(
-                          parent: animation,
-                          curve: Curves.elasticOut,
-                        ),
-                        child: child,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(top: 16),
+            child: Raised(
+              face: TrialsColors.cream,
+              edge: TrialsColors.slabEdge,
+              depth: 8,
+              radius: 24,
+              padding: const EdgeInsets.fromLTRB(14, 20, 14, 12),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  AnimatedSwitcher(
+                    duration: motion
+                        ? const Duration(milliseconds: 420)
+                        : Duration.zero,
+                    transitionBuilder: (child, animation) => ScaleTransition(
+                      scale: CurvedAnimation(
+                        parent: animation,
+                        curve: Curves.elasticOut,
                       ),
-                      child: Raised(
-                        key: ValueKey('story-portrait-$_index'),
-                        face: TrialsColors.mint,
-                        edge: TrialsColors.tealDeep,
-                        radius: 20,
-                        depth: 5,
-                        shadow: false,
-                        padding: const EdgeInsets.all(4),
-                        child: CareerPortrait(
-                          speaker: line.speaker,
-                          age: widget.age,
-                          size: 74,
-                        ),
+                      child: child,
+                    ),
+                    child: Raised(
+                      key: ValueKey('story-portrait-$_index'),
+                      face: TrialsColors.mint,
+                      edge: TrialsColors.tealDeep,
+                      radius: 20,
+                      depth: 5,
+                      shadow: false,
+                      padding: const EdgeInsets.all(4),
+                      child: CareerPortrait(
+                        speaker: line.speaker,
+                        age: widget.age,
+                        size: 74,
                       ),
                     ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          _Typewriter(
-                            key: ValueKey('story-line-$_index'),
-                            text: line.text,
-                          ),
-                          const SizedBox(height: 10),
-                          Row(
-                            children: [
-                              for (var i = 0; i < widget.lines.length; i++)
-                                AnimatedContainer(
-                                  duration: const Duration(milliseconds: 250),
-                                  margin: const EdgeInsetsDirectional.only(
-                                    end: 4,
-                                  ),
-                                  width: i == _index ? 18 : 8,
-                                  height: 8,
-                                  decoration: BoxDecoration(
-                                    color: i <= _index
-                                        ? TrialsColors.goldDeep
-                                        : TrialsColors.socket,
-                                    borderRadius: BorderRadius.circular(4),
-                                  ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        _Typewriter(
+                          key: ValueKey('story-line-$_index'),
+                          text: line.text,
+                        ),
+                        const SizedBox(height: 10),
+                        Row(
+                          children: [
+                            for (var i = 0; i < widget.lines.length; i++)
+                              AnimatedContainer(
+                                duration: const Duration(milliseconds: 250),
+                                margin: const EdgeInsetsDirectional.only(
+                                  end: 4,
                                 ),
-                              const Spacer(),
-                              SizedBox(
-                                width: 160,
-                                child: ChunkyButton(
-                                  key: const ValueKey('story-continue'),
-                                  label: strings.storyContinue,
-                                  icon: last
-                                      ? Icons.check_rounded
-                                      : Icons.arrow_forward_rounded,
-                                  face: TrialsColors.gold,
-                                  edge: TrialsColors.goldDeep,
-                                  onPressed: () => last
-                                      ? Navigator.of(context).pop()
-                                      : setState(() => _index++),
+                                width: i == _index ? 18 : 8,
+                                height: 8,
+                                decoration: BoxDecoration(
+                                  color: i <= _index
+                                      ? TrialsColors.goldDeep
+                                      : TrialsColors.socket,
+                                  borderRadius: BorderRadius.circular(4),
                                 ),
                               ),
-                            ],
+                            const Spacer(),
+                            SizedBox(
+                              width: 160,
+                              child: ChunkyButton(
+                                key: const ValueKey('story-continue'),
+                                label: strings.storyContinue,
+                                icon: last
+                                    ? Icons.check_rounded
+                                    : Icons.arrow_forward_rounded,
+                                face: TrialsColors.gold,
+                                edge: TrialsColors.goldDeep,
+                                onPressed: () => last
+                                    ? Navigator.of(context).pop()
+                                    : setState(() => _index++),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          PositionedDirectional(
+            start: 104,
+            top: 0,
+            child: AnimatedSwitcher(
+              duration: motion
+                  ? const Duration(milliseconds: 360)
+                  : Duration.zero,
+              transitionBuilder: (child, animation) => ScaleTransition(
+                scale: CurvedAnimation(
+                  parent: animation,
+                  curve: Curves.easeOutBack,
+                ),
+                child: child,
+              ),
+              child: Raised(
+                key: ValueKey('story-name-$_index'),
+                face: TrialsColors.gold,
+                edge: TrialsColors.goldDeep,
+                radius: 12,
+                depth: 4,
+                shadow: false,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 3,
+                ),
+                child: Text.rich(
+                  TextSpan(
+                    text: name,
+                    children: [
+                      if (tag.isNotEmpty)
+                        TextSpan(
+                          text: '  ·  $tag',
+                          style: const TextStyle(
+                            color: TrialsColors.goldShade,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w800,
                           ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            PositionedDirectional(
-              start: 104,
-              top: 0,
-              child: AnimatedSwitcher(
-                duration: motion
-                    ? const Duration(milliseconds: 360)
-                    : Duration.zero,
-                transitionBuilder: (child, animation) => ScaleTransition(
-                  scale: CurvedAnimation(
-                    parent: animation,
-                    curve: Curves.easeOutBack,
+                        ),
+                    ],
                   ),
-                  child: child,
-                ),
-                child: Raised(
-                  key: ValueKey('story-name-$_index'),
-                  face: TrialsColors.gold,
-                  edge: TrialsColors.goldDeep,
-                  radius: 12,
-                  depth: 4,
-                  shadow: false,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 3,
-                  ),
-                  child: Text(
-                    name,
-                    style: const TextStyle(
-                      color: TrialsColors.ink,
-                      fontSize: 15,
-                      fontWeight: FontWeight.w900,
-                    ),
+                  style: const TextStyle(
+                    color: TrialsColors.ink,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w900,
                   ),
                 ),
               ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -424,6 +424,7 @@ class _FacePainter extends CustomPainter {
     final shirt = switch (speaker) {
       StorySpeaker.john => TrialsColors.tealDeep,
       StorySpeaker.mai => TrialsColors.coral,
+      StorySpeaker.tuan => TrialsColors.hud,
       _ => TrialsColors.gold,
     };
     canvas.drawOval(
@@ -434,7 +435,7 @@ class _FacePainter extends CustomPainter {
       ),
       paint..color = shirt,
     );
-    if (speaker != StorySpeaker.john) {
+    if (speaker != StorySpeaker.john && speaker != StorySpeaker.tuan) {
       canvas.drawRRect(
         RRect.fromRectAndRadius(
           Rect.fromCenter(
@@ -487,6 +488,24 @@ class _FacePainter extends CustomPainter {
     for (final side in [-1.0, 1.0]) {
       canvas.drawCircle(c + Offset(side * r * .17, -r * .08), r * .05, paint);
     }
+    if (speaker == StorySpeaker.tuan) {
+      canvas
+        ..drawRRect(
+          RRect.fromRectAndRadius(
+            Rect.fromCenter(
+              center: c + Offset(0, r * .05),
+              width: r * .42,
+              height: r * .1,
+            ),
+            Radius.circular(r * .05),
+          ),
+          Paint()..color = hair,
+        )
+        ..drawRect(
+          Rect.fromLTWH(c.dx - r * .5, c.dy - r * .42, r, r * .1),
+          Paint()..color = TrialsColors.coral,
+        );
+    }
     canvas
       ..drawArc(
         Rect.fromCenter(
@@ -518,20 +537,24 @@ class _FacePainter extends CustomPainter {
       oldDelegate.speaker != speaker || oldDelegate.age != age;
 }
 
-/// The level list header: John, his stage, savings, next goal and the forecast.
+/// The level list header: John, his stage, savings, next goal and the latest rumour.
 class CareerHeader extends StatelessWidget {
   const CareerHeader({
     super.key,
     required this.career,
-    required this.forecast,
+    required this.hint,
     required this.onGoals,
     required this.onPrepare,
+    required this.onGarage,
+    required this.onCast,
   });
 
   final Career career;
-  final CareerDisaster? forecast;
+  final CareerDisaster? hint;
   final VoidCallback onGoals;
   final VoidCallback onPrepare;
+  final VoidCallback onGarage;
+  final VoidCallback onCast;
 
   @override
   Widget build(BuildContext context) {
@@ -576,6 +599,49 @@ class CareerHeader extends StatelessWidget {
               edge: TrialsColors.tealDeep,
             ),
           ),
+      ],
+    );
+    final buttons = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        ChunkyRoundButton(
+          key: const ValueKey('career-cast'),
+          icon: Icons.groups_rounded,
+          tooltip: strings.castTitle,
+          face: TrialsColors.mint,
+          edge: TrialsColors.tealDeep,
+          size: 40,
+          onPressed: onCast,
+        ),
+        const SizedBox(width: 6),
+        ChunkyRoundButton(
+          key: const ValueKey('career-vehicle'),
+          icon: vehicleIcon(career.vehicle),
+          tooltip:
+              '${strings.careerGarage}: '
+              '${vehicleName(context, career.vehicle)}',
+          face: TrialsColors.mint,
+          edge: TrialsColors.tealDeep,
+          size: 40,
+          onPressed: onGarage,
+        ),
+        const SizedBox(width: 6),
+        ChunkyRoundButton(
+          key: const ValueKey('career-goals'),
+          icon: Icons.favorite_rounded,
+          tooltip: strings.careerGoals,
+          face: TrialsColors.coral,
+          edge: TrialsColors.coralDeep,
+          onPressed: onGoals,
+        ),
+        const SizedBox(width: 6),
+        ChunkyRoundButton(
+          key: const ValueKey('career-prepare'),
+          icon: Icons.shield_rounded,
+          tooltip: strings.careerPrepare,
+          badge: hint != null,
+          onPressed: onPrepare,
+        ),
       ],
     );
     return Padding(
@@ -661,35 +727,32 @@ class CareerHeader extends StatelessWidget {
                     ],
                   ),
                 ),
-                if (!compact) ...[const SizedBox(width: 10), money],
-                const SizedBox(width: 8),
-                ChunkyRoundButton(
-                  key: const ValueKey('career-goals'),
-                  icon: Icons.favorite_rounded,
-                  tooltip: strings.careerGoals,
-                  face: TrialsColors.coral,
-                  edge: TrialsColors.coralDeep,
-                  onPressed: onGoals,
-                ),
-                const SizedBox(width: 6),
-                ChunkyRoundButton(
-                  key: const ValueKey('career-prepare'),
-                  icon: Icons.shield_rounded,
-                  tooltip: strings.careerPrepare,
-                  badge: forecast != null,
-                  onPressed: onPrepare,
-                ),
+                if (!compact) ...[
+                  const SizedBox(width: 10),
+                  Flexible(child: money),
+                  const SizedBox(width: 8),
+                  buttons,
+                ],
               ],
             ),
-            if (compact) ...[const SizedBox(height: 4), money],
-            if (forecast case final disaster?)
+            if (compact) ...[
+              const SizedBox(height: 6),
+              Row(
+                children: [
+                  Expanded(child: money),
+                  const SizedBox(width: 6),
+                  buttons,
+                ],
+              ),
+            ],
+            if (hint case final disaster?)
               Padding(
                 padding: const EdgeInsets.only(top: 6),
                 child: PopIn(
-                  key: ValueKey('career-forecast-${disaster.level}'),
-                  from: const Offset(-.2, 0),
-                  scale: .9,
-                  child: _ForecastBanner(disaster: disaster),
+                  key: ValueKey('career-hint-${disaster.level}'),
+                  child: _RumourBanner(
+                    line: hintLine(context, disaster.rumoured),
+                  ),
                 ),
               ),
           ],
@@ -699,65 +762,51 @@ class CareerHeader extends StatelessWidget {
   }
 }
 
-class _ForecastBanner extends StatelessWidget {
-  const _ForecastBanner({required this.disaster});
+class _RumourBanner extends StatelessWidget {
+  const _RumourBanner({required this.line});
 
-  final CareerDisaster disaster;
+  final StoryLine line;
 
   @override
-  Widget build(BuildContext context) => ClipRRect(
-    key: const ValueKey('career-forecast'),
-    borderRadius: BorderRadius.circular(12),
-    child: DecoratedBox(
-      decoration: BoxDecoration(
-        color: TrialsColors.coralDeep,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: TrialsColors.gold, width: 2),
-      ),
-      child: CustomPaint(
-        painter: HazardStripes(
-          color: TrialsColors.coral.withValues(alpha: .45),
-        ),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
-          child: Row(
-            children: [
-              Shake(
-                child: Container(
-                  padding: const EdgeInsets.all(4),
-                  decoration: const BoxDecoration(
-                    color: TrialsColors.gold,
-                    shape: BoxShape.circle,
+  Widget build(BuildContext context) => DecoratedBox(
+    key: const ValueKey('career-hint'),
+    decoration: BoxDecoration(
+      color: TrialsColors.ink.withValues(alpha: .45),
+      borderRadius: BorderRadius.circular(12),
+      border: Border.all(color: TrialsColors.hudBorder),
+    ),
+    child: Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      child: Row(
+        children: [
+          CareerPortrait(speaker: line.speaker, age: 24, size: 24),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text.rich(
+              TextSpan(
+                children: [
+                  TextSpan(
+                    text: '${context.localization.careerRumour}  ',
+                    style: const TextStyle(
+                      color: TrialsColors.gold,
+                      fontStyle: FontStyle.normal,
+                      fontWeight: FontWeight.w900,
+                    ),
                   ),
-                  child: Icon(
-                    hazardIcon(disaster.odds.keys.first),
-                    color: TrialsColors.ink,
-                    size: 16,
-                  ),
-                ),
+                  TextSpan(text: '“${line.text}”'),
+                ],
               ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  context.localization.careerForecast(
-                    disaster.level,
-                    forecastOdds(context, disaster),
-                  ),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: TrialsColors.cream,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w900,
-                    shadows: [
-                      Shadow(color: TrialsColors.ink, offset: Offset(0, 1)),
-                    ],
-                  ),
-                ),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                color: TrialsColors.mint,
+                fontSize: 12,
+                fontStyle: FontStyle.italic,
+                fontWeight: FontWeight.w700,
               ),
-            ],
+            ),
           ),
-        ),
+        ],
       ),
     ),
   );
@@ -790,12 +839,16 @@ class _Pill extends StatelessWidget {
       children: [
         Icon(icon, size: 15, color: TrialsColors.ink),
         const SizedBox(width: 4),
-        Text(
-          label,
-          style: const TextStyle(
-            color: TrialsColors.ink,
-            fontSize: 12,
-            fontWeight: FontWeight.w900,
+        Flexible(
+          child: Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              color: TrialsColors.ink,
+              fontSize: 12,
+              fontWeight: FontWeight.w900,
+            ),
           ),
         ),
       ],
@@ -830,20 +883,125 @@ class CareerGoalsDialog extends StatelessWidget {
         shrinkWrap: true,
         padding: const EdgeInsets.all(12),
         children: [
-          for (final (index, goal) in LifeGoal.of(career.stage).indexed)
-            PopIn(
-              index: index,
-              child: _GoalRow(
-                goal: goal,
-                block: career.blockOf(goal, stars: stars, cleared: cleared),
-                stars: stars,
-                missing: goal.cost - career.savings,
+          for (final stage in CareerStage.values)
+            if (stage == career.stage) ...[
+              _StageLabel(stage: stage, state: _StageState.now),
+              for (final (index, goal) in LifeGoal.of(stage).indexed)
+                PopIn(
+                  index: index,
+                  child: _GoalRow(
+                    goal: goal,
+                    block: career.blockOf(goal, stars: stars, cleared: cleared),
+                    stars: stars,
+                    missing: goal.cost - career.savings,
+                  ),
+                ),
+            ] else
+              _StageSummary(
+                stage: stage,
+                done: stage.index < career.stage.index,
               ),
-            ),
         ],
       ),
     );
   }
+}
+
+enum _StageState { done, now, later }
+
+class _StageLabel extends StatelessWidget {
+  const _StageLabel({required this.stage, required this.state});
+
+  final CareerStage stage;
+  final _StageState state;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 6, top: 2),
+    child: Row(
+      children: [
+        Icon(
+          switch (state) {
+            _StageState.done => Icons.check_circle_rounded,
+            _StageState.now => Icons.flag_rounded,
+            _StageState.later => Icons.lock_rounded,
+          },
+          size: 18,
+          color: state == _StageState.later
+              ? TrialsColors.socketDeep
+              : TrialsColors.tealDeep,
+        ),
+        const SizedBox(width: 6),
+        Text(
+          careerStageName(context, stage),
+          style: TextStyle(
+            color: state == _StageState.later
+                ? TrialsColors.inkSoft
+                : TrialsColors.ink,
+            fontSize: 14,
+            fontWeight: FontWeight.w900,
+          ),
+        ),
+        const SizedBox(width: 8),
+        const Expanded(
+          child: Divider(color: TrialsColors.border, thickness: 2),
+        ),
+      ],
+    ),
+  );
+}
+
+class _StageSummary extends StatelessWidget {
+  const _StageSummary({required this.stage, required this.done});
+
+  final CareerStage stage;
+  final bool done;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    key: ValueKey('career-stage-${stage.name}'),
+    padding: const EdgeInsets.only(bottom: 8),
+    child: Opacity(
+      opacity: done ? .85 : .7,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _StageLabel(
+            stage: stage,
+            state: done ? _StageState.done : _StageState.later,
+          ),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              for (final goal in LifeGoal.of(stage))
+                Raised(
+                  face: done ? TrialsColors.mint : TrialsColors.socket,
+                  edge: done ? TrialsColors.tealDeep : TrialsColors.socketDeep,
+                  radius: 10,
+                  depth: 3,
+                  shadow: false,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 3,
+                  ),
+                  child: Text(
+                    done
+                        ? lifeGoalName(context, goal)
+                        : context.localization.careerGoalSecret,
+                    style: const TextStyle(
+                      color: TrialsColors.ink,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ],
+      ),
+    ),
+  );
 }
 
 class _GoalRow extends StatelessWidget {
@@ -963,17 +1121,17 @@ class _GoalRow extends StatelessWidget {
   }
 }
 
-/// Defenses, insurance and vans, bought ahead of the forecast disaster.
+/// Defenses, insurance and vans, bought on a hunch before a disaster that may never come.
 class CareerPrepareDialog extends StatefulWidget {
   const CareerPrepareDialog({
     super.key,
     required this.career,
-    required this.forecast,
+    required this.hint,
     required this.onChanged,
   });
 
   final Career career;
-  final CareerDisaster? forecast;
+  final CareerDisaster? hint;
   final VoidCallback onChanged;
 
   @override
@@ -991,7 +1149,7 @@ class _CareerPrepareDialogState extends State<CareerPrepareDialog> {
   Widget build(BuildContext context) {
     final strings = context.localization;
     final career = widget.career;
-    final forecast = widget.forecast;
+    final hint = widget.hint;
     return TrialsDialog(
       key: const ValueKey('career-prepare-dialog'),
       title: strings.careerPrepare,
@@ -1003,20 +1161,12 @@ class _CareerPrepareDialogState extends State<CareerPrepareDialog> {
         shrinkWrap: true,
         padding: const EdgeInsets.all(12),
         children: [
-          if (forecast != null)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: Text(
-                strings.careerForecast(
-                  forecast.level,
-                  forecastOdds(context, forecast),
-                ),
-                style: const TextStyle(
-                  color: TrialsColors.goldShade,
-                  fontWeight: FontWeight.w900,
-                ),
-              ),
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: _RumourNote(
+              line: hint == null ? null : hintLine(context, hint.rumoured),
             ),
+          ),
           for (final (index, kind) in TrialHazardKind.values.indexed)
             PopIn(
               index: index,
@@ -1032,7 +1182,6 @@ class _CareerPrepareDialogState extends State<CareerPrepareDialog> {
                         career.defenseOf(kind),
                         (career.protection(kind) * 100).round(),
                       ),
-                highlight: forecast?.odds.containsKey(kind) ?? false,
                 action: career.defenseOf(kind) >= 2
                     ? strings.careerDefenseMax
                     : strings.careerUpgrade(career.defensePrice(kind)),
@@ -1087,7 +1236,6 @@ class _ShopRow extends StatelessWidget {
     required this.note,
     required this.action,
     required this.onPressed,
-    this.highlight = false,
     this.level = 0,
   });
 
@@ -1096,15 +1244,14 @@ class _ShopRow extends StatelessWidget {
   final String note;
   final String action;
   final VoidCallback? onPressed;
-  final bool highlight;
   final int level;
 
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(bottom: 10),
     child: Raised(
-      face: highlight ? TrialsColors.goldLight : TrialsColors.mintLight,
-      edge: highlight ? TrialsColors.coralDeep : TrialsColors.socketDeep,
+      face: TrialsColors.mintLight,
+      edge: TrialsColors.socketDeep,
       padding: const EdgeInsets.all(8),
       child: Row(
         children: [
@@ -1115,15 +1262,11 @@ class _ShopRow extends StatelessWidget {
               shape: BoxShape.circle,
               gradient: RadialGradient(
                 center: const Alignment(-.3, -.4),
-                colors: highlight
-                    ? const [TrialsColors.goldLight, TrialsColors.coral]
-                    : const [TrialsColors.mintLight, TrialsColors.tealDeep],
+                colors: [TrialsColors.mintLight, TrialsColors.tealDeep],
               ),
               border: Border.all(color: TrialsColors.highlight, width: 2),
             ),
-            child: highlight
-                ? Shake(child: Icon(icon, color: TrialsColors.cream, size: 22))
-                : Icon(icon, color: TrialsColors.cream, size: 22),
+            child: Icon(icon, color: TrialsColors.cream, size: 22),
           ),
           const SizedBox(width: 10),
           Expanded(
@@ -1534,6 +1677,46 @@ class _CareerPayoutPanelState extends State<CareerPayoutPanel> {
                 },
               ),
             ),
+        ],
+      ),
+    );
+  }
+}
+
+class _RumourNote extends StatelessWidget {
+  const _RumourNote({required this.line});
+
+  final StoryLine? line;
+
+  @override
+  Widget build(BuildContext context) {
+    final strings = context.localization;
+    final rumour = line;
+    return Raised(
+      face: TrialsColors.creamLight,
+      edge: TrialsColors.border,
+      depth: 3,
+      radius: 14,
+      shadow: false,
+      padding: const EdgeInsets.all(8),
+      child: Row(
+        children: [
+          if (rumour != null) ...[
+            CareerPortrait(speaker: rumour.speaker, age: 24, size: 36),
+            const SizedBox(width: 8),
+          ],
+          Expanded(
+            child: Text(
+              rumour == null
+                  ? strings.careerPrepareCalm
+                  : '“${rumour.text}”\n${strings.careerPrepareMaybe}',
+              style: const TextStyle(
+                color: TrialsColors.inkSoft,
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
         ],
       ),
     );

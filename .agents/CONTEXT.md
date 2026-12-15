@@ -74,26 +74,35 @@ shows rough and blocked links. Best stars, best full-clear times (`trial_best_<n
 trip hints live in SharedPreferences separately from warehouse checkpoints. `TrialCampaign.parSeconds` replays the
 validated plan of each level (authored plans live in `_authoredPlans`) to set its speed-medal time. A medal is a best
 full clear at or under that time; the order panel shows the target and the level list a bolt. Both renderers fade the
-route dashes behind the van with `trailFade` (Dart) and `trail_fade` (Godot). The clear popup is the standalone
-`TrialsResultDialog`, a raised slab with ribbon, painted 3D stars, confetti and `ChunkyButton`s; other Trials dialogs
-use `TrialsDialog`, itself a raised slab that springs in.
+route dashes behind the van with `trailFade` (Dart) and `trail_fade` (Godot). The scene's `van` value names the
+vehicle model (`trialVehicleScene`: rented, scooter, van, truck); `city_art.gd` `courier()` builds it with an
+"Exhaust" `CPUParticles3D` that `campaign_map.gd` emits while it moves, and the 2D painter draws matching puffs. The
+clear popup is the standalone `TrialsResultDialog`, a raised slab with ribbon, painted 3D stars, confetti and
+`ChunkyButton`s; other Trials dialogs use `TrialsDialog`, opened by `showTrialsDialog` with a short fade and rise.
 
 ### John's career (story mode)
 
 The design is in `docs/story-design.md`. `TrialCampaign` has 180 story levels over five stages (`stageEnds`
 30/65/105/140/180) and endless levels beyond. `Career` (`data/model/career.dart`, saved as JSON under `career_v1`)
-holds savings, debt, vans, defenses, insurance, life goals, the disasters faced, story lines seen and the daily
-rewarded-video count. `Career.settle` pays a cleared level (`CareerPayout`) and `Career.strike` applies a disaster
-(`CareerLoss`). `Career.disasterOn(n)` lists the fixed disaster levels with forecast odds; `Career.levelFor(n)` returns
+holds savings, debt, vans, defenses, insurance, life goals, the disasters faced (`faced`) and spared (`spared`), the
+chosen vehicle (`vehicle`), story lines seen and the daily rewarded-video count. `Career.settle` pays a cleared level
+(`CareerPayout`) and `Career.strike` applies a disaster (`CareerLoss`) or records a false alarm.
+`Career.disasterOn(n)` lists the fixed disaster levels with their chance and kind odds; `Career.strikeOf` rolls both
+from the save seed and `Career.hintAfter` gives the disaster to rumour. `Career.levelFor(n)` returns
 the level with its hazard (`TrialHazard`: rain soaks parcels carried too long, flood/storm/quake close streets through
 `DeliveryTrial.closures` and `blockedAt`, heat shortens fresh-goods deadlines), protected when a defense is built.
-`TrialCampaign.withHazard` builds and validates those variants. `tool/simulate_career.dart`
+`TrialCampaign.withHazard` builds and validates those variants. The level is driven by `Career.vehicle`
+(`TrialVehicle` in `delivery_trial.dart`: speed and capacity; `Career.garage` lists the owned ones) and
+`TrialCampaign.forVehicle` re-rates its goals for that vehicle. `tool/simulate_career.dart`
 (`fvm dart run tool/simulate_career.dart`) plays the story with four strategies and fails if a balance target breaks.
 
 The UI is in `presentation/widget/career_widgets.dart`: `CareerHeader` (John's portrait, stage, savings, next goal,
-forecast), `CareerGoalsDialog`, `CareerPrepareDialog`, `CareerAftermathDialog`, `CareerPayoutPanel` (the `extra` of
-`TrialsResultDialog`) and `showStory` dialogue cards. `DeliveryTrialsPage` wires them: the intro and radio forecasts
-via `_tellStory`, payout and disaster in `_save`, rewarded videos through the `careerBoost` placement
+rumour, cast and garage buttons), `CareerGoalsDialog` (the life timeline), `CareerPrepareDialog`,
+`CareerAftermathDialog`, `CareerPayoutPanel` (the `extra` of `TrialsResultDialog`) and `showStory` dialogue cards.
+`presentation/widget/career_story.dart` holds the full-screen `showPrologue`, `CastCard` and `CareerCastDialog`,
+`CareerGarageDialog`, `CareerAlarmDialog` (strike or false alarm when a disaster level opens) and the speaker, rumour
+and vehicle names. `DeliveryTrialsPage` wires them: the prologue and rumour stories via `_tellStory`, the reveal via
+`_announce`, payout and disaster in `_save`, rewarded videos through the `careerBoost` placement
 (`ADMOB_CAREER_UNIT`). The shared 3D and motion pieces (`Raised`, `ChunkyTile`, `ChunkyRoundButton`, `ChunkyBar`,
 `PopIn`, `CountUp`, `Stamp`, `Shake`, `HazardStripes`) are in `presentation/widget/career_motion.dart`; use them for
 every player-facing screen (see "Look and feel" in the design doc).
