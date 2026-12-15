@@ -45,54 +45,36 @@ void main() {
 
   test('each level has a gold route with four seconds to reload', () {
     const plans = [
-      (
-        trips: [
-          [0],
-        ],
-        returns: <int>[],
-      ),
-      (
-        trips: [
-          [0, 1],
-          [2],
-        ],
-        returns: [26],
-      ),
-      (
-        trips: [
-          [0, 1],
-          [2],
-        ],
-        returns: [27],
-      ),
-      (
-        trips: [
-          [1, 2],
-          [0],
-        ],
-        returns: [22],
-      ),
-      (
-        trips: [
-          [0, 1],
-          [2, 3],
-        ],
-        returns: [30],
-      ),
-      (
-        trips: [
-          [0, 1],
-          [2, 3],
-          [4],
-        ],
-        returns: [16, 44],
-      ),
+      [
+        [0],
+      ],
+      [
+        [0, 1],
+        [2],
+      ],
+      [
+        [0, 1],
+        [2],
+      ],
+      [
+        [1, 2],
+        [0],
+      ],
+      [
+        [0, 1],
+        [2, 3],
+      ],
+      [
+        [0, 1],
+        [2, 3],
+        [4],
+      ],
     ];
     for (final (index, plan) in plans.indexed) {
       final run = TrialRun(DeliveryTrial.levels[index]);
-      for (final (trip, orders) in plan.trips.indexed) {
+      for (final (trip, orders) in plan.indexed) {
         if (trip > 0) {
-          run.advance(plan.returns[trip - 1] + 4 - run.now);
+          run.advance(4);
           expect(
             run.atDepot,
             isTrue,
@@ -104,11 +86,32 @@ void main() {
           if (run.fork != null) {
             run.selectRoute(TrialRoute.detour);
           }
-          run.advance(1);
+          run.advance(.25);
         }
       }
       expect(run.stars, 3, reason: 'level ${index + 1} gold route');
     }
+  });
+
+  test('Trials use a constant paved speed and slow down on rough roads', () {
+    final harbor = DeliveryTrial.levels[4];
+    final edges = {for (final edge in harbor.graph.edges) edge.id: edge};
+    final bridge = edges['depot-pier']!;
+    final curbLink = edges['pier-eastJunction']!;
+    final paved = edges['eastJunction-florist']!;
+    final rough = edges['eastBank-eastJunction']!;
+
+    expect(
+      trialSeconds(bridge) / trialSeconds(curbLink),
+      closeTo(13 / 3, .001),
+    );
+    expect(paved.distanceMeters, rough.distanceMeters);
+    expect(trialSeconds(rough), greaterThan(trialSeconds(paved)));
+
+    final pier = harbor.points['pier']!;
+    final site = harbor.buildings[TrialPlace.pier]!;
+    expect(site.x, pier.x);
+    expect(site.y, isNot(pier.y));
   });
 
   test(
@@ -123,8 +126,11 @@ void main() {
       dispatch(nearFirst, [0, 1]);
       expect(nearFirst.active!.to, 'westBank');
       nearFirst.advance(60);
-      expect(nearFirst.arrivalOf(level.parcels.first)!.time, 25);
-      expect(nearFirst.arrivalOf(level.parcels[1])!.time, 29);
+      expect(
+        nearFirst.arrivalOf(level.parcels.first)!.time,
+        closeTo(22.4, .001),
+      );
+      expect(nearFirst.arrivalOf(level.parcels[1])!.time, closeTo(24.4, .001));
       expect(nearFirst.stars, 2);
     },
   );
@@ -135,12 +141,12 @@ void main() {
     final factory = level.parcels[1];
     for (final route in TrialRoute.values) {
       final run = TrialRun(level);
-      dispatch(run, [0, 1]);
-      run.advance(4);
+      dispatch(run, [1, 0]);
+      run.advance(3);
       expect(run.node, 'yard');
       expect(run.active, isNull);
       expect(run.fork!.secondsFor(TrialRoute.shortcut), 7);
-      expect(run.fork!.secondsFor(TrialRoute.detour), 9);
+      expect(run.fork!.secondsFor(TrialRoute.detour), 12);
       run.advance(2);
       expect(run.active, isNull);
       run.selectRoute(route);

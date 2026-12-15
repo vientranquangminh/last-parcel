@@ -219,7 +219,7 @@ class _FlatTrialMap extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
                       fontWeight: FontWeight.w900,
-                      fontSize: 13,
+                      fontSize: 12,
                       color: Color(0xff213e41),
                     ),
                   ),
@@ -347,15 +347,18 @@ class _TrialPainter extends CustomPainter {
         width: scale * 2.3,
         height: scale * 1.7,
       );
-      canvas
-        ..drawLine(
-          curb,
-          building,
+      final span = building - curb;
+      if (span.distance > scale * 1.82) {
+        final direction = span / span.distance;
+        canvas.drawLine(
+          curb + direction * scale * .82,
+          building - direction * scale,
           paint
-            ..color = const Color(0xfff2e8c4)
-            ..strokeWidth = scale * .5,
-        )
-        ..drawRect(footprint, paint..color = const Color(0xffffd198));
+            ..color = const Color(0xffc7ae8e)
+            ..strokeWidth = scale * .46,
+        );
+      }
+      canvas.drawRect(footprint, paint..color = const Color(0xffffd198));
     }
     final streets = run.level.graph.edges.where(
       (edge) => edge.from.compareTo(edge.to) < 0,

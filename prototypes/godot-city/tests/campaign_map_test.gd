@@ -248,8 +248,19 @@ func _run() -> void:
 	_expect(map_view.markers[1].control.text == "A · Bakery", "Trial markers show the parcel letter and destination name.")
 	_expect(is_equal_approx(map_view.markers[1].at.x, 5.0) and not is_equal_approx(map_view._point("center").x, 5.0),
 		"The sign sits above the building while the courier still uses the curb.")
-	_expect(map_view.markers[1].control.get_theme_font_size("font_size") >= 15,
-		"Named signs use a readable baseline size.")
+	_expect(map_view.markers[1].control.get_theme_font_size("font_size") == 13,
+		"Named signs use the compact Trials size.")
+	var paths := Node3D.new()
+	map_view.add_child(paths)
+	map_view.art.trial_walkway(paths, Vector3.ZERO, Vector3(3, 0, 0))
+	map_view.art.trial_walkway(paths, Vector3.ZERO, Vector3(0, 0, 3))
+	var horizontal: MeshInstance3D = paths.get_child(0)
+	var vertical: MeshInstance3D = paths.get_child(1)
+	_expect(is_equal_approx(horizontal.rotation.y, PI / 2.0) and is_zero_approx(vertical.rotation.y),
+		"Walkways follow each building's curb direction.")
+	_expect(horizontal.position.x - horizontal.scale.z * 0.5 >= 0.8,
+		"The walkway starts outside the driving lane.")
+	paths.queue_free()
 	_expect(map_view.route.get_child_count() > 0, "The selected trial route appears before departure.")
 	_expect(map_view.vehicle.position.is_equal_approx(map_view._point("depot")),
 		"Previewing a trial route does not move the van.")

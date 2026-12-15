@@ -5,15 +5,17 @@ Snapshot of where the project stands, for the next agent. The live tracker is
 pull requests before you start. Architecture and file locations are in [CONTEXT.md](CONTEXT.md); conventions are in
 [CLAUDE.md](../CLAUDE.md).
 
-Last updated 2026-12-14 after Firebase distribution of staging build 15.
+Last updated 2026-12-15 after the owner's playtest of staging build 15.
 
 ## Start here
 
 - The current gameplay baseline is staging **1.0.0 (15)** at `1bd7486`, which includes PRs #46–#48. Install the exact
   release from [Firebase App Distribution](https://appdistribution.firebase.google.com/testerapps/1:257870871135:android:5ae5165fa4910d3d0079ea/releases/3lc05js1ufasg).
   Analysis, tests, Android signing, and distribution passed in [run 49355590658](https://github.com/vientranquangminh/last-parcel/actions/runs/49355590658).
-- First, validate the new interface on a physical Android phone using the checks below. Then use the [research brief](../docs/delivery-trials-research.md)
-  for the proposed **Market Closing** experiment. It is a design brief awaiting implementation and playtesting.
+- The owner tested Harbor Shift on a physical Android phone and reported uneven travel speed, an awkward pier
+  walkway, oversized signs, and easy wins by serving the earliest deadlines first. The map fixes are on `main` for
+  the next staging build. The [research brief](../docs/delivery-trials-research.md) covers the **Market Closing**
+  experiment, which is still a proposal.
 - For Trials, start with [the run model](../lib/features/delivery/data/model/delivery_trial.dart), [the landscape HUD](../lib/features/delivery/presentation/view/delivery_trials_page.dart),
   [the Flutter map and scene data](../lib/features/delivery/presentation/widget/trial_map.dart), and [the Godot renderer](../prototypes/godot-city/campaign_map.gd).
 
@@ -52,14 +54,14 @@ Last updated 2026-12-14 after Firebase distribution of staging build 15.
 
 | Check | Last result |
 | --- | --- |
-| `flutter analyze` | No issues for Delivery Trials |
-| `flutter test` | 113 passed, including the 2D legend, completed orders, authored building positions and arrival outcomes |
-| Godot `campaign_map_test.gd`, `delivery_test.gd` | Both passed, including building signs, timed gates, reactions inside the viewport, and cargo damage following the courier |
-| Browser playthrough and exported 3D renderer | The 2D map loaded the factory order, delivery moved it to the completed group, and rough-road damage appeared. The rebuilt Godot pack displayed both reactions at 480 × 300 / DPR 2. |
+| `flutter analyze` | No issues in PR #50 |
+| `flutter test` | 114 passed, including travel-time ratios, Harbor curb geometry and a three-star route per level with four-second reloads |
+| Godot `campaign_map_test.gd`, `delivery_test.gd` | Both passed in PR #50, including walkway alignment and sign sizing |
+| Browser playthrough and exported 3D renderer | The rebuilt Godot pack rendered Harbor Shift with Vietnamese labels at 820 × 500. The build 15 playthrough checked 2D order selection and delivery feedback. |
 | Economy and rush simulators | Both pass for the staging 9 follow-up |
 | Firestore rules emulator | 32 of 32 passed. Rules deployed by workflow run 49259078180 |
 | Latest staging build | Build 15 at `1bd7486`. [Firebase APK](https://appdistribution.firebase.google.com/testerapps/1:257870871135:android:5ae5165fa4910d3d0079ea/releases/3lc05js1ufasg) · [Live tracker](https://github.com/vientranquangminh/last-parcel/issues/22) |
-| Physical Android device | Owner feedback is available for build 13. Reported handset results for build 15 are pending. |
+| Physical Android device | The owner completed Harbor Shift on build 15. Verify the motion and map adjustments on the next staging build. |
 
 ## What is on `main`
 
@@ -130,8 +132,9 @@ real-time dispatch with several maps).
   see the level list and their local best stars. The warehouse button returns to the existing campaign. On a phone,
   Trials requests landscape while active and restores portrait on exit. The layout also works in a tall window.
 - Six authored levels teach one delivery, choosing a load of two, a timed drawbridge, fragile cargo, a harbor run and
-  Rush Hour. Rush Hour has five parcels, two urgent stops and a timed road closure. Street travel is shorter and empty
-  returns play at twice the speed. The clock starts with first dispatch and keeps running while reloading.
+  Rush Hour. Rush Hour has five parcels, two urgent stops and a timed road closure. Travel time follows street length,
+  with lower speed on rough streets. The clock runs at the same rate when carrying cargo or returning to the depot.
+  It starts at first dispatch and keeps running while reloading.
 - The HUD shows the number of on-time deliveries needed for each star. A star opens the next level and each replay
   starts with the same deadlines. Best stars are stored in `trial_stars_<level>`; campaign checkpoints are separate.
 - The rough-road checkbox is replaced by a choice at the actual junction. The map previews the shortcut and paved
@@ -139,21 +142,21 @@ real-time dispatch with several maps).
   reload. The drawbridge still has a two-star route if the near order is served first.
 - Trial streets remain orthogonal with a lower 3D camera, deeper terrain shading and visible rough-road detail. Parcel
   letters and short destination names remain on the map after delivery. The map layout is tested at 740 × 350.
-- The 2D planning view shows road conditions and uses the same building positions as 3D. Buildings have their own
-  signs, larger device-scaled text and a walkway to the courier stop. The order panel groups pending and delivered
+- The 2D planning view shows road conditions and uses the same building positions as 3D. Each building has a compact
+  sign and a walkway that follows the curb-to-entrance direction. The order panel groups pending and delivered
   parcels. Early, on-time, late and damaged deliveries use separate feedback. Rough streets shake the van, and a timed
   closure animates the road gate.
 
 ## Open work, roughly in priority order
 
-1. **Android playtest of build 15.** Level 4 checks the 2D and 3D labels, parcel selection, completed cards, and rough
-   road effects. Level 3 checks the timed gate. Confirm that the factory sign appears above the building, makes the
-   curb obvious, and remains readable on a phone. Switch from 2D back to 3D during a run and verify the current load
-   and clock. Try the rough street with regular cargo and then with fragile cargo. Check that early and late delivery
-   feedback stays visible near the map edges and that the record survives an app restart.
-2. **Next Trials experiment.** The [competitive research](../docs/delivery-trials-research.md) recommends one market
-   closing level that lets the player queue a late express pickup while driving. Test voluntary retries before
-   extending the mode or selling a themed level pack.
+1. **Next Android playtest.** Check the difference between paved and rough street speed in level 4, the vertical
+   Harbor Shift pier walkway in level 5, and sign readability in both map views. Switch views during a run and check
+   the current load and clock. Verify that reactions remain visible near the map edges and best stars survive restart.
+2. **Next Trials experiment.** A simulation of build 15 earned three stars in all six levels by loading parcels in
+   deadline order in pairs. The motion changes keep those levels solvable. Try one receiving-window level where a
+   delivery with the earliest cutoff opens later, so visiting another stop first can win. Show the window and arrival
+   estimates before dispatch. Test whether players understand the trade-off and choose to retry. The [research brief](../docs/delivery-trials-research.md)
+   also proposes a market closing level with an express pickup that appears during a run.
 3. Rush follow-ups include a guided first shift, campaign coin rewards and cloud backup of scores.
 4. **Anti-cheat** for leaderboard scores through Cloud Functions. This needs the Firebase Blaze plan; the owner has not
    upgraded yet.

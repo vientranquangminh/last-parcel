@@ -385,7 +385,6 @@
     "trialForkPrompt": "اختر الطريق · الاختصار الوعر يتلف الطرود القابلة للكسر",
     "trialShortcut": "اختصار · {seconds} ث",
     "trialDetour": "طريق بديل · {seconds} ث",
-    "trialQuickReturn": "العودة إلى المستودع ×2",
     "trialGateCloses": "يُغلق الطريق بعد {seconds} ث",
     "trialGateOpens": "الطريق مغلق · يفتح بعد {seconds} ث",
     "trialGateOpen": "الطريق مفتوح",
