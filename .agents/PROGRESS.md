@@ -60,8 +60,10 @@ Working together:
 - Branch names start with `feature/`, never `claude/` or `code/`.
 - For each piece of work, open a PR into `main` and merge it yourself, then continue without waiting. Don't wait for CI
   builds to finish.
-- Push to `staging` only when the owner asks. Use `git push origin origin/main:refs/heads/staging` after checking that
-  it is a fast-forward. The push sends a build to Firebase App Distribution.
+- After each game update merges, push to `staging` and verify Firebase App Distribution without waiting for a
+  separate request. Fetch `main` and `staging` before checking that `git push origin origin/main:refs/heads/staging`
+  is a fast-forward. Record the verified tester link in this snapshot and issue #22. A handoff that only records the
+  release does not need another Android build.
 - Monetization: rewarded videos the player chooses, capped at three a day, are the only new monetization. No forced
   ads, no "remove ads" purchase, no coin packs, no paid defenses, no loot boxes, no skins for sale. The existing
   supporter cosmetics (depot and scooter) stay.
