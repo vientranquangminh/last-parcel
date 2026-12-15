@@ -1404,5 +1404,24 @@
         "type": "int"
       }
     }
+  },
+  "trialMedalGoal": "Speed medal: every parcel on time within {seconds}s",
+  "@trialMedalGoal": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "trialMedalEarned": "Speed medal earned",
+  "trialNewBest": "New best",
+  "trialMedal": "Speed medal",
+  "trialBestTime": "Best {seconds}s",
+  "@trialBestTime": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
   }
 }

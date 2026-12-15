@@ -8,6 +8,20 @@ abstract final class TrialsColors {
   static const gold = Color(0xfff4bd61);
   static const mint = Color(0xffd0eee2);
   static const border = Color(0xffdbcdae);
+  static const inkSoft = Color(0xff4c6368);
+  static const creamLight = Color(0xfffffbec);
+  static const highlight = Color(0xffffffff);
+  static const shadow = Color(0x66000000);
+  static const slabEdge = Color(0xff8a6a3c);
+  static const goldLight = Color(0xffffdf8e);
+  static const goldDeep = Color(0xffc98a2e);
+  static const goldShade = Color(0xff9e5c18);
+  static const starGold = Color(0xfff5aa2a);
+  static const mintLight = Color(0xffeafaf3);
+  static const tealDeep = Color(0xff3e8a78);
+  static const coral = Color(0xffef7a5a);
+  static const socket = Color(0xffd9c7a2);
+  static const socketDeep = Color(0xffc2ad84);
 }
 
 Future<T?> showTrialsDialog<T>(BuildContext context, WidgetBuilder builder) =>

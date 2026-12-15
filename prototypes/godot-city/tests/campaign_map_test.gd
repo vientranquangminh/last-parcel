@@ -311,6 +311,15 @@ func _run() -> void:
 	await process_frame
 	_expect(map_view.vehicle.position.is_equal_approx(map_view._point("depot").lerp(map_view._point("center"), 0.5)),
 		"The live van position follows the active street, independently of the route preview.")
+	_expect(not map_view.trail_head.is_empty(), "The street the van drives on can fade behind it.")
+	var behind: Array = map_view.trail_head.filter(func(mark): return float(mark.fraction) < 0.3)
+	var ahead: Array = map_view.trail_head.filter(func(mark): return float(mark.fraction) > 0.55)
+	_expect(not behind.is_empty() and behind.all(func(mark): return not mark.dash.visible),
+		"Dashes the van has passed disappear.")
+	_expect(not ahead.is_empty() and ahead.all(func(mark): return mark.dash.visible),
+		"Dashes ahead of the van stay on the road.")
+	_expect(map_view.trail_fade(0.45, 0.5) > 0.0 and map_view.trail_fade(0.45, 0.5) < 1.0,
+		"Dashes just behind the van fade out gradually.")
 
 	snapshot.orders[0].outcome = "early"
 	snapshot.orders[0].done = true

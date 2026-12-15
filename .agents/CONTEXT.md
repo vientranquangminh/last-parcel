@@ -70,8 +70,13 @@ estimated durations while the clock runs. A route choice is committed until deli
 street for vehicle motion, two route traces at a fork, and outcome events for the delivery and rough-road animations.
 Trials author building positions separately from the road graph. Both renderers put destination signs over those
 buildings, and the courier still stops at a connected curb. The optional 2D planning view stays in the same run and
-shows rough and blocked links. Best stars, consecutive misses and revealed trip hints live in SharedPreferences
-separately from warehouse checkpoints.
+shows rough and blocked links. Best stars, best full-clear times (`trial_best_<n>`), consecutive misses and revealed
+trip hints live in SharedPreferences separately from warehouse checkpoints. `TrialCampaign.parSeconds` replays the
+validated plan of each level (authored plans live in `_authoredPlans`) to set its speed-medal time. A medal is a best
+full clear at or under that time; the order panel shows the target and the level list a bolt. Both renderers fade the
+route dashes behind the van with `trailFade` (Dart) and `trail_fade` (Godot). The clear popup is the standalone
+`TrialsResultDialog`, a raised slab with ribbon, painted 3D stars, confetti and `ChunkyButton`s; other Trials dialogs
+keep `TrialsDialog`.
 
 The guest route at `/` opens `lib/features/delivery/presentation/view/delivery_page.dart`. The feature uses Riverpod for the day state and keeps pathfinding, timing and settlement calculations in pure Dart models. Its bundled graph and artwork are in `assets/delivery/`. The template login placeholder is at `/onboarding`.
 

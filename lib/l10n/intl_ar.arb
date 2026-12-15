@@ -433,5 +433,10 @@
   "trialWarehouseBackup": "نسخة احتياطية للمستودع",
   "trialElapsedLabel": "الوقت المستغرق",
   "trialElapsedSeconds": "{seconds} ث",
-  "trialOnTimeLabel": "التسليم في الموعد"
+  "trialOnTimeLabel": "التسليم في الموعد",
+  "trialMedalGoal": "ميدالية السرعة: سلّم كل الطرود في الموعد خلال {seconds} ث",
+  "trialMedalEarned": "حصلت على ميدالية السرعة",
+  "trialNewBest": "رقم قياسي جديد",
+  "trialMedal": "ميدالية السرعة",
+  "trialBestTime": "الأفضل {seconds} ث"
 }

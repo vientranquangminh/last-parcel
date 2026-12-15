@@ -433,5 +433,10 @@
   "trialWarehouseBackup": "Sao lưu kho hàng",
   "trialElapsedLabel": "Thời gian",
   "trialElapsedSeconds": "{seconds} giây",
-  "trialOnTimeLabel": "Giao đúng hạn"
+  "trialOnTimeLabel": "Giao đúng hạn",
+  "trialMedalGoal": "Huy chương tốc độ: giao đúng hạn hết trong {seconds} giây",
+  "trialMedalEarned": "Đạt huy chương tốc độ",
+  "trialNewBest": "Kỷ lục mới",
+  "trialMedal": "Huy chương tốc độ",
+  "trialBestTime": "Kỷ lục {seconds} giây"
 }
