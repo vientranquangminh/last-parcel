@@ -725,11 +725,11 @@ func _build_markers(roads: Array[Dictionary]) -> void:
 		var number := int(order.number)
 		var auto := int(order.get("auto", 0))
 		var fill := Color("#f0a799") if order.late else (STYLE.GOLD if number > 0 else (HELPER if auto > 0 else STYLE.CREAM))
-		var text := str(order.get("badge", str(number) if number > 0 else ("A%d" % auto if auto > 0 else "+")))
+		var text := str(number) if number > 0 else ("A%d" % auto if auto > 0 else "+")
 		if trial:
 			if done:
 				fill = Color("#a9d7bd") if order.get("onTime", false) else Color("#edb09d")
-			text = "%s · %s" % [text, str(order.label)]
+			text = str(order.label)
 		var at := _trial_site(order.at) + Vector3.UP * 2.35 if trial else _point(order.at) + Vector3.UP * 1.28
 		var marker := _marker(text, order.label, at, fill, STYLE.INK, trial)
 		var enabled: bool = state.interactive and order.get("enabled", true)

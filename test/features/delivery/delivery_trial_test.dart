@@ -232,6 +232,35 @@ void main() {
     expect(run.stars, 0);
   });
 
+  test('level 2 rewards planning around the Market window and bulky load', () {
+    final level = DeliveryTrial.levels[1];
+    final [bakery, market, florist] = level.parcels;
+    final sorted = TrialRun(level);
+    dispatch(sorted, [1, 0]);
+    sorted.advance(28);
+    dispatch(sorted, [2]);
+    sorted.advance(17);
+    expect(sorted.arrivalOf(bakery)!.onTime(bakery), isFalse);
+    expect(sorted.stars, lessThan(3));
+
+    final planned = TrialRun(level)..choose(florist);
+    expect(planned.loadedSlots, 2);
+    expect(planned.canChoose(bakery), isFalse);
+    planned.choose(florist);
+    dispatch(planned, [0, 1]);
+    planned.advance(26);
+    dispatch(planned, [2]);
+    planned.advance(19);
+    expect(planned.arrivalOf(market)!.onTime(market), isTrue);
+    expect(planned.stars, 3);
+
+    final van = TrialRun(level.copyWith(vehicle: TrialVehicle.van))
+      ..choose(florist)
+      ..choose(bakery);
+    expect(van.loadedSlots, 3);
+    expect(van.canChoose(market), isFalse);
+  });
+
   test('the express parcel loads only at the depot after release', () {
     final level = DeliveryTrial.levels[7];
     final express = level.parcels[1];

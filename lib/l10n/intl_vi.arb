@@ -342,7 +342,7 @@
     "trialHarborName": "Ca ở bến cảng",
     "trialFirstPick": "Chạm kiện của tiệm bánh để chất lên xe.",
     "trialFirstGo": "Bấm Xuất phát. Xe sẽ tự chạy đến tiệm bánh.",
-    "trialPairHint": "Xe chở được hai kiện. Thử ghép hai đơn có hạn sớm vào cùng chuyến.",
+    "trialPairHint": "Chợ chỉ nhận hàng từ giây 12. Hãy giao ở một điểm gần đó trước giờ mở cửa.",
     "trialBridgeHint": "Cầu sắp đóng sau khi xe xuất phát. Nên giao ở bờ nào trước?",
     "trialRoughHint": "Nhà máy cần hàng gấp. Đường tắt giúp giao nhanh, nhưng có thể làm hỏng kiện của tiệm hoa.",
     "trialHarborHint": "Cầu chỉ mở được một lúc đầu ca. Chọn hai kiện để mang qua trước.",
@@ -365,7 +365,7 @@
 
     "trialFragile": "Dễ vỡ",
     "trialDue": "Hạn giao ở giây {seconds}",
-    "trialCargo": "Đã chất {count}/2 kiện",
+    "trialCargo": "Đã dùng {count}/{capacity} chỗ",
     "trialStars": "{count}/3 sao",
     "trialOnTime": "{count}/{total} kiện đúng hạn",
     "trialClear": "Đã qua ải",
@@ -608,7 +608,7 @@
   "careerVehicleVan": "Xe van",
   "careerVehicleTruck": "Xe tải",
   "careerGarage": "Nhà xe",
-  "careerVehicleStats": "Tốc độ {speed}% · chở {count} kiện",
+  "careerVehicleStats": "Tốc độ {speed}% · {count} chỗ chứa",
   "careerVehicleUnlock": "Có khi đạt: {goal}",
   "careerVehicleDrive": "Lái xe này",
   "careerVehicleDriving": "Đang lái",
@@ -619,6 +619,14 @@
   "careerBriefingGoal": "{count} đúng giờ",
   "careerBriefingInsured": "Đã có bảo hiểm cho ải này",
   "trialSpeed": "Tốc độ ×{speed}",
-  "trialTip": "Tip +{coins}",
-  "trialTips": "Tiền tip nhặt được: +{coins} xu"
+  "trialTip": "+{coins} xu",
+  "trialTips": "Tổng tiền boa: +{coins} xu",
+  "trialOversized": "Hàng cồng kềnh · {slots} chỗ",
+  "trialGuideTitle": "Cách chơi",
+  "trialGuideSkip": "Bỏ qua",
+  "trialGuideParcel": "Chạm vào đơn Tiệm bánh để chất kiện hàng lên xe.",
+  "trialGuideDispatch": "Bấm Xuất phát để giao hàng. Đồng hồ bắt đầu chạy khi xe rời kho.",
+  "trialGuideTip": "Đồng hồ đang tạm dừng. Chạm vào đồng xu đang sáng để nhận tiền boa.",
+  "trialGuideWallet": "Đây là tổng tiền boa. Cuối ải, số xu này sẽ cộng vào tiền tiết kiệm của John.",
+  "trialMusic": "Nhạc nền"
 }

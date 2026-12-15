@@ -44,6 +44,7 @@ dependencies:
   timezone: ^0.11.2
   flutter_timezone: ^5.1.1
   share_plus: ^13.3.1
+  audioplayers: ^6.5.1
 
 dev_dependencies:
   flutter_test:
@@ -71,6 +72,7 @@ flutter:
     - assets/
     - assets/imgs/
     - assets/delivery/
+    - assets/audio/
     - assets/svgs/
 
 flutter_gen:

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -10,14 +11,22 @@ import '../../data/repository/rewarded_video.dart';
 import 'backup_account_sheet.dart';
 import 'trials_dialog.dart';
 
+enum TrialsSettingsAction { warehouse, guide }
+
 class TrialsSettingsDialog extends ConsumerWidget {
   const TrialsSettingsDialog({
     super.key,
     required this.canOpenWarehouse,
+    this.canReplayGuide = false,
+    this.musicEnabled,
+    this.onMusicChanged,
     this.video,
   });
 
   final bool canOpenWarehouse;
+  final bool canReplayGuide;
+  final ValueListenable<bool>? musicEnabled;
+  final ValueChanged<bool>? onMusicChanged;
   final RewardedVideo? video;
 
   Future<void> _chooseLanguage(BuildContext context, WidgetRef ref) async {
@@ -68,6 +77,18 @@ class TrialsSettingsDialog extends ConsumerWidget {
             value: AppLanguage.names[language],
             onTap: () => _chooseLanguage(context, ref),
           ),
+          if (musicEnabled case final enabled?)
+            ValueListenableBuilder(
+              valueListenable: enabled,
+              builder: (context, value, _) => _SettingTile(
+                icon: Icons.music_note_rounded,
+                title: strings.trialMusic,
+                trailing: AppPlatformSwitch(
+                  value: value,
+                  onChanged: onMusicChanged,
+                ),
+              ),
+            ),
           _SettingTile(
             icon: Icons.notifications_none_rounded,
             title: strings.reminderSetting,
@@ -123,12 +144,21 @@ class TrialsSettingsDialog extends ConsumerWidget {
                     )
                   : const SizedBox.shrink(),
             ),
+          if (canReplayGuide)
+            _SettingTile(
+              key: const ValueKey('trial-replay-guide'),
+              icon: Icons.school_outlined,
+              title: strings.trialGuideTitle,
+              onTap: () =>
+                  Navigator.of(context).pop(TrialsSettingsAction.guide),
+            ),
           if (canOpenWarehouse)
             _SettingTile(
               key: const ValueKey('trial-open-warehouse'),
               icon: Icons.warehouse_outlined,
               title: strings.trialWarehouseMode,
-              onTap: () => Navigator.of(context).pop(true),
+              onTap: () =>
+                  Navigator.of(context).pop(TrialsSettingsAction.warehouse),
             ),
         ],
       ),

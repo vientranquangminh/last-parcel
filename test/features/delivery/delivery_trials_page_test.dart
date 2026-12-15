@@ -5,9 +5,66 @@ import 'package:flutter_template/features/delivery/presentation/widget/trials_re
 import 'package:flutter_template/generated/l10n.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-const _told = {'career_v1': '{"seen":["intro"],"goals":["scooter"]}'};
+const _told = {
+  'career_v1': '{"seen":["intro"],"goals":["scooter"]}',
+  'trial_walkthrough_done': true,
+  'trial_music_enabled': false,
+};
 
 void main() {
+  testWidgets('the walkthrough pauses at the first tip and saves completion', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({
+      ..._told,
+      'trial_walkthrough_done': false,
+    });
+    tester.view.physicalSize = const Size(760, 350);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(
+      const MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: DeliveryTrialsPage(),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final coach = find.byKey(const ValueKey('trial-walkthrough'));
+    expect(coach, findsOneWidget);
+    expect(find.text('A · Bakery'), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('trial-parcel-bakery')));
+    await tester.pump();
+    expect(find.text('Dispatch · 1/2 slots loaded'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('trial-dispatch')));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 4));
+    await tester.pumpAndSettle();
+
+    final tip = find.byWidgetPredicate(
+      (widget) =>
+          widget.key is ValueKey<String> &&
+          (widget.key! as ValueKey<String>).value.startsWith('trial-tip-'),
+    );
+    expect(tip, findsOneWidget);
+    expect(coach, findsOneWidget);
+    expect(find.text('25s left'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 20));
+    expect(find.text('25s left'), findsOneWidget);
+    await tester.tap(tip);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('trial-tips')), findsOneWidget);
+    expect(find.text('25s left'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('trial-guide-dismiss')));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 2));
+    expect(coach, findsNothing);
+    expect(find.text('23s left'), findsOneWidget);
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getBool('trial_walkthrough_done'), isTrue);
+  });
+
   testWidgets('the campaign fits a narrow screen with enlarged text', (
     tester,
   ) async {
@@ -158,7 +215,7 @@ void main() {
       expect(find.text('Tap the bakery parcel to load it.'), findsOneWidget);
       final pin = find.byKey(const ValueKey('trial-pin-bakery'));
       expect(
-        find.descendant(of: pin, matching: find.text('A · Bakery')),
+        find.descendant(of: pin, matching: find.text('Bakery')),
         findsOneWidget,
       );
       await tester.tap(pin);

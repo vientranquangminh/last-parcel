@@ -325,6 +325,7 @@ Status values: planned, in progress (branch), done (PR).
 | S9 | Story polish: prologue and cast, hidden disasters with rumours, vehicles with speed and capacity, calmer motion, life timeline, exhaust | done (#64) |
 | S10 | Level select road map, pre-level briefing with insurance, fast-forward and tap-to-collect tips | done (#65) |
 | S11 | More to do while driving: tips and customer moments drawn in the Godot scene at the vehicle, small events (a dog crossing, a shortcut sign) | planned |
+| S13 | First-delivery walkthrough, background music, name-only destination signs and harder route decisions | in progress (`feature/career-onboarding-and-challenge`) |
 | S12 | Header polish: labels or a first-time tooltip tour for the cast, garage, goals and prepare buttons; lighter locked stops on the road | planned |
 
 Scoring and solvability follow-up is done in #67. The fix comes from the level 6 device report. The rented scooter used to lower all three thresholds to
