@@ -557,6 +557,20 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
       ),
     );
     final panel = _panel(context, run);
+    final compact = MediaQuery.sizeOf(context).width < 440;
+    final planTooltip = _planningMap
+        ? strings.trialClosePlan
+        : strings.trialOpenPlan;
+    final clock = Text(
+      run.started ? strings.trialTime(time) : strings.trialClock(time),
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: TextStyle(
+        color: _light,
+        fontWeight: FontWeight.w800,
+        fontSize: compact ? 12 : null,
+      ),
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -568,42 +582,57 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
               icon: const Icon(Icons.grid_view_rounded, color: _light),
             ),
             Expanded(
-              child: Text(
-                '${strings.trialLevel(run.level.number)} · ${_title(context, run.level.number)}',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: Theme.of(context).textTheme.titleMedium
-                    ?.copyWith(color: _light, fontWeight: FontWeight.w900),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '${strings.trialLevel(run.level.number)} · ${_title(context, run.level.number)}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.titleMedium
+                        ?.copyWith(color: _light, fontWeight: FontWeight.w900),
+                  ),
+                  if (compact) clock,
+                ],
               ),
             ),
-            Text(
-              run.started ? strings.trialTime(time) : strings.trialClock(time),
-              style: const TextStyle(
-                color: _light,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-            const SizedBox(width: 8),
-            Tooltip(
-              message: _planningMap
-                  ? strings.trialClosePlan
-                  : strings.trialOpenPlan,
-              child: OutlinedButton.icon(
+            if (compact)
+              IconButton(
                 key: const ValueKey('trial-map-mode'),
                 onPressed: () => setState(() => _planningMap = !_planningMap),
-                icon: Icon(
-                  _planningMap ? Icons.view_in_ar_rounded : Icons.map_outlined,
-                  size: 16,
-                ),
-                label: Text(_planningMap ? '3D' : '2D'),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: _light,
-                  side: const BorderSide(color: Color(0xff638078)),
-                  padding: const EdgeInsets.symmetric(horizontal: 8),
-                  minimumSize: const Size(50, 34),
+                tooltip: planTooltip,
+                icon: Text(
+                  _planningMap ? '3D' : '2D',
+                  style: const TextStyle(
+                    color: _light,
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
               ),
-            ),
+            if (!compact) ...[
+              Flexible(child: clock),
+              const SizedBox(width: 8),
+              Tooltip(
+                message: planTooltip,
+                child: OutlinedButton.icon(
+                  key: const ValueKey('trial-map-mode'),
+                  onPressed: () => setState(() => _planningMap = !_planningMap),
+                  icon: Icon(
+                    _planningMap
+                        ? Icons.view_in_ar_rounded
+                        : Icons.map_outlined,
+                    size: 16,
+                  ),
+                  label: Text(_planningMap ? '3D' : '2D'),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: _light,
+                    side: const BorderSide(color: Color(0xff638078)),
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    minimumSize: const Size(50, 34),
+                  ),
+                ),
+              ),
+            ],
             if (run.started && !run.finished)
               IconButton(
                 tooltip: run.paused ? strings.trialResume : strings.trialPause,

@@ -5,6 +5,31 @@ import 'package:flutter_template/generated/l10n.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
+  testWidgets('the campaign fits a narrow screen with enlarged text', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.devicePixelRatio = 1;
+    tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await tester.pumpWidget(
+      const MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: DeliveryTrialsPage(),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    await tester.tap(find.byTooltip('Choose a level'));
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('Go to depot'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('two misses offer a saved free hint when video is unavailable', (
     tester,
   ) async {

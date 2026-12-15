@@ -12,6 +12,8 @@ import 'package:flutter_template/common/widgets/app_platform_text_button.dart';
 import 'package:flutter_template/features/delivery/data/notifier/delivery_day_notifier.dart';
 import 'package:flutter_template/features/delivery/data/state/delivery_day_state.dart';
 import 'package:flutter_template/my_app.dart';
+import 'package:flutter_template/navigation/app_routes.dart';
+import 'package:flutter_template/navigation/route_const.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -38,6 +40,10 @@ void main() {
         UncontrolledProviderScope(container: container, child: const MyApp()),
       );
       await tester.runAsync(() => container.read(gameSessionProvider.future));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Choose a level'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Go to depot'));
       await tester.pumpAndSettle();
       expect(find.text('Last Parcel'), findsOneWidget);
       expect(find.text('Pick orders to plan your route.'), findsOneWidget);
@@ -163,6 +169,7 @@ void main() {
       ],
     );
     addTearDown(container.dispose);
+    container.read(goRouterProvider).go(AppRoutePath.delivery);
     await tester.pumpWidget(
       UncontrolledProviderScope(container: container, child: const MyApp()),
     );
@@ -219,6 +226,7 @@ void main() {
       ],
     );
     addTearDown(container.dispose);
+    container.read(goRouterProvider).go(AppRoutePath.delivery);
     await tester.pumpWidget(
       UncontrolledProviderScope(container: container, child: const MyApp()),
     );
@@ -271,6 +279,7 @@ void main() {
       ],
     );
     addTearDown(container.dispose);
+    container.read(goRouterProvider).go(AppRoutePath.delivery);
     await tester.pumpWidget(
       UncontrolledProviderScope(container: container, child: const MyApp()),
     );
@@ -312,6 +321,7 @@ void main() {
         ],
       );
       addTearDown(container.dispose);
+      container.read(goRouterProvider).go(AppRoutePath.delivery);
       await tester.pumpWidget(
         UncontrolledProviderScope(container: container, child: const MyApp()),
       );
@@ -357,6 +367,7 @@ void main() {
         ],
       );
       addTearDown(container.dispose);
+      container.read(goRouterProvider).go(AppRoutePath.delivery);
       await tester.pumpWidget(
         UncontrolledProviderScope(container: container, child: const MyApp()),
       );
@@ -397,6 +408,7 @@ void main() {
       ],
     );
     addTearDown(container.dispose);
+    container.read(goRouterProvider).go(AppRoutePath.delivery);
     await tester.pumpWidget(
       UncontrolledProviderScope(container: container, child: const MyApp()),
     );
