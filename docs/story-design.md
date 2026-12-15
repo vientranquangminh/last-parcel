@@ -78,10 +78,12 @@ per trip. Owning a vehicle adds it to the garage (header button), where the play
 | Van | 97% | 3 | The "First van" goal |
 | Truck | 93% | 4 | The "Fleet of four" goal |
 
-Levels are designed for the own scooter. For another vehicle `TrialCampaign.forVehicle` replays the level with the
-known plans and lowers the star goals only when that vehicle cannot reach them (never below one parcel); speed medals
-stay measured against the scooter. The 3D map and the 2D board draw the matching vehicle, with exhaust puffs behind it
-while it moves.
+Three stars require every parcel to arrive on time and intact. The briefing lists the lower star goals for the level.
+The selected vehicle and any disaster use a schedule verified by replaying a complete route under the same road,
+pickup, receiving, and damage rules as the player. When the rehearsal needs more time, only the affected parcel
+deadlines and, if needed, the level clock are extended. Route hints show the first trip of that verified plan.
+Previously earned stars and unlocked progress stay in the save. Speed medals stay measured against the own scooter.
+The 3D map and the 2D board draw the matching vehicle, with exhaust puffs behind it while it moves.
 
 ## Money
 
@@ -121,7 +123,7 @@ Each disaster goes through four steps.
 | Flood | Rising water closes streets one after another | Raised depot: fewer streets flood | 45% of exposure and vans |
 | Storm | Fallen trees block streets during the level | Storm shutters (loss only) | 35% of exposure and vans |
 | Earthquake | Bridges and overpasses closed for the level | Reinforced depot (loss only) | 60% of exposure and vans |
-| Heat wave | Fresh goods (bakery, florist) have earlier deadlines | Cool boxes: normal deadlines | 20% of exposure |
+| Heat wave | Fresh goods (bakery, florist) have tighter deadlines where the route permits | Cool boxes: normal deadlines | 20% of exposure |
 
 Exposure is savings plus a fixed damage for the stage (300, 1200, 2500, 4000, 6000 coins), so a player with empty
 pockets still pays for repairs. Storms, floods and earthquakes also wreck a share of the vans. Defenses take their

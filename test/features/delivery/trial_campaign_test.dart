@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter_template/features/delivery/data/model/career.dart';
 import 'package:flutter_template/features/delivery/data/model/delivery_trial.dart';
 import 'package:flutter_template/features/delivery/data/model/trial_campaign.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -126,28 +127,113 @@ void main() {
     expect(TrialCampaign.parSeconds(1), 7);
   });
 
+  void expectPerfectRehearsal(DeliveryTrial level) {
+    final context =
+        '${level.number} / ${level.vehicle.name} / '
+        '${level.hazard?.kind.name} / protected: ${level.hazard?.protected}';
+    final run = TrialRun(level);
+    for (final trip in TrialCampaign.solutionFor(level)) {
+      final parcels = [
+        for (final place in trip)
+          level.parcels.firstWhere((parcel) => parcel.place == place),
+      ];
+      final ready = parcels.map((parcel) => parcel.pickupAt).reduce(math.max);
+      if (ready > run.now) run.advance(ready - run.now);
+      expect(run.atDepot, isTrue, reason: context);
+      for (final parcel in parcels) {
+        expect(
+          run.canChoose(parcel),
+          isTrue,
+          reason: '$context / ${parcel.id}',
+        );
+        run.choose(parcel);
+      }
+      run.dispatch();
+      while (!run.atDepot && !run.finished) {
+        if (run.fork != null) run.selectRoute(TrialRoute.detour);
+        run.advance(.032);
+      }
+      run.advance(4);
+    }
+    expect(run.finished, isTrue, reason: context);
+    for (final parcel in level.parcels) {
+      expect(
+        run.arrivalOf(parcel)?.onTime(parcel),
+        isTrue,
+        reason:
+            '$context / ${parcel.id}: '
+            '${run.arrivalOf(parcel)?.time} due ${parcel.deadline}',
+      );
+    }
+    expect(run.stars, 3, reason: context);
+    expect(
+      level.starsFor(level.parcels.length - 1),
+      lessThan(3),
+      reason: context,
+    );
+  }
+
+  test('level 6 with the rented scooter requires all five orders for gold', () {
+    final level = Career(seed: 3).levelFor(6);
+    expect(level.vehicle, TrialVehicle.rentedScooter);
+    expect(level.goals, [3, 4, 5]);
+    expect(
+      [for (var count = 0; count <= 5; count++) level.starsFor(count)],
+      [0, 0, 0, 1, 2, 3],
+    );
+    expectPerfectRehearsal(level);
+  });
+
+  test('every Career level has a perfect solution for all vehicles', () {
+    for (var number = 1; number <= TrialCampaign.levelCount; number++) {
+      final base = TrialCampaign.level(number);
+      for (final vehicle in TrialVehicle.values) {
+        final level = TrialCampaign.forVehicle(base, vehicle);
+        expect(level.vehicle, vehicle);
+        expect(level.goals, base.goals, reason: 'level $number, $vehicle');
+        expectPerfectRehearsal(level);
+      }
+    }
+  });
+
   test(
-    'each vehicle keeps every level winnable and the van keeps its goals',
+    'every story disaster has a perfect solution with or without defenses',
     () {
-      for (var number = 1; number <= TrialCampaign.levelCount; number++) {
-        final base = TrialCampaign.level(number);
-        for (final vehicle in TrialVehicle.values) {
-          final level = TrialCampaign.forVehicle(base, vehicle);
-          expect(level.vehicle, vehicle);
-          expect(level.goals.first, greaterThanOrEqualTo(1));
-          expect(level.goals.last, lessThanOrEqualTo(base.goals.last));
-          if (vehicle == TrialVehicle.van) expect(level.goals, base.goals);
+      for (final disaster in Career.disasters) {
+        for (final kind in disaster.odds.keys) {
+          for (final vehicle in TrialVehicle.values) {
+            for (final shield in [false, true]) {
+              final level = TrialCampaign.withHazard(
+                disaster.level,
+                kind,
+                vehicle: vehicle,
+                protected: shield,
+              );
+              expect(level.hazard?.kind, kind);
+              expectPerfectRehearsal(level);
+            }
+          }
         }
       }
-      expect(
-        TrialVehicle.truck.capacity,
-        greaterThan(TrialVehicle.van.capacity),
-      );
-      expect(
-        TrialVehicle.van.capacity,
-        greaterThan(TrialVehicle.scooter.capacity),
-      );
-      expect(TrialVehicle.rentedScooter.speed, lessThan(1));
+    },
+  );
+
+  test(
+    'the first 20 Company levels have perfect solutions, including disasters',
+    () {
+      for (var number = 181; number <= 200; number++) {
+        final disaster = Career.disasterOn(number);
+        for (final vehicle in TrialVehicle.values) {
+          expectPerfectRehearsal(
+            TrialCampaign.forVehicle(TrialCampaign.level(number), vehicle),
+          );
+          for (final kind in disaster?.odds.keys ?? const <TrialHazardKind>[]) {
+            expectPerfectRehearsal(
+              TrialCampaign.withHazard(number, kind, vehicle: vehicle),
+            );
+          }
+        }
+      }
     },
   );
 }

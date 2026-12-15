@@ -56,6 +56,14 @@ class TrialParcel {
   final int opensAt;
   final int pickupAt;
   String get id => place.name;
+
+  TrialParcel withDeadline(int deadline) => TrialParcel(
+    place,
+    deadline,
+    fragile: fragile,
+    opensAt: opensAt,
+    pickupAt: pickupAt,
+  );
 }
 
 class TrialGate {
@@ -142,15 +150,16 @@ class DeliveryTrial {
     _edges = edges;
   }
 
-  /// A copy of this level played under [hazard], with extra timed [closures] and changed [parcels].
-  DeliveryTrial withHazard(
-    TrialHazard hazard, {
-    List<TrialGate> closures = const [],
+  DeliveryTrial copyWith({
+    int? seconds,
     List<TrialParcel>? parcels,
     List<int>? goals,
+    TrialVehicle? vehicle,
+    TrialHazard? hazard,
+    List<TrialGate>? closures,
   }) => DeliveryTrial(
     number: number,
-    seconds: seconds,
+    seconds: seconds ?? this.seconds,
     parcels: parcels ?? this.parcels,
     goals: goals ?? this.goals,
     points: points,
@@ -159,28 +168,10 @@ class DeliveryTrial {
     islands: islands,
     gate: gate,
     depotSite: depotSite,
-    closures: closures,
-    hazard: hazard,
-    vehicle: vehicle,
+    closures: closures ?? this.closures,
+    hazard: hazard ?? this.hazard,
+    vehicle: vehicle ?? this.vehicle,
   );
-
-  /// A copy of this level driven with [vehicle], scored by [goals].
-  DeliveryTrial withVehicle(TrialVehicle vehicle, List<int> goals) =>
-      DeliveryTrial(
-        number: number,
-        seconds: seconds,
-        parcels: parcels,
-        goals: goals,
-        points: points,
-        streets: streets,
-        buildings: buildings,
-        islands: islands,
-        gate: gate,
-        depotSite: depotSite,
-        closures: closures,
-        hazard: hazard,
-        vehicle: vehicle,
-      );
 
   final int number;
   final int seconds;
