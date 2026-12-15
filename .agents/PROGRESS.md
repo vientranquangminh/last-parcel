@@ -155,6 +155,13 @@ Levels 7–9 are available from the level list without having to clear the origi
 - **Market Closing.** An express parcel becomes available at the depot at 8s. Queue it while the van is out, then pass through the depot to load it. Check that queueing still leaves the return decision with the player.
 - **Split the Load.** The factory requires the rough shortcut to meet its deadline. Carry the clinic parcel on that trip and collect the fragile flowers on a paved trip. Try the shortcut and detour with flowers on board to see each cost.
 
+## Map pinch verification
+
+Pinches keep the map point under the midpoint of the two fingers. The remaining finger starts a fresh drag threshold
+when the other finger lifts. Both Godot suites passed on 4.5.1 and the Android pack was re-exported in
+[run 49434037822](https://github.com/vientranquangminh/last-parcel/actions/runs/49434037822). Verify the pinch and
+release on a phone in Trials 3D.
+
 ## Open work, roughly in priority order
 
 1. **Next Android playtest.** Check the difference between paved and rough street speed in level 4, the vertical

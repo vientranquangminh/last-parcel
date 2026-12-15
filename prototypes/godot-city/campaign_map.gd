@@ -81,6 +81,7 @@ var fit_span := Vector2.ONE
 var touches := {}
 var press_at := Vector2.ZERO
 var gesture_moved := false
+var pan_started := false
 var progress: Variant
 var bridge: JavaScriptObject
 var callbacks: Array[JavaScriptObject] = []
@@ -141,15 +142,24 @@ func camera_command(command: String) -> void:
 
 ## Zooms by [param factor], keeping the map under [param focus] in place.
 func zoom_by(factor: float, focus: Variant = null) -> void:
-	var extent := get_viewport().get_visible_rect().size
-	var before := camera.size
+	var center := get_viewport().get_visible_rect().size / 2.0
+	var point: Vector2 = focus if focus is Vector2 else center
+	_zoom_between(factor, point, point)
+
+
+func _zoom_between(factor: float, previous: Vector2, current: Vector2, turn := 0.0) -> void:
+	var height := get_viewport().get_visible_rect().size.y
+	if height < 1.0:
+		return
+	var origin := camera.project_ray_origin(previous)
+	var ray := camera.project_ray_normal(previous)
+	var anchor := origin - ray * (origin.y / ray.y)
 	view_zoom = clampf(view_zoom * factor, 1.0, MAX_ZOOM)
+	if not state.get("trial", false):
+		view_yaw = wrapf(view_yaw + turn, -PI, PI)
 	_fit_camera()
-	var shift := Vector2.ZERO
-	if focus is Vector2 and extent.y > 0:
-		var offset: Vector2 = focus - extent / 2.0
-		shift = offset * (before - camera.size) / extent.y
-	pan_by_world(Vector2(shift.x, -shift.y))
+	var offset := camera.unproject_position(anchor) - current
+	pan_by_world(Vector2(offset.x, -offset.y) * camera.size / height)
 
 
 ## Turns the map by [param angle] radians around its centre.
@@ -184,30 +194,37 @@ func _input(event: InputEvent) -> void:
 			if touches.is_empty():
 				press_at = event.position
 				gesture_moved = false
+				pan_started = false
+			else:
+				gesture_moved = true
 			touches[event.index] = event.position
-		else:
+		elif touches.has(event.index):
 			touches.erase(event.index)
-			if touches.is_empty() and not gesture_moved:
+			if touches.size() == 1:
+				press_at = touches.values()[0]
+				pan_started = false
+			elif touches.is_empty() and not gesture_moved and not event.canceled:
 				show_name_at(event.position)
 	elif event is InputEventScreenDrag and touches.has(event.index):
-		var before := touches.duplicate()
+		var previous: Vector2 = touches[event.index]
 		touches[event.index] = event.position
 		if touches.size() == 1:
-			if gesture_moved or event.position.distance_to(press_at) > DRAG_SLOP:
+			if pan_started or event.position.distance_to(press_at) > DRAG_SLOP:
 				gesture_moved = true
-				pan_by(event.relative)
+				pan_started = true
+				pan_by(event.position - previous)
 		else:
-			gesture_moved = true
 			var keys := touches.keys()
-			var a0: Vector2 = before[keys[0]]
-			var b0: Vector2 = before[keys[1]]
+			if event.index != keys[0] and event.index != keys[1]:
+				return
 			var a1: Vector2 = touches[keys[0]]
 			var b1: Vector2 = touches[keys[1]]
-			var middle := (a1 + b1) / 2.0
+			var a0 := previous if event.index == keys[0] else a1
+			var b0 := previous if event.index == keys[1] else b1
 			if a0.distance_to(b0) > 1.0:
-				zoom_by(a1.distance_to(b1) / a0.distance_to(b0), middle)
-			rotate_by(angle_difference((b0 - a0).angle(), (b1 - a1).angle()))
-			pan_by(middle - (a0 + b0) / 2.0)
+				var turn := angle_difference((b0 - a0).angle(), (b1 - a1).angle())
+				_zoom_between(a1.distance_to(b1) / a0.distance_to(b0),
+					(a0 + b0) / 2.0, (a1 + b1) / 2.0, turn)
 	elif event is InputEventMouseButton and event.pressed \
 			and event.device != InputEvent.DEVICE_ID_EMULATION:
 		if event.button_index == MOUSE_BUTTON_LEFT:
@@ -265,6 +282,7 @@ func set_scene(snapshot: Dictionary) -> void:
 	var shape := JSON.stringify([state.get("layout"), state.get("trial", false)])
 	if shape != map_shape:
 		map_shape = shape
+		touches.clear()
 		view_zoom = 1.0
 		view_yaw = 0.0
 		view_pan = Vector2.ZERO
@@ -770,7 +788,7 @@ func _fit_camera() -> void:
 		var at: Vector3 = marker.at
 		var control: Control = marker.control
 		var offset := Vector2(right.dot(at), up.dot(at)) - center
-		var size_hint := control.size.max(control.get_combined_minimum_size())
+		var size_hint := control.get_combined_minimum_size()
 		var room := (extent - size_hint - Vector2(8, 8)).max(Vector2.ONE)
 		size = maxf(size, 2.0 * absf(offset.x) * extent.y / room.x)
 		size = maxf(size, 2.0 * absf(offset.y) * extent.y / room.y)

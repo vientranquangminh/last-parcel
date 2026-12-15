@@ -156,11 +156,34 @@ func _run() -> void:
 	preview.push_input(_drag(1, Vector2(330, 150), Vector2(80, 0)))
 	_expect(map_view.view_zoom > 1.5, "Pinching out zooms in.")
 	_expect(map_view.gesture_moved, "A pinch does not count as a marker tap.")
+	var release_pose: Vector3 = map_view.camera.position
+	var release_size: float = map_view.camera.size
 	preview.push_input(_touch(1, Vector2(330, 150), false))
-	preview.push_input(_touch(0, Vector2(150, 150), false))
+	preview.push_input(_drag(0, Vector2(151, 150), Vector2(-120, 0)))
+	preview.push_input(_touch(0, Vector2(151, 150), false))
+	_expect(map_view.camera.position.is_equal_approx(release_pose)
+		and is_equal_approx(map_view.camera.size, release_size),
+		"Lifting a finger ignores a leftover relative drag and holds the camera.")
 	preview.push_input(_touch(0, Vector2(150, 150), true))
 	_expect(not map_view.gesture_moved, "A new touch can tap a marker again.")
 	preview.push_input(_touch(0, Vector2(150, 150), false))
+	map_view.camera_command("reset")
+	map_view.camera_command("in")
+	map_view.camera_command("in")
+	var middle := Vector2(preview.size) * 0.5 + Vector2(11, 8)
+	var origin: Vector3 = map_view.camera.project_ray_origin(middle)
+	var ray: Vector3 = map_view.camera.project_ray_normal(middle)
+	var anchor := origin - ray * (origin.y / ray.y)
+	preview.push_input(_touch(0, middle - Vector2(48, 0), true))
+	preview.push_input(_touch(1, middle + Vector2(48, 0), true))
+	preview.push_input(_drag(1, middle + Vector2(30, 0), Vector2(-18, 0)))
+	var zoom_out_pose: Vector3 = map_view.camera.position
+	preview.push_input(_touch(0, middle - Vector2(48, 0), false))
+	preview.push_input(_touch(1, middle + Vector2(30, 0), false))
+	_expect(map_view.camera.unproject_position(anchor).distance_to(middle - Vector2(9, 0)) < 0.5,
+		"An off-centre zoom-out pinch follows the new midpoint.")
+	_expect(map_view.camera.position.is_equal_approx(zoom_out_pose),
+		"Releasing a zoom-out pinch keeps the camera in place.")
 	map_view.camera_command("reset")
 	var generic := _descendants(map_view.land)
 	snapshot.nodes.center.landmark = "florist"
