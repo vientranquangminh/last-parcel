@@ -285,6 +285,21 @@ func _run() -> void:
 		"The walkway starts outside the driving lane.")
 	paths.queue_free()
 	_expect(map_view.route.get_child_count() > 0, "The selected trial route appears before departure.")
+	_expect(map_view.route_marks.size() > 2 and not map_view.route_marks.back().dash.visible,
+		"Choosing a route starts revealing dashes from the depot.")
+	map_view._process(0.26)
+	var revealed: float = map_view.route_reveal
+	map_view.set_scene(snapshot)
+	_expect(is_equal_approx(map_view.route_reveal, revealed),
+		"Repeated snapshots do not restart the drawing animation.")
+	map_view._process(0.62)
+	_expect(map_view.route_marks.back().dash.visible, "The last dash appears when the route finishes drawing.")
+	snapshot.routeRevision = 1
+	map_view.set_scene(snapshot)
+	_expect(is_zero_approx(map_view.route_reveal), "A new selection redraws the route.")
+	snapshot.reducedMotion = true
+	map_view.set_scene(snapshot)
+	_expect(is_equal_approx(map_view.route_reveal, 1.0), "Reduced motion displays the complete route immediately.")
 	_expect(map_view.vehicle.position.is_equal_approx(map_view._point("depot")),
 		"Previewing a trial route does not move the van.")
 	snapshot.segments = [{"from": "depot", "to": "center", "start": 0.0, "end": 1.0}]

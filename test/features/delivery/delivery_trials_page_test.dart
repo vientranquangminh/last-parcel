@@ -5,6 +5,76 @@ import 'package:flutter_template/generated/l10n.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
+  testWidgets('the campaign fits a narrow screen with enlarged text', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.devicePixelRatio = 1;
+    tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await tester.pumpWidget(
+      const MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: DeliveryTrialsPage(),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    await tester.tap(find.byTooltip('Choose a level'));
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('Go to depot'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('two misses offer a saved free hint when video is unavailable', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({'trial_stars_6': 3});
+    tester.view.physicalSize = const Size(1000, 650);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(
+      const MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: DeliveryTrialsPage(),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('trial-continue')));
+    await tester.pumpAndSettle();
+    final hint = find.byKey(const ValueKey('trial-reveal-hint'));
+    for (var attempt = 1; attempt <= 2; attempt++) {
+      await tester.tap(find.byKey(const ValueKey('trial-parcel-pier')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('trial-parcel-market')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('trial-dispatch')));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 30));
+      await tester.pumpAndSettle();
+      expect(hint, attempt == 1 ? findsNothing : findsOneWidget);
+      if (attempt == 1) {
+        await tester.tap(find.byKey(const ValueKey('trial-retry')));
+        await tester.pumpAndSettle();
+      }
+    }
+    await tester.tap(hint);
+    await tester.pumpAndSettle();
+    expect(find.text('First trip: Market → Pier'), findsOneWidget);
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getBool('trial_hint_7'), isTrue);
+    expect(prefs.getInt('trial_stars_7'), isNull);
+    await tester.tap(find.byKey(const ValueKey('trial-retry')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('trial-hint-route')), findsOneWidget);
+  });
+
   testWidgets('the rough fork offers two timed choices on the landscape map', (
     tester,
   ) async {

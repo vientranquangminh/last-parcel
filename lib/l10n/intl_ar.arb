@@ -412,5 +412,19 @@
   "trialWaitingFor": "انتظار حتى {seconds} ث. اختر طردًا آخر في المركبة للمغادرة.",
   "trialPickupOpens": "متاح في المستودع من {seconds} ث",
   "trialExpressQueued": "في قائمة التحميل للزيارة التالية",
-  "trialExpressReady": "جاهز في المستودع"
+  "trialExpressReady": "جاهز في المستودع",
+  "trialChapterTraining": "التدريب",
+  "trialChapterCity": "طرق المدينة",
+  "trialChapterTimed": "طرق بمواعيد إغلاق",
+  "trialChapterExpert": "التوصيل المتقدم",
+  "trialProgress": "تم اجتياز {cleared}/{total}",
+  "trialContinue": "العب المرحلة {level}",
+  "trialReceivingTip": "استفد من الوقت قبل فتح نقطة الاستلام لتسليم طرد آخر.",
+  "trialExpressTip": "خطط لرحلة أولى قصيرة لتعود المركبة من أجل الطرد السريع.",
+  "trialPairingTip": "خصص رحلة بلا حمولة هشة للطلب العاجل كي تتمكن من أخذ الطريق المختصر.",
+  "trialGeneralTip": "قارن بين وقت الرحلة الأولى والوقت اللازم للعودة إلى المستودع.",
+  "trialWatchHint": "شاهد إعلانًا واحدًا لكشف الرحلة الأولى",
+  "trialRevealHint": "اكشف الرحلة الأولى",
+  "trialFirstTripHint": "الرحلة الأولى: {stops}",
+  "trialCheckingHint": "جارٍ التحقق من توفر الفيديو…"
 }

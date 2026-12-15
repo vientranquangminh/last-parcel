@@ -73,7 +73,7 @@ class DeliveryTrial {
     required this.parcels,
     required this.goals,
     required this.points,
-    required List<TrialStreet> streets,
+    required this.streets,
     required this.buildings,
     required this.islands,
     this.gate,
@@ -119,6 +119,7 @@ class DeliveryTrial {
   final List<TrialParcel> parcels;
   final List<int> goals;
   final Map<String, TrialPoint> points;
+  final List<TrialStreet> streets;
   final Map<TrialPlace, TrialPoint> buildings;
   final List<TrialIsland> islands;
   final TrialGate? gate;
@@ -131,7 +132,7 @@ class DeliveryTrial {
         districtOf(closure.from) != districtOf(closure.to);
   }
 
-  bool get isPlaytest => number > 6;
+  bool get requiresEveryParcel => goals.first == parcels.length;
 
   int starsFor(int onTime) => goals.where((goal) => onTime >= goal).length;
 
@@ -524,6 +525,7 @@ class TrialRun {
   TrialFork? fork;
   int roughEvent = 0;
   bool roughDamage = false;
+  int routeRevision = 0;
 
   bool get finished =>
       now >= level.seconds || _arrivals.length == level.parcels.length;
@@ -575,7 +577,22 @@ class TrialRun {
 
   List<RoadEdge> get trail {
     if (fork case final junction?) return junction.shortcut;
-    if (!_moving && _cargo.isEmpty) return const [];
+    if (atDepot) {
+      final preview = <RoadEdge>[];
+      var from = trialDepot;
+      var departure = now;
+      for (final parcel in _cargo) {
+        final leg = level.path(from, parcel.id, departure, safe: false);
+        preview.addAll(leg);
+        for (final edge in leg) {
+          departure += trialSeconds(edge);
+        }
+        departure = math.max(departure, parcel.opensAt.toDouble());
+        from = parcel.id;
+      }
+      return preview;
+    }
+    if (finished) return const [];
     final from = active?.to ?? node;
     return [
       ?active,
@@ -614,6 +631,7 @@ class TrialRun {
     } else if (atDepot) {
       if (!_cargo.remove(parcel)) _cargo.add(parcel);
       _loadQueuedPickup();
+      routeRevision++;
     } else {
       final previous = target;
       _cargo
@@ -643,10 +661,12 @@ class TrialRun {
     if (junction == null || paused || finished) return;
     fork = null;
     _route = route;
+    routeRevision++;
     _enter(junction.pathFor(route).first);
   }
 
   void _resetRoute() {
+    routeRevision++;
     _route = null;
     fork = null;
     _waitingSince = null;
@@ -698,6 +718,7 @@ class TrialRun {
     }
     _cargo.add(parcel);
     _queuedPickup = null;
+    routeRevision++;
   }
 
   void _arrive() {

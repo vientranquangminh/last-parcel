@@ -2,7 +2,7 @@ import 'delivery_plan.dart';
 import 'prototype_day.dart';
 import 'road_graph.dart';
 
-enum DeliveryReward { doubleProfit, vipContract }
+enum DeliveryReward { doubleProfit, vipContract, trialHint }
 
 const vipDestination = 'center';
 

@@ -13,6 +13,8 @@ import 'package:flutter_template/features/delivery/data/notifier/delivery_day_no
 import 'package:flutter_template/features/delivery/data/repository/daily_leaderboard_repository.dart';
 import 'package:flutter_template/features/delivery/data/state/delivery_day_state.dart';
 import 'package:flutter_template/my_app.dart';
+import 'package:flutter_template/navigation/app_routes.dart';
+import 'package:flutter_template/navigation/route_const.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -267,6 +269,7 @@ void main() {
       ],
     );
     addTearDown(container.dispose);
+    container.read(goRouterProvider).go(AppRoutePath.delivery);
     await tester.pumpWidget(
       UncontrolledProviderScope(container: container, child: const MyApp()),
     );

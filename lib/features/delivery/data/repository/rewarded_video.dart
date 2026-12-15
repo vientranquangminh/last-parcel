@@ -3,13 +3,27 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 
+import '../../../../flavor_config.dart';
 import '../model/delivery_reward.dart';
 
 class RewardedVideo extends ChangeNotifier {
+  RewardedVideo({
+    Set<DeliveryReward> placements = const {
+      DeliveryReward.doubleProfit,
+      DeliveryReward.vipContract,
+    },
+  }) : _placements = Set.unmodifiable(placements);
+
+  final Set<DeliveryReward> _placements;
+
+  static bool get _supported =>
+      !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
   static bool get enabled =>
-      !kIsWeb &&
-      defaultTargetPlatform == TargetPlatform.android &&
-      const bool.fromEnvironment('REWARDED_ADS');
+      _supported && const bool.fromEnvironment('REWARDED_ADS');
+  static const _trialHintUnit = String.fromEnvironment('ADMOB_TRIAL_HINT_UNIT');
+  static bool get trialHintEnabled =>
+      _supported &&
+      (FlavorConfig.isStaging || (enabled && _trialHintUnit.isNotEmpty));
   static const _testOnly =
       kDebugMode &&
       bool.fromEnvironment('REWARDED_TEST_MODE') &&
@@ -33,6 +47,8 @@ class RewardedVideo extends ChangeNotifier {
       'ADMOB_VIP_UNIT',
       defaultValue: _testUnit,
     ),
+    DeliveryReward.trialHint =>
+      FlavorConfig.isStaging ? _testUnit : _trialHintUnit,
   };
 
   Future<void> start() async {
@@ -97,7 +113,7 @@ class RewardedVideo extends ChangeNotifier {
       if (!_initialized) await MobileAds.instance.initialize();
       if (_disposed) return;
       _initialized = true;
-      for (final reward in DeliveryReward.values) {
+      for (final reward in _placements) {
         unawaited(_load(reward));
       }
     }
