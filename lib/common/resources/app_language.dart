@@ -10,6 +10,7 @@ final appLanguageProvider = AsyncNotifierProvider<AppLanguage, Locale>(
 
 class AppLanguage extends AsyncNotifier<Locale> {
   static const defaultLocale = Locale('en');
+  static const names = {'en': 'English', 'vi': 'Tiếng Việt', 'ar': 'العربية'};
   static const _storageKey = 'app_language';
 
   @override

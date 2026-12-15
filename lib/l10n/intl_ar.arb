@@ -430,5 +430,8 @@
   "trialSettings": "الإعدادات",
   "trialWarehouseMode": "وضع المستودع",
   "trialBackToTrials": "العودة إلى التحديات",
-  "trialWarehouseBackup": "نسخة احتياطية للمستودع"
+  "trialWarehouseBackup": "نسخة احتياطية للمستودع",
+  "trialElapsedLabel": "الوقت المستغرق",
+  "trialElapsedSeconds": "{seconds} ث",
+  "trialOnTimeLabel": "التسليم في الموعد"
 }

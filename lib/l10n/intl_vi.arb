@@ -430,5 +430,8 @@
   "trialSettings": "Cài đặt",
   "trialWarehouseMode": "Chế độ kho hàng",
   "trialBackToTrials": "Về màn vượt ải",
-  "trialWarehouseBackup": "Sao lưu kho hàng"
+  "trialWarehouseBackup": "Sao lưu kho hàng",
+  "trialElapsedLabel": "Thời gian",
+  "trialElapsedSeconds": "{seconds} giây",
+  "trialOnTimeLabel": "Giao đúng hạn"
 }

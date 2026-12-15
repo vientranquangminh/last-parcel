@@ -1394,5 +1394,15 @@
   "trialSettings": "Settings",
   "trialWarehouseMode": "Warehouse mode",
   "trialBackToTrials": "Back to Trials",
-  "trialWarehouseBackup": "Warehouse save backup"
+  "trialWarehouseBackup": "Warehouse save backup",
+  "trialElapsedLabel": "Time used",
+  "trialElapsedSeconds": "{seconds}s",
+  "trialOnTimeLabel": "Delivered on time",
+  "@trialElapsedSeconds": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  }
 }

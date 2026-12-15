@@ -9,14 +9,15 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../../../common/extensions/build_context_ext.dart';
 import '../../../../common/resources/app_theme.dart';
 import '../../../../common/utils/game_diagnostics.dart';
-import '../../../../common/widgets/app_platform_modal_sheet.dart';
 import '../../../../navigation/route_const.dart';
 import '../../data/model/delivery_reward.dart';
 import '../../data/model/delivery_trial.dart';
 import '../../data/model/trial_campaign.dart';
 import '../../data/repository/rewarded_video.dart';
 import '../widget/trial_map.dart';
-import '../widget/trials_settings_sheet.dart';
+import '../widget/trials_dialog.dart';
+import '../widget/trials_result_dialog.dart';
+import '../widget/trials_settings_dialog.dart';
 
 class DeliveryTrialsPage extends StatefulWidget {
   const DeliveryTrialsPage({super.key});
@@ -32,9 +33,9 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
   static const _hintPrefix = 'trial_hint_';
   static const _hintAfter = 2;
   static const _frame = Duration(milliseconds: 32);
-  static const _ink = Color(0xff1e383f);
-  static const _light = Color(0xfffff4d7);
-  static const _gold = Color(0xfff4bd61);
+  static const _ink = TrialsColors.ink;
+  static const _light = TrialsColors.cream;
+  static const _gold = TrialsColors.gold;
 
   late final Ticker _ticker;
   Duration _last = Duration.zero;
@@ -116,6 +117,44 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
     if (!run.finished) return;
     _ticker.stop();
     unawaited(_save(run));
+    if (run.stars > 0) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted &&
+            identical(run, _run) &&
+            ModalRoute.isCurrentOf(context) != false) {
+          unawaited(_showResult(run));
+        }
+      });
+    }
+  }
+
+  bool _hasNext(TrialRun run) =>
+      run.stars > 0 && run.level.number < TrialCampaign.levelCount;
+
+  void _openNext(TrialRun run) =>
+      _open(_hasNext(run) ? TrialCampaign.level(run.level.number + 1) : null);
+
+  Future<void> _showResult(TrialRun run) async {
+    final action = await showTrialsDialog<TrialResultAction>(
+      context,
+      (_) => TrialsResultDialog(
+        level: run.level.number,
+        stars: run.stars,
+        seconds: run.now.ceil(),
+        onTime: run.onTime,
+        parcels: run.level.parcels.length,
+        hasNext: _hasNext(run),
+      ),
+    );
+    if (!mounted || !identical(run, _run)) return;
+    switch (action) {
+      case TrialResultAction.replay:
+        _open(run.level);
+      case TrialResultAction.next:
+        _openNext(run);
+      case null:
+        break;
+    }
   }
 
   Future<void> _save(TrialRun run) async {
@@ -230,16 +269,15 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
     });
   }
 
-  Future<void> _showSettings() async {
+  Future<void> _showSettings(BuildContext context) async {
     final run = _run;
     final pause = run != null && run.started && !run.finished && !run.paused;
     if (pause) _togglePause();
-    final openWarehouse = await showAppModalSheet<bool>(
+    final openWarehouse = await showTrialsDialog<bool>(
       context,
-      builder: (_) =>
-          TrialsSettingsSheet(canOpenWarehouse: run == null, video: _video),
+      (_) => TrialsSettingsDialog(canOpenWarehouse: run == null, video: _video),
     );
-    if (!mounted) return;
+    if (!mounted || !context.mounted) return;
     if (openWarehouse == true) {
       context.go(AppRoutePath.delivery);
     } else if (pause &&
@@ -250,11 +288,27 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
     }
   }
 
+  ButtonStyle get _hudButtonStyle => IconButton.styleFrom(
+    foregroundColor: _light,
+    minimumSize: const Size(42, 42),
+    padding: const EdgeInsets.all(8),
+  );
+
+  Widget _hudControls(List<Widget> children) => DecoratedBox(
+    decoration: BoxDecoration(
+      color: const Color(0xff28494e),
+      border: Border.all(color: const Color(0xff58776e)),
+      borderRadius: BorderRadius.circular(13),
+    ),
+    child: Row(mainAxisSize: MainAxisSize.min, children: children),
+  );
+
   Widget _settingsButton(BuildContext context) => IconButton(
     key: const ValueKey('trial-settings'),
     tooltip: context.localization.trialSettings,
-    onPressed: _showSettings,
-    icon: const Icon(Icons.settings_rounded, color: _light),
+    style: _hudButtonStyle,
+    onPressed: () => _showSettings(context),
+    icon: const Icon(Icons.settings_rounded, size: 21),
   );
 
   String _title(BuildContext context, int level) {
@@ -412,8 +466,13 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
                 ],
               ),
             ),
-            if (!compact && playNext != null) Flexible(child: playNext),
-            _settingsButton(context),
+            if (!compact && playNext != null)
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 162),
+                child: playNext,
+              ),
+            const SizedBox(width: 8),
+            _hudControls([_settingsButton(context)]),
           ],
         ),
         if (compact && playNext != null) playNext,
@@ -618,55 +677,40 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
                 ],
               ),
             ),
-            if (compact)
+            if (!compact)
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 150),
+                child: clock,
+              ),
+            const SizedBox(width: 8),
+            _hudControls([
               IconButton(
                 key: const ValueKey('trial-map-mode'),
+                style: _hudButtonStyle,
                 onPressed: () => setState(() => _planningMap = !_planningMap),
                 tooltip: planTooltip,
                 icon: Text(
                   _planningMap ? '3D' : '2D',
                   style: const TextStyle(
                     color: _light,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w900,
                   ),
                 ),
               ),
-            if (!compact) ...[
-              Flexible(child: clock),
-              const SizedBox(width: 8),
-              Tooltip(
-                message: planTooltip,
-                child: OutlinedButton.icon(
-                  key: const ValueKey('trial-map-mode'),
-                  onPressed: () => setState(() => _planningMap = !_planningMap),
+              if (run.started && !run.finished)
+                IconButton(
+                  tooltip: run.paused
+                      ? strings.trialResume
+                      : strings.trialPause,
+                  style: _hudButtonStyle,
+                  onPressed: _togglePause,
                   icon: Icon(
-                    _planningMap
-                        ? Icons.view_in_ar_rounded
-                        : Icons.map_outlined,
-                    size: 16,
-                  ),
-                  label: Text(_planningMap ? '3D' : '2D'),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: _light,
-                    side: const BorderSide(color: Color(0xff638078)),
-                    padding: const EdgeInsets.symmetric(horizontal: 8),
-                    minimumSize: const Size(50, 34),
+                    run.paused ? Icons.play_arrow_rounded : Icons.pause_rounded,
+                    size: 21,
                   ),
                 ),
-              ),
-            ],
-            if (run.started && !run.finished)
-              IconButton(
-                tooltip: run.paused ? strings.trialResume : strings.trialPause,
-                onPressed: _togglePause,
-                icon: Icon(
-                  run.paused ? Icons.play_arrow_rounded : Icons.pause_rounded,
-                  color: _light,
-                ),
-              )
-            else
-              const SizedBox(width: 8),
-            _settingsButton(context),
+              _settingsButton(context),
+            ]),
           ],
         ),
         Expanded(
@@ -722,7 +766,7 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
       canSelect: run.canChoose(parcel),
       onSelect: () => setState(() => run.choose(parcel)),
     );
-    final hasNext = run.stars > 0 && level.number < TrialCampaign.levelCount;
+    final hasNext = _hasNext(run);
     return DecoratedBox(
       decoration: BoxDecoration(
         color: _light,
@@ -733,7 +777,7 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            if (result)
+            if (result && run.stars == 0)
               TweenAnimationBuilder<double>(
                 tween: Tween(begin: 0, end: 1),
                 duration: MediaQuery.disableAnimationsOf(context)
@@ -741,7 +785,7 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
                     : const Duration(milliseconds: 430),
                 curve: Curves.easeOutCubic,
                 child: Text(
-                  run.stars > 0 ? strings.trialClear : strings.trialMissed,
+                  strings.trialMissed,
                   style: Theme.of(context).textTheme.titleMedium
                       ?.copyWith(fontWeight: FontWeight.w900, color: _ink),
                 ),
@@ -765,7 +809,7 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
                   ),
                 ),
                 if (result)
-                  _StarRow(count: run.stars, animate: true)
+                  _StarRow(count: run.stars)
                 else
                   _StarRow(
                     count: run.stars,
@@ -834,11 +878,7 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
                       key: const ValueKey('trial-next'),
                       onPressed: _video?.isShowing == true
                           ? null
-                          : () => _open(
-                              hasNext
-                                  ? TrialCampaign.level(level.number + 1)
-                                  : null,
-                            ),
+                          : () => _openNext(run),
                     ),
                   ),
                 ],
@@ -1238,32 +1278,10 @@ class _ParcelRow extends StatelessWidget {
 }
 
 class _StarRow extends StatelessWidget {
-  const _StarRow({required this.count, this.goals, this.animate = false});
+  const _StarRow({required this.count, this.goals});
 
   final int count;
   final List<int>? goals;
-  final bool animate;
-
-  Widget _star(BuildContext context, int index) {
-    final earned = index < count;
-    final icon = Icon(
-      earned ? Icons.star_rounded : Icons.star_outline_rounded,
-      color: earned ? const Color(0xff9e5018) : const Color(0xff7b654a),
-      size: 16,
-    );
-    if (!animate || !earned || MediaQuery.disableAnimationsOf(context)) {
-      return icon;
-    }
-    return TweenAnimationBuilder<double>(
-      tween: Tween(begin: 0, end: 1),
-      duration: Duration(milliseconds: 360 + index * 110),
-      curve: Interval(index * .23, 1, curve: Curves.easeOutBack),
-      child: icon,
-      builder: (context, scale, child) =>
-          Transform.scale(scale: scale, child: child),
-    );
-  }
-
   @override
   Widget build(BuildContext context) => Semantics(
     label: context.localization.trialStars(count),
@@ -1271,7 +1289,13 @@ class _StarRow extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         for (var index = 0; index < 3; index++) ...[
-          _star(context, index),
+          Icon(
+            index < count ? Icons.star_rounded : Icons.star_outline_rounded,
+            color: index < count
+                ? const Color(0xff9e5018)
+                : const Color(0xff7b654a),
+            size: 16,
+          ),
           if (goals case final goals?)
             Text(
               '${goals[index]}',
