@@ -1844,5 +1844,58 @@
   },
   "careerVehicleDrive": "Drive",
   "careerVehicleDriving": "Driving",
-  "careerGoalSecret": "???"
+  "careerGoalSecret": "???",
+  "careerRoadLevels": "Levels {first}–{last}",
+  "@careerRoadLevels": {
+    "placeholders": {
+      "first": {
+        "type": "int"
+      },
+      "last": {
+        "type": "int"
+      }
+    }
+  },
+  "careerBriefingStart": "Start delivering",
+  "careerBriefingParcels": "{count} parcels",
+  "@careerBriefingParcels": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "careerBriefingGoal": "{count} on time",
+  "@careerBriefingGoal": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "careerBriefingInsured": "Insured for this level",
+  "trialSpeed": "Speed ×{speed}",
+  "@trialSpeed": {
+    "placeholders": {
+      "speed": {
+        "type": "int"
+      }
+    }
+  },
+  "trialTip": "Tip +{coins}",
+  "@trialTip": {
+    "placeholders": {
+      "coins": {
+        "type": "int"
+      }
+    }
+  },
+  "trialTips": "Tips collected: +{coins} coins",
+  "@trialTips": {
+    "placeholders": {
+      "coins": {
+        "type": "int"
+      }
+    }
+  }
 }

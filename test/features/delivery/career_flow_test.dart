@@ -223,6 +223,8 @@ void main() {
         expect(find.byKey(const ValueKey('career-strike')), findsNothing);
         await tester.tap(find.byKey(const ValueKey('trial-continue')));
         await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const ValueKey('career-briefing-start')));
+        await tester.pumpAndSettle();
         expect(
           find.byKey(ValueKey(struck ? 'career-strike' : 'career-spared')),
           findsOneWidget,

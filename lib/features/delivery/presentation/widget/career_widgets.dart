@@ -1163,7 +1163,7 @@ class _CareerPrepareDialogState extends State<CareerPrepareDialog> {
         children: [
           Padding(
             padding: const EdgeInsets.only(bottom: 10),
-            child: _RumourNote(
+            child: RumourNote(
               line: hint == null ? null : hintLine(context, hint.rumoured),
             ),
           ),
@@ -1683,8 +1683,9 @@ class _CareerPayoutPanelState extends State<CareerPayoutPanel> {
   }
 }
 
-class _RumourNote extends StatelessWidget {
-  const _RumourNote({required this.line});
+/// A rumour quote, or a calm line when nobody expects trouble.
+class RumourNote extends StatelessWidget {
+  const RumourNote({super.key, required this.line});
 
   final StoryLine? line;
 

@@ -516,3 +516,163 @@ class _ChunkyTileState extends State<ChunkyTile> {
     );
   }
 }
+
+/// A coin bubble that pops up over the map for the player to tap.
+class TipBubble extends StatelessWidget {
+  const TipBubble({super.key, required this.label, required this.onPressed});
+
+  final String label;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) => PopIn(
+    scale: .4,
+    from: const Offset(0, .6),
+    child: Semantics(
+      button: true,
+      label: label,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onPressed,
+        child: Padding(
+          padding: const EdgeInsets.all(8),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 46,
+                height: 46,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: const RadialGradient(
+                    center: Alignment(-.35, -.4),
+                    colors: [TrialsColors.goldLight, TrialsColors.goldDeep],
+                  ),
+                  border: Border.all(color: TrialsColors.creamLight, width: 3),
+                  boxShadow: const [
+                    BoxShadow(
+                      color: TrialsColors.shadow,
+                      offset: Offset(0, 4),
+                      blurRadius: 6,
+                    ),
+                  ],
+                ),
+                child: const Icon(
+                  Icons.monetization_on_rounded,
+                  color: TrialsColors.creamLight,
+                  size: 28,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Raised(
+                face: TrialsColors.ink,
+                edge: TrialsColors.goldDeep,
+                radius: 10,
+                depth: 2,
+                shadow: false,
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                child: Text(
+                  label,
+                  style: const TextStyle(
+                    color: TrialsColors.goldLight,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+/// The coins tipped so far in this level.
+class TipTotal extends StatelessWidget {
+  const TipTotal({super.key, required this.coins, required this.label});
+
+  final int coins;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    label: label,
+    child: Stamp(
+      key: ValueKey(coins),
+      child: Raised(
+        face: TrialsColors.gold,
+        edge: TrialsColors.goldDeep,
+        radius: 12,
+        depth: 3,
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(
+              Icons.monetization_on_rounded,
+              size: 16,
+              color: TrialsColors.ink,
+            ),
+            const SizedBox(width: 3),
+            Text(
+              '+$coins',
+              style: const TextStyle(
+                color: TrialsColors.ink,
+                fontWeight: FontWeight.w900,
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+/// A chunky toggle that runs the clock one, two or three times as fast.
+class SpeedButton extends StatelessWidget {
+  const SpeedButton({
+    super.key,
+    required this.speed,
+    required this.tooltip,
+    required this.onPressed,
+  });
+
+  final int speed;
+  final String tooltip;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) => Tooltip(
+    message: tooltip,
+    child: SizedBox(
+      width: 78,
+      height: 46,
+      child: ChunkyTile(
+        radius: 23,
+        face: speed > 1 ? TrialsColors.gold : TrialsColors.creamLight,
+        edge: speed > 1 ? TrialsColors.goldDeep : TrialsColors.slabEdge,
+        padding: EdgeInsets.zero,
+        onPressed: onPressed,
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              speed > 1 ? Icons.fast_forward_rounded : Icons.play_arrow_rounded,
+              color: TrialsColors.ink,
+              size: 22,
+            ),
+            Text(
+              '×$speed',
+              style: const TextStyle(
+                color: TrialsColors.ink,
+                fontSize: 16,
+                fontWeight: FontWeight.w900,
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+}

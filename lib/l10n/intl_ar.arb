@@ -612,5 +612,13 @@
   "careerVehicleUnlock": "يأتي مع: {goal}",
   "careerVehicleDrive": "قُد",
   "careerVehicleDriving": "تقودها",
-  "careerGoalSecret": "؟؟؟"
+  "careerGoalSecret": "؟؟؟",
+  "careerRoadLevels": "المراحل {first}–{last}",
+  "careerBriefingStart": "ابدأ التوصيل",
+  "careerBriefingParcels": "{count} طرود",
+  "careerBriefingGoal": "{count} في الموعد",
+  "careerBriefingInsured": "مؤمَّن لهذه المرحلة",
+  "trialSpeed": "السرعة ×{speed}",
+  "trialTip": "بقشيش +{coins}",
+  "trialTips": "بقشيش مجموع: +{coins} عملة"
 }

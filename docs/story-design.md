@@ -91,6 +91,9 @@ while it moves.
   disaster.
 - **Life goals** are bought in order with savings. Stage progress also needs reputation (total stars), so money alone
   cannot rush the story.
+- **Tips.** While the vehicle drives, a coin bubble pops up over the map every few seconds and fades after about
+  2.6 seconds. Tapping it adds 1 to 5 coins (by stage), paid with the level. It gives the player something to do
+  while waiting; a fast-forward button (×1, ×2, ×3, back to ×1 at every route fork) shortens the wait.
 - **Debt.** If a disaster costs more than John's savings, the rest becomes a loan. Half of every payout repays it
   until it is clear. A van can be sold to repay faster.
 
@@ -101,7 +104,9 @@ Each disaster goes through four steps.
 1. **Rumour.** Three levels before, a cast member drops a vague hint in the header ("My knee aches today…"). It
    never names odds or says the disaster is certain. Each disaster only comes with a chance (60–80%); the rest are
    false alarms.
-2. **Prepare.** The player can buy defenses and insurance, or save the money. If the disaster comes, they lose less;
+2. **Prepare.** The player can buy defenses and insurance, or save the money. Every level opens with a briefing
+   (parcels, time, star goals, vehicle, the current rumour) where insurance is one tap and the full prepare shop is
+   one button away. If the disaster comes, they lose less;
    if it does not, the money spent is gone.
 3. **Face it.** Only when the level opens does a popup reveal whether the disaster is really happening (and whether
    John is protected) or was a false alarm. Whether it comes and which kind are fixed by the save, so retrying does
@@ -171,6 +176,9 @@ the appeal, so plain flat Material screens are not good enough for any player-fa
   Every animation is short and finite, and is skipped when the system asks for reduced motion
   (`MediaQuery.disableAnimationsOf`).
 - **Warm, toy-like palette.** Cream, gold, mint, teal and coral from `TrialsColors`; dark teal HUD; heavy rounded type.
+- **Level select is a road.** Each stage is a winding road through its own scenery (grass and houses, warm town,
+  harbor with water, dusk, golden city). Levels are round 3D stops with a star pill; the next level is a big gold
+  stop with John and his vehicle above it; the road ahead is locked; the view starts on the current stop.
 - **Characters on screen.** John, Mai, Tuan and Lan appear in portraits that age with the story.
 - When you add or restyle a screen, check it in a screenshot before merging.
 

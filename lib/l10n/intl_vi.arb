@@ -612,5 +612,13 @@
   "careerVehicleUnlock": "Có khi đạt: {goal}",
   "careerVehicleDrive": "Lái xe này",
   "careerVehicleDriving": "Đang lái",
-  "careerGoalSecret": "???"
+  "careerGoalSecret": "???",
+  "careerRoadLevels": "Ải {first}–{last}",
+  "careerBriefingStart": "Bắt đầu giao",
+  "careerBriefingParcels": "{count} kiện hàng",
+  "careerBriefingGoal": "{count} đúng giờ",
+  "careerBriefingInsured": "Đã có bảo hiểm cho ải này",
+  "trialSpeed": "Tốc độ ×{speed}",
+  "trialTip": "Tip +{coins}",
+  "trialTips": "Tiền tip nhặt được: +{coins} xu"
 }
