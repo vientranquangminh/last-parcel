@@ -6,12 +6,12 @@ Snapshot of where the project stands, for the next agent. **Product direction:**
 pull requests before you start. Architecture and file locations are in [CONTEXT.md](CONTEXT.md); conventions are in
 [CLAUDE.md](../CLAUDE.md).
 
-Last updated 2026-12-16 after route planning and interaction sounds (#71) reached staging build 27.
+Last updated 2026-12-16 after the route drawing pilot (#73) reached staging build 28.
 
 ## Start here
 
-- Install staging build 27 at `1c94803` from [Firebase App Distribution](https://appdistribution.firebase.google.com/testerapps/1:257870871135:android:5ae5165fa4910d3d0079ea/releases/44q92hhr696sg)
-  ([run 49680144428](https://github.com/vientranquangminh/last-parcel/actions/runs/49680144428): analysis, tests, signed APK and distribution passed).
+- Install staging build 28 at `4af9885` from [Firebase App Distribution](https://appdistribution.firebase.google.com/testerapps/1:257870871135:android:5ae5165fa4910d3d0079ea/releases/70cu1253md400)
+  ([run 49739193339](https://github.com/vientranquangminh/last-parcel/actions/runs/49739193339): analysis, tests, signed APK and distribution passed).
   Open **How to play** in Settings from the level-select road to replay the walkthrough on an existing save.
 - What a new player sees, in order: the prologue and cast (`career_story.dart`), the level-select road
   (`career_road.dart`), the briefing before each level (`career_briefing.dart`), the level itself
@@ -98,15 +98,15 @@ Working together:
 
 | Check | Last result |
 | --- | --- |
-| `flutter analyze` | No issues on `1c94803` (#71) |
-| `flutter test` | 157 passed, including route forecasting, sound settings, and the deadline-first checks |
+| `flutter analyze` | No issues on `4af9885` (#73) |
+| `flutter test` | 160 passed, including off-center swipes, tap routing, bridge waits and fragile cargo |
 | Godot `campaign_map_test.gd`, `delivery_test.gd` | Both passed in #69, including name-only signs; Android map pack re-exported |
 | Browser playthrough and exported 3D renderer | Chromium rendered level 10 with the Market, Pier, and Depot clear of the roads |
 | Career, economy and rush simulators | `simulate_career.dart` passes after #71 (balanced 292 plays); economy and rush pass since the staging 9 follow-up |
 | Firestore rules emulator | 32 of 32 passed. Rules deployed by workflow run 49259078180 |
 | Flutter screen render | #65: road (courier, carrier), briefing, drive with a tip at 1280×606 and 390×800; #64: prologue, cast, garage, timeline, alarm |
-| Latest staging build | 27 at `1c94803` (#71). [Firebase APK](https://appdistribution.firebase.google.com/testerapps/1:257870871135:android:5ae5165fa4910d3d0079ea/releases/44q92hhr696sg) · [Workflow](https://github.com/vientranquangminh/last-parcel/actions/runs/49680144428) |
-| Physical Android device | Pending: compare the forecast before and after moving a stop earlier, and check button, parcel, dispatch and coin sounds with music off. |
+| Latest staging build | 28 at `4af9885` (#73). [Firebase APK](https://appdistribution.firebase.google.com/testerapps/1:257870871135:android:5ae5165fa4910d3d0079ea/releases/70cu1253md400) · [Workflow](https://github.com/vientranquangminh/last-parcel/actions/runs/49739193339) |
+| Physical Android device | Pending: test thumb drag and tap targets in levels 3 and 6, and watch the 3D vehicle follow the drawing. |
 
 ## What is on `main`
 
@@ -143,6 +143,7 @@ Working together:
 | #67 | Three stars require every parcel on time and intact; recalibrated deadlines and verified routes by vehicle and disaster |
 | #69 | Interactive first delivery, looping music, two-slot cargo, early timing pressure, and name-only destinations |
 | #71 | Route forecasts, depot reordering, timing-based clears, and interaction sounds |
+| #73 | Route drawing pilot in levels 3 and 6, with snapped road gestures and matching execution |
 
 Checkpoint schema is 8. The district gates are unchanged: Commercial from day 6 with 8 on-time deliveries, Industrial
 from day 16 with 30.
@@ -350,6 +351,11 @@ Deadline-first replays failed levels 2–6 with every vehicle and all 171 genera
 The vehicle and disaster solution checks and the 4,744 Company replays through level 1000 still passed.
 The sound-effects switch is independent of background music. The four sound files were verified in the Android asset
 bundle. Test actual playback and the revised early levels on the target phone.
+
+Build 28 starts levels 3 and 6 in Draw route mode. Load the cargo, then drag along connected roads or tap
+the highlighted points. Undo and Clear are available. The clock pauses while planning, and the Auto button
+restores automatic routing. Forecasts and driving use the same rules for closures and rough roads. The existing
+renderer shows the driven route in 3D once dispatched.
 
 Other open work, not part of the story roadmap yet:
 
