@@ -636,7 +636,7 @@
   "trialPlanDamage": "Có nguy cơ hỏng hàng trên chuyến này",
   "trialPlanMissed": "Không giao kịp trước khi hết giờ",
   "trialDrawReady": "Tuyến đã sẵn sàng · xem giờ giao",
-  "trialDrawUndo": "Hoàn tác đoạn vừa vẽ",
+  "trialDrawUndo": "Hoàn tác nét vừa vẽ",
   "trialDrawClear": "Xóa tuyến",
   "trialDrawWait": "Đường đang đóng · chờ {seconds} giây",
   "trialDrawPlanWait": "Dự kiến chờ đường mở · {seconds} giây",
@@ -656,5 +656,9 @@
   "trialDrawOneDispatch": "Bấm xuất phát để chạy cả tuyến",
   "trialDrawScheduled": "Đã lên tuyến",
   "trialDrawReceiverWait": "Chờ tại {place} · mở sau {seconds} giây",
-  "trialDrawOrder": "Thứ tự giao đã vẽ"
+  "trialDrawOrder": "Thứ tự giao đã vẽ",
+  "trialRouteAutomatic": "Tuyến tự động",
+  "trialRouteByHand": "Vẽ tay",
+  "trialRouteAutomaticHelp": "Chọn đơn cho chuyến này",
+  "trialDrawStayOnRoad": "Kéo trong lòng đường, tiếp tục từ chấm tròn"
 }

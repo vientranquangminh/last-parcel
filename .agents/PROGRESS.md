@@ -336,6 +336,7 @@ Status values: planned, in progress (branch), done (PR).
 | S15 | Draw-to-route pilot in levels 3 and 6, with touch snapping and shared route forecasts | done (#73) |
 | S16 | Make the route planner easier to touch, keep the map view stable, and show when the depot clock is stopped | done (#75) |
 | S17 | Plan full levels with a held stroke, reload at drawn depot visits, and show when a stopped courier will resume | done (#77) |
+| S18 | Restore automatic routing and drive the exact hand-drawn street path in both map views | in progress (`feature/career-exact-route-drawing`) |
 
 Scoring and solvability follow-up is done in #67. The fix comes from the level 6 device report. The rented scooter used to lower all three thresholds to
 one on-time parcel. Three stars now require all parcels on time and intact. The current campaign has a tested perfect

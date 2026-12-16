@@ -33,7 +33,7 @@ class TrialMap extends StatelessWidget {
   final TrialRun run;
   final ValueChanged<TrialParcel> onSelect;
   final bool planning;
-  final ValueChanged<List<String>>? onDrawTo;
+  final bool Function(TrialRoutePoint)? onDrawTo;
 
   @override
   Widget build(BuildContext context) {
@@ -72,6 +72,13 @@ class TrialMap extends StatelessWidget {
       'rough': edge.isRough,
       'start': 0,
       'end': 1,
+      if (edge is TrialStrokeEdge) ...{
+        'strokeLength': edge.mapLength,
+        'stroke': [
+          for (final (index, point) in edge.points.indexed)
+            [point.x, point.y, edge.fractionAt(index)],
+        ],
+      },
     };
     return jsonEncode({
       'trial': true,
@@ -162,14 +169,19 @@ class TrialMap extends StatelessWidget {
       ],
       'interactive': !run.finished && !run.paused,
       'parked': run.node,
+      if (run.strokeParked case final point? when run.active == null)
+        'strokeParked': [point.x, point.y],
       'van': trialVehicleScene(run.level.vehicle),
       'depotSkin': false,
       'scooterSkin': false,
       'minutes': 1,
-      'segments': [if (run.active case final edge?) segment(edge)],
-      'trail': [for (final edge in run.trail) segment(edge)],
-      if (run.fork case final fork?)
-        'alternateTrail': [for (final edge in fork.detour) segment(edge)],
+      'segments': [if (!planning && run.active != null) segment(run.active!)],
+      'trail': [
+        if (!planning)
+          for (final edge in run.trail) segment(edge),
+      ],
+      if (!planning && run.fork != null)
+        'alternateTrail': [for (final edge in run.fork!.detour) segment(edge)],
     });
   }
 }
@@ -185,7 +197,7 @@ class _FlatTrialMap extends StatelessWidget {
   final TrialRun run;
   final ValueChanged<TrialParcel> onSelect;
   final bool showLegend;
-  final ValueChanged<List<String>>? onDrawTo;
+  final bool Function(TrialRoutePoint)? onDrawTo;
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
@@ -204,8 +216,9 @@ class _FlatTrialMap extends StatelessWidget {
         (viewport.height - (showLegend ? 40 : 12)) / height,
       );
       final center = viewport.center(Offset(0, showLegend ? -9 : 0));
-      Offset project(TrialPoint point) =>
-          center + Offset(point.x * scale, point.y * scale);
+      Offset project(TrialRoutePoint point) =>
+          center +
+          Offset(point.x.toDouble() * scale, point.y.toDouble() * scale);
       Widget label(
         String node,
         TrialPoint place,
@@ -261,17 +274,20 @@ class _FlatTrialMap extends StatelessWidget {
       final board = Stack(
         fit: StackFit.expand,
         children: [
-          TweenAnimationBuilder<double>(
-            key: ValueKey((run, run.routeRevision, run.fork != null)),
-            tween: Tween(begin: 0, end: 1),
-            duration: tracing || MediaQuery.disableAnimationsOf(context)
-                ? Duration.zero
-                : const Duration(milliseconds: 620),
-            curve: Curves.easeOutCubic,
-            builder: (context, reveal, _) => CustomPaint(
-              painter: _TrialPainter(run, project, scale, reveal, tracing),
+          if (tracing || run.followingDrawing)
+            CustomPaint(painter: _TrialPainter(run, project, scale, 1))
+          else
+            TweenAnimationBuilder<double>(
+              key: ValueKey((run, run.routeRevision, run.fork != null)),
+              tween: Tween(begin: 0, end: 1),
+              duration: MediaQuery.disableAnimationsOf(context)
+                  ? Duration.zero
+                  : const Duration(milliseconds: 620),
+              curve: Curves.easeOutCubic,
+              builder: (context, reveal, _) => CustomPaint(
+                painter: _TrialPainter(run, project, scale, reveal),
+              ),
             ),
-          ),
           label(
             trialDepot,
             run.level.depotSite ?? run.level.points[trialDepot]!,
@@ -334,7 +350,11 @@ class _FlatTrialMap extends StatelessWidget {
         key: ObjectKey(run),
         run: run,
         project: project,
-        onNext: onDrawTo!,
+        unproject: (offset) {
+          final local = (offset - center) / scale;
+          return (x: local.dx, y: local.dy);
+        },
+        onDrawTo: onDrawTo!,
         child: board,
       );
     },
@@ -342,13 +362,12 @@ class _FlatTrialMap extends StatelessWidget {
 }
 
 class _TrialPainter extends CustomPainter {
-  _TrialPainter(this.run, this.project, this.scale, this.reveal, this.tracing);
+  _TrialPainter(this.run, this.project, this.scale, this.reveal);
 
   final TrialRun run;
-  final Offset Function(TrialPoint) project;
+  final Offset Function(TrialRoutePoint) project;
   final double scale;
   final double reveal;
-  final bool tracing;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -452,22 +471,6 @@ class _TrialPainter extends CustomPainter {
           ..strokeWidth = scale * 1.28,
       );
     }
-    if (tracing) {
-      for (final road in run.nextDrawingRoads) {
-        final start = point(road.from);
-        final end = point(road.to);
-        canvas.drawLine(
-          Offset.lerp(start, end, .12)!,
-          Offset.lerp(start, end, .88)!,
-          paint
-            ..color = run.level.isBlocked(road, run.now)
-                ? const Color(0xfff5a58e)
-                : const Color(0xffb5e8cc)
-            ..strokeWidth = math.max(3.0, scale * .32),
-        );
-      }
-    }
-
     void trace(
       List<RoadEdge> path,
       Color color,
@@ -523,14 +526,40 @@ class _TrialPainter extends CustomPainter {
       }
     }
 
-    trace(
-      run.trail,
-      const Color(0xffffdc79),
-      0,
-      passed: run.active != null && run.trail.firstOrNull == run.active
-          ? run.edgeProgress
-          : 0,
-    );
+    final trail = run.trail;
+    final passed = trail.firstOrNull == run.active ? run.edgeProgress : 0.0;
+    if (trail.firstOrNull is TrialStrokeEdge) {
+      final ink = Path();
+      for (final (index, road) in trail.cast<TrialStrokeEdge>().indexed) {
+        final start = index == 0 ? passed : 0.0;
+        final tip = project(road.pointAt(start));
+        if (index == 0) ink.moveTo(tip.dx, tip.dy);
+        for (final (sample, point) in road.points.indexed) {
+          if (road.fractionAt(sample) <= start) continue;
+          final projected = project(point);
+          ink.lineTo(projected.dx, projected.dy);
+        }
+      }
+      paint
+        ..style = PaintingStyle.stroke
+        ..strokeJoin = StrokeJoin.round;
+      canvas
+        ..drawPath(
+          ink,
+          paint
+            ..color = const Color(0xff32424c)
+            ..strokeWidth = math.max(5, scale * .52),
+        )
+        ..drawPath(
+          ink,
+          paint
+            ..color = const Color(0xffffdc79)
+            ..strokeWidth = math.max(3, scale * .30),
+        );
+      paint.style = PaintingStyle.fill;
+    } else {
+      trace(trail, const Color(0xffffdc79), 0, passed: passed);
+    }
     if (run.fork case final fork?) {
       trace(fork.detour, const Color(0xff92dbbf), scale * .27);
     }
@@ -540,20 +569,26 @@ class _TrialPainter extends CustomPainter {
       scale * .94,
       paint..color = const Color(0xff24444a),
     );
-    final position = project(run.level.points[run.node]!);
+    final position = project(run.strokeParked ?? run.level.points[run.node]!);
     final edge = run.active;
-    final cursor = edge == null
-        ? position + Offset(0, scale * .72)
-        : Offset.lerp(
-            position,
-            project(run.level.points[edge.to]!),
-            run.edgeProgress,
-          )!;
+    final cursor = switch (edge) {
+      TrialStrokeEdge() => project(edge.pointAt(run.edgeProgress)),
+      null =>
+        run.strokeParked != null ? position : position + Offset(0, scale * .72),
+      _ => Offset.lerp(
+        position,
+        project(run.level.points[edge.to]!),
+        run.edgeProgress,
+      )!,
+    };
     final shake = edge?.isRough == true
         ? math.sin(run.edgeProgress * 24 * math.pi) * scale * .16
         : 0.0;
     if (edge != null) {
-      final ahead = project(run.level.points[edge.to]!) - position;
+      final ahead = edge is TrialStrokeEdge
+          ? project(edge.pointAt(run.edgeProgress + .01)) -
+                project(edge.pointAt(run.edgeProgress - .01))
+          : project(run.level.points[edge.to]!) - position;
       final direction = ahead.distance == 0
           ? Offset.zero
           : ahead / ahead.distance;

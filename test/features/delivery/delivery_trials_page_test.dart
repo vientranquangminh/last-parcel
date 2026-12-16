@@ -67,14 +67,45 @@ void main() {
     await offRoad.up();
     expect(trace.run.trail, isEmpty);
 
-    final touch = await tester.startGesture(depot + const Offset(0, 12));
-    await touch.moveTo(midRoad + const Offset(0, 12));
+    final toggle = find.byKey(const ValueKey('trial-routing-mode'));
+    await tester.tap(toggle);
+    await tester.pumpAndSettle();
+    expect(layer, findsNothing);
+    final order = find.byKey(const ValueKey('trial-pin-market'));
+    await tester.tap(order);
+    await tester.pumpAndSettle();
+    expect(trace.run.canDispatch, isTrue);
+    await tester.tap(toggle);
+    await tester.pumpAndSettle();
+    expect(layer, findsOneWidget);
+    expect(trace.run.canDispatch, isFalse);
+
+    final touch = await tester.startGesture(depot);
+    final bend = midRoad + const Offset(0, 4);
+    await touch.moveTo(bend);
     await tester.pump();
-    expect(find.byKey(const ValueKey('trial-draw-ink')), findsOneWidget);
-    expect(trace.run.trail, isEmpty);
-    await touch.moveTo(market + const Offset(0, 12));
+    expect(trace.run.trail, isNotEmpty);
+    expect(
+      tester.getCenter(find.byKey(const ValueKey('trial-draw-end'))),
+      bend,
+    );
+    await touch.moveTo(bend + const Offset(0, 45));
     await tester.pump();
-    expect(trace.run.drawingEnd, 'market');
+    expect(
+      find.text('Stay on the road and continue from the dot'),
+      findsOneWidget,
+    );
+    expect(
+      tester.getCenter(find.byKey(const ValueKey('trial-draw-end'))),
+      bend,
+    );
+    await touch.moveTo(bend);
+    await touch.moveTo(market);
+    await tester.pump();
+    expect(
+      trace.project(trace.run.drawingEnd) + tester.getTopLeft(layer),
+      market,
+    );
     expect(trace.run.canDispatch, isFalse);
     for (final stop in [
       'depot',
@@ -87,7 +118,10 @@ void main() {
     ]) {
       await touch.moveTo(point(stop));
       await tester.pump();
-      expect(trace.run.drawingEnd, stop);
+      expect(
+        trace.project(trace.run.drawingEnd) + tester.getTopLeft(layer),
+        point(stop),
+      );
     }
     await touch.up();
     await tester.pumpAndSettle();

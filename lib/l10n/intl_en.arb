@@ -1916,7 +1916,7 @@
   "trialPlanMissed": "No delivery before the clock runs out",
   "@trialPlanLate": { "placeholders": { "seconds": { "type": "int" } } },
   "trialDrawReady": "Route ready · check the delivery times",
-  "trialDrawUndo": "Undo last road",
+  "trialDrawUndo": "Undo last stroke",
   "trialDrawClear": "Clear route",
   "trialDrawWait": "Road closed · waiting {seconds}s",
   "@trialDrawWait": { "placeholders": { "seconds": { "type": "int" } } },
@@ -1945,5 +1945,9 @@
   "trialDrawScheduled": "On route",
   "trialDrawReceiverWait": "Waiting at {place} · opens in {seconds}s",
   "@trialDrawReceiverWait": { "placeholders": { "place": { "type": "String" }, "seconds": { "type": "int" } } },
-  "trialDrawOrder": "Drawn delivery order"
+  "trialDrawOrder": "Drawn delivery order",
+  "trialRouteAutomatic": "Auto route",
+  "trialRouteByHand": "Draw by hand",
+  "trialRouteAutomaticHelp": "Choose the parcels for this trip",
+  "trialDrawStayOnRoad": "Stay on the road and continue from the dot"
 }
