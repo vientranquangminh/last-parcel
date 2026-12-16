@@ -6,12 +6,12 @@ Snapshot of where the project stands, for the next agent. **Product direction:**
 pull requests before you start. Architecture and file locations are in [CONTEXT.md](CONTEXT.md); conventions are in
 [CLAUDE.md](../CLAUDE.md).
 
-Last updated 2026-12-16 after the route drawing pilot (#73) reached staging build 28.
+Last updated 2026-12-16 after the route planner usability update (#75) reached staging build 29.
 
 ## Start here
 
-- Install staging build 28 at `4af9885` from [Firebase App Distribution](https://appdistribution.firebase.google.com/testerapps/1:257870871135:android:5ae5165fa4910d3d0079ea/releases/70cu1253md400)
-  ([run 49739193339](https://github.com/vientranquangminh/last-parcel/actions/runs/49739193339): analysis, tests, signed APK and distribution passed).
+- Install staging build 29 at `60c0e6d` from [Firebase App Distribution](https://appdistribution.firebase.google.com/testerapps/1:257870871135:android:5ae5165fa4910d3d0079ea/releases/3abf9epqo27ig)
+  ([run 49743314509](https://github.com/vientranquangminh/last-parcel/actions/runs/49743314509) passed analysis, tests, signed APK build and distribution).
   Open **How to play** in Settings from the level-select road to replay the walkthrough on an existing save.
 - What a new player sees, in order: the prologue and cast (`career_story.dart`), the level-select road
   (`career_road.dart`), the briefing before each level (`career_briefing.dart`), the level itself
@@ -98,15 +98,15 @@ Working together:
 
 | Check | Last result |
 | --- | --- |
-| `flutter analyze` | No issues on `4af9885` (#73) |
-| `flutter test` | 160 passed, including off-center swipes, tap routing, bridge waits and fragile cargo |
-| Godot `campaign_map_test.gd`, `delivery_test.gd` | Both passed in #69, including name-only signs; Android map pack re-exported |
+| `flutter analyze` | No issues on `60c0e6d` (#75) |
+| `flutter test` | 162 passed, including forgiving drags and taps, route suggestions, view persistence and the depot clock |
+| Godot `campaign_map_test.gd`, `delivery_test.gd` | Both passed on Godot 4.5.1 after #75 |
 | Browser playthrough and exported 3D renderer | Chromium rendered level 10 with the Market, Pier, and Depot clear of the roads |
 | Career, economy and rush simulators | `simulate_career.dart` passes after #71 (balanced 292 plays); economy and rush pass since the staging 9 follow-up |
 | Firestore rules emulator | 32 of 32 passed. Rules deployed by workflow run 49259078180 |
-| Flutter screen render | #65: road (courier, carrier), briefing, drive with a tip at 1280×606 and 390×800; #64: prologue, cast, garage, timeline, alarm |
-| Latest staging build | 28 at `4af9885` (#73). [Firebase APK](https://appdistribution.firebase.google.com/testerapps/1:257870871135:android:5ae5165fa4910d3d0079ea/releases/70cu1253md400) · [Workflow](https://github.com/vientranquangminh/last-parcel/actions/runs/49739193339) |
-| Physical Android device | Pending: test thumb drag and tap targets in levels 3 and 6, and watch the 3D vehicle follow the drawing. |
+| Flutter screen render | #75: Vietnamese route planner at 1280×606 and 390×800, in drawing and ready states |
+| Latest staging build | 29 at `60c0e6d` (#75). [Firebase APK](https://appdistribution.firebase.google.com/testerapps/1:257870871135:android:5ae5165fa4910d3d0079ea/releases/3abf9epqo27ig) · [Workflow](https://github.com/vientranquangminh/last-parcel/actions/runs/49743314509) |
+| Physical Android device | Pending: try road-body taps and thumb drags in levels 3 and 6, switch views during a trip, and verify the clock stays stopped at the depot in both routing modes. |
 
 ## What is on `main`
 
@@ -144,6 +144,7 @@ Working together:
 | #69 | Interactive first delivery, looping music, two-slot cargo, early timing pressure, and name-only destinations |
 | #71 | Route forecasts, depot reordering, timing-based clears, and interaction sounds |
 | #73 | Route drawing pilot in levels 3 and 6, with snapped road gestures and matching execution |
+| #75 | Stable map view, forgiving road gestures, optional route connections, and a visible depot clock pause |
 
 Checkpoint schema is 8. The district gates are unchanged: Commercial from day 6 with 8 on-time deliveries, Industrial
 from day 16 with 30.
@@ -332,7 +333,7 @@ Status values: planned, in progress (branch), done (PR).
 | S13 | First-delivery walkthrough, background music, name-only destination signs and harder route decisions | done (#69) |
 | S14 | Interaction sounds, route forecasts, and delivery contracts that require route planning | done (#71) |
 | S15 | Draw-to-route pilot in levels 3 and 6, with touch snapping and shared route forecasts | done (#73) |
-| S16 | Make the route planner easier to touch, keep the map view stable, and show when the depot clock is stopped | in progress (`feature/career-route-planner-usability`) |
+| S16 | Make the route planner easier to touch, keep the map view stable, and show when the depot clock is stopped | done (#75) |
 
 Scoring and solvability follow-up is done in #67. The fix comes from the level 6 device report. The rented scooter used to lower all three thresholds to
 one on-time parcel. Three stars now require all parcels on time and intact. The current campaign has a tested perfect
@@ -357,6 +358,11 @@ Build 28 starts levels 3 and 6 in Draw route mode. Load the cargo, then drag alo
 the highlighted points. Undo and Clear are available. The clock pauses while planning, and the Auto button
 restores automatic routing. Forecasts and driving use the same rules for closures and rough roads. The existing
 renderer shows the driven route in 3D once dispatched.
+
+Build 29 keeps the selected map view and board size steady between planning and driving. At the depot, the clock
+shows its paused state in both routing modes. Players can now tap lit road segments, trace them with a drag, or use
+**Connect to** for the next loaded destination. The suggestion extends the current draft. The dispatch forecast and
+the actual drive still follow the selected roads.
 
 Other open work, not part of the story roadmap yet:
 
