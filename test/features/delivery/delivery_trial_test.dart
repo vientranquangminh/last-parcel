@@ -114,160 +114,225 @@ void main() {
     },
   );
 
-  test('a drawn bridge route keeps the chosen roads and predicts waiting', () {
+  test('the entire drawbridge level runs from one dispatch', () {
     final level = TrialCampaign.forVehicle(
       TrialCampaign.level(3),
       TrialVehicle.rentedScooter,
     );
     final [market, bakery, clinic] = level.parcels;
-    final run = TrialRun(level)
-      ..setDrawing(true)
-      ..choose(market)
-      ..choose(clinic);
-
+    final run = TrialRun(level, drawRoute: true);
+    expect(run.planningClockStopped, isTrue);
     expect(run.drawTo('eastBank'), isFalse);
     expect(run.canDispatch, isFalse);
-    expect(run.drawTo(market.id), isTrue);
-    expect(run.drawTo(bakery.id), isTrue);
-    run.undoDrawing();
-    expect(run.drawingEnd, market.id);
-    for (final stop in [trialDepot, clinic.id]) {
-      expect(run.drawTo(stop), isTrue);
-    }
-    final direct = run.plannedTrip;
-    expect(direct.arrivals[clinic]?.onTime(clinic), isTrue);
-    expect(run.trail.map((road) => road.to), [
+    for (final stop in [
       market.id,
       trialDepot,
       clinic.id,
-    ]);
+      trialDepot,
+      'westBank',
+      'eastBank',
+      market.id,
+      bakery.id,
+    ]) {
+      expect(run.drawTo(stop), isTrue);
+    }
 
-    run.undoDrawing(all: true);
+    final forecast = run.plannedTrip.arrivals;
+    expect(run.drawingOrders, [market, clinic, bakery]);
+    expect(forecast.values, hasLength(3));
+    run.undoDrawing();
+    expect(run.canDispatch, isFalse);
+    expect(run.drawTo(bakery.id), isTrue);
+    run.dispatch();
+    expect(run.cargo, [market]);
+    run.advance(18);
+    expect(run.atDepot, isFalse);
+    expect(run.planningClockStopped, isFalse);
+    expect(run.arrivalOf(clinic)?.onTime(clinic), isTrue);
+    run.advance(level.seconds.toDouble());
+
+    expect(run.stars, 3);
+    for (final parcel in level.parcels) {
+      expect(
+        run.arrivalOf(parcel)?.time,
+        closeTo(forecast[parcel]!.time, .0001),
+      );
+    }
+  });
+
+  test('a drawn route resumes automatically after a closed bridge', () {
+    final level = TrialCampaign.forVehicle(
+      TrialCampaign.level(3),
+      TrialVehicle.rentedScooter,
+    );
+    final [market, bakery, clinic] = level.parcels;
+    final run = TrialRun(level, drawRoute: true);
     for (final stop in [
       'westBank',
       'eastBank',
       market.id,
       trialDepot,
       clinic.id,
+      trialDepot,
+      market.id,
+      bakery.id,
     ]) {
       expect(run.drawTo(stop), isTrue);
     }
     expect(run.plannedTrip.roadWaitSeconds, 20);
-    final late = run.plannedTrip.arrivals[clinic]!;
-    expect(late.onTime(clinic), isFalse);
-    run.dispatch();
-    expect(run.active?.to, 'westBank');
-    run.advance(14);
+    final forecast = run.plannedTrip.arrivals;
+    run
+      ..dispatch()
+      ..advance(14);
     expect(run.node, market.id);
     expect(run.active, isNull);
     expect(run.roadOpensAt, 31);
-    expect(run.trail.first.to, trialDepot);
-    run.advance(40);
-    expect(run.atDepot, isTrue);
-    expect(run.arrivalOf(clinic)!.time, closeTo(late.time, .0001));
-    final parkedAt = run.now;
-    run.advance(4);
-    expect(run.now, parkedAt);
+    expect(run.atDepot, isFalse);
+    run.advance(18);
+    expect(run.active?.to, trialDepot);
+    expect(run.edgeProgress, greaterThan(0));
+    run.advance(level.seconds.toDouble());
+    expect(run.finished, isTrue);
+    expect(run.arrivalOf(clinic)?.time, closeTo(forecast[clinic]!.time, .0001));
   });
 
-  test('connect extends the draft to each stop and respects the bridge', () {
-    final level = TrialCampaign.forVehicle(
-      TrialCampaign.level(3),
-      TrialVehicle.rentedScooter,
-    );
-    final [market, _, clinic] = level.parcels;
-    final run = TrialRun(level)
-      ..setDrawing(true)
-      ..choose(market)
-      ..choose(clinic);
-    expect(run.drawTo('westBank'), isTrue);
-    expect(run.drawTo('eastBank'), isTrue);
-    expect(run.connectDrawing(), isTrue);
-    expect(run.trail.map((road) => road.to), [
-      'westBank',
-      'eastBank',
-      market.id,
-    ]);
-    expect(run.nextDrawingStop, clinic);
-    expect(run.connectDrawing(), isTrue);
-    expect(run.trail.map((road) => road.to), [
-      'westBank',
-      'eastBank',
-      market.id,
-      'eastBank',
-      'westBank',
-      trialDepot,
-      clinic.id,
-    ]);
-    expect(run.plannedTrip.roadWaitSeconds, 0);
-    expect(run.canDispatch, isTrue);
-    expect(run.connectDrawing(), isFalse);
-  });
-
-  test('the planner stops the clock at the depot in auto mode too', () {
-    final level = TrialCampaign.level(3);
-    final run = TrialRun(level, pauseAtDepot: true);
-    expect(run.planningClockStopped, isTrue);
-    dispatch(run, [2]);
-    expect(run.planningClockStopped, isFalse);
-    run.advance(20);
-    expect(run.planningClockStopped, isTrue);
-    final parkedAt = run.now;
-    expect(parkedAt, lessThan(20));
-    run.advance(4);
-    expect(run.now, parkedAt);
-    dispatch(run, [0]);
-    run.advance(1);
-    expect(run.now, parkedAt + 1);
-  });
-
-  test('the same loaded orders clear level 6 only on the paved drawing', () {
+  test('a full load leaves a stop pending until the next depot visit', () {
     final level = TrialCampaign.forVehicle(
       TrialCampaign.level(6),
       TrialVehicle.rentedScooter,
     );
     final [factory, clinic, bakery, market, florist] = level.parcels;
-    for (final rough in [false, true]) {
-      final run = TrialRun(level)..setDrawing(true);
-      void trip(List<TrialParcel> parcels, List<String> stops) {
-        for (final parcel in parcels) {
-          run.choose(parcel);
+    final run = TrialRun(level, drawRoute: true);
+    for (final stop in [
+      'yard',
+      factory.id,
+      florist.id,
+      market.id,
+      bakery.id,
+      'turn',
+      'yard',
+      trialDepot,
+      clinic.id,
+      'turn',
+      bakery.id,
+      'turn',
+      'yard',
+      trialDepot,
+      'yard',
+      'turn',
+      bakery.id,
+      market.id,
+    ]) {
+      expect(run.drawTo(stop), isTrue);
+    }
+    expect(run.drawingOrders, [factory, florist, clinic, bakery, market]);
+    expect(run.canDispatch, isTrue);
+    final forecast = run.plannedTrip.arrivals;
+    run.dispatch();
+    expect(run.cargo, [factory, florist]);
+    run.advance(level.seconds.toDouble());
+    expect(run.arrivalOf(florist)?.damaged, isTrue);
+    expect(run.arrivalOf(market)?.time, closeTo(forecast[market]!.time, .0001));
+  });
+
+  test('both full-route levels can earn a medal with every vehicle', () {
+    final routes = {
+      3: [
+        'market',
+        trialDepot,
+        'clinic',
+        trialDepot,
+        'westBank',
+        'eastBank',
+        'market',
+        'bakery',
+      ],
+      6: [
+        'yard',
+        'factory',
+        'yard',
+        trialDepot,
+        'yard',
+        'turn',
+        'bakery',
+        'turn',
+        'clinic',
+        trialDepot,
+        'yard',
+        'turn',
+        'florist',
+        'market',
+      ],
+    };
+    for (final MapEntry(key: number, value: route) in routes.entries) {
+      for (final vehicle in TrialVehicle.values) {
+        final level = TrialCampaign.forDrawnRoute(
+          TrialCampaign.forVehicle(TrialCampaign.level(number), vehicle),
+        );
+        final run = TrialRun(level, drawRoute: true);
+        final detail = 'level $number with ${vehicle.name}';
+        for (final stop in route) {
+          expect(run.drawTo(stop), isTrue, reason: '$detail toward $stop');
         }
-        for (final stop in stops) {
-          expect(run.drawTo(stop), isTrue);
-        }
-        expect(run.canDispatch, isTrue);
+        expect(run.canDispatch, isTrue, reason: detail);
         run
           ..dispatch()
           ..advance(level.seconds.toDouble());
+        expect(run.stars, 3, reason: detail);
+        expect(
+          run.now.ceil(),
+          lessThanOrEqualTo(TrialCampaign.parSeconds(number)!),
+          reason: detail,
+        );
       }
-
-      trip(
-        [factory, clinic],
-        ['yard', factory.id, 'yard', trialDepot, clinic.id],
-      );
-      for (final parcel in [bakery, florist]) {
-        run.choose(parcel);
-      }
-      for (final stop in [
-        'yard',
-        'turn',
-        bakery.id,
-        if (rough) ...['turn', 'yard', factory.id] else market.id,
-        florist.id,
-      ]) {
-        expect(run.drawTo(stop), isTrue);
-      }
-      final forecast = run.plannedTrip.arrivals[florist]!;
-      expect(forecast.damaged, rough);
-      run
-        ..dispatch()
-        ..advance(level.seconds.toDouble());
-      expect(run.arrivalOf(florist)?.damaged, rough);
-      expect(run.arrivalOf(florist)!.time, closeTo(forecast.time, .0001));
-      trip([market], ['yard', 'turn', bakery.id, market.id]);
-      expect(run.stars, rough ? 0 : 3);
     }
+  });
+
+  test('automatic routing resumes at a road reopening within a long frame', () {
+    final level = TrialCampaign.level(3).copyWith(
+      closures: [
+        const TrialGate(trialDepot, 'market', 0, 10),
+        const TrialGate(trialDepot, 'westBank', 0, 10),
+      ],
+    );
+    final run = TrialRun(level);
+    dispatch(run, [0]);
+    expect(run.roadOpensAt, 10);
+    run.advance(13);
+    expect(run.node, 'westBank');
+    expect(run.active?.to, 'eastBank');
+    expect(run.edgeProgress, greaterThan(0));
+    expect(run.now, 13);
+  });
+
+  test('a drawn route advances through a receiving window and finishes', () {
+    final level = TrialCampaign.forVehicle(
+      TrialCampaign.level(3),
+      TrialVehicle.rentedScooter,
+    );
+    final [market, bakery, clinic] = level.parcels;
+    final run = TrialRun(level, drawRoute: true);
+    for (final stop in [
+      clinic.id,
+      trialDepot,
+      'westBank',
+      'eastBank',
+      market.id,
+      bakery.id,
+    ]) {
+      expect(run.drawTo(stop), isTrue);
+    }
+    run
+      ..dispatch()
+      ..advance(4);
+    expect(run.waitingFor, clinic);
+    expect(run.active, isNull);
+    run.advance(5);
+    expect(run.arrivalOf(clinic)?.time, clinic.opensAt);
+    expect(run.active?.to, trialDepot);
+    run.advance(level.seconds.toDouble());
+    expect(run.finished, isTrue);
+    expect(run.arrivalOf(bakery), isNotNull);
   });
 
   test('the rough fork asks for a route and both choices carry a cost', () {
