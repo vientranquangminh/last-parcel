@@ -328,6 +328,29 @@ func _run() -> void:
 	_expect(map_view.trail_fade(0.45, 0.5) > 0.0 and map_view.trail_fade(0.45, 0.5) < 1.0,
 		"Dashes just behind the van fade out gradually.")
 
+	var straight_segment: Dictionary = snapshot.segments[0]
+	var preview_trail: Array = snapshot.trail
+	var hand_segment := straight_segment.duplicate()
+	hand_segment["stroke"] = [[-4.0, 6.0, 0.0], [0.0, 6.45, 0.5], [4.0, 6.0, 1.0]]
+	hand_segment["strokeLength"] = 8.05
+	snapshot.segments = [hand_segment]
+	snapshot.trail = [hand_segment]
+	map_view.set_scene(snapshot)
+	map_view.progress = 0.5
+	await process_frame
+	_expect(map_view.vehicle.position.is_equal_approx(Vector3(0.0, 0.12, 6.45)),
+		"The 3D courier follows the drawn bend instead of the road centerline.")
+	snapshot.strokeParked = [0.0, 6.45]
+	snapshot.segments = []
+	map_view.progress = null
+	map_view.set_scene(snapshot)
+	_expect(map_view.vehicle.position.is_equal_approx(Vector3(0.0, 0.12, 6.45)),
+		"A drawn-route wait keeps the courier at the exact stroke position.")
+	snapshot.erase("strokeParked")
+	snapshot.trail = preview_trail
+	snapshot.segments = [straight_segment]
+	map_view.progress = 0.5
+
 	snapshot.orders[0].outcome = "early"
 	snapshot.orders[0].done = true
 	snapshot.roads[0].closed = true

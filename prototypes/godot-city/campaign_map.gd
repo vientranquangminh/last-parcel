@@ -602,6 +602,28 @@ func _helper_segments() -> Array:
 	return state.helper.segments if state.has("helper") else []
 
 
+func _segment_point(segment: Dictionary, fraction: float) -> Vector3:
+	var stroke: Array = segment.get("stroke", [])
+	if stroke.is_empty():
+		return _travel_point(segment.from, segment.to, fraction)
+	var target := clampf(fraction, 0.0, 1.0)
+	for i in range(1, stroke.size()):
+		var step: Array = stroke[i]
+		if target <= float(step[2]):
+			var previous: Array = stroke[i - 1]
+			var share := inverse_lerp(float(previous[2]), float(step[2]), target)
+			return Vector3(
+				lerpf(float(previous[0]), float(step[0]), share),
+				0.12,
+				lerpf(float(previous[1]), float(step[1]), share))
+	return Vector3(float(stroke.back()[0]), 0.12, float(stroke.back()[1]))
+
+
+func _segment_length(segment: Dictionary) -> float:
+	return float(segment.strokeLength) if segment.has("strokeLength") \
+		else _point(segment.from).distance_to(_point(segment.to))
+
+
 func _build_route() -> void:
 	var trail: Array = state.get("trail", state.segments)
 	var alternate: Array = state.get("alternateTrail", [])
@@ -667,33 +689,37 @@ func _draw_dashes(segments: Array, color: Color, shift: float, fades := false) -
 	var drawn := {}
 	var span := 0.0
 	for segment: Dictionary in segments:
-		span += _point(segment.from).distance_to(_point(segment.to))
+		span += _segment_length(segment)
 	var covered := 0.0
 	var trial: bool = state.get("trial", false)
 	for segment: Dictionary in segments:
 		var from: String = segment.from
 		var to: String = segment.to
 		var key := _road_key(from, to)
-		var a := _point(from)
-		var b := _point(to)
-		var direction := b - a
-		var length := direction.length()
-		if drawn.has(key):
+		var direction := _point(to) - _point(from)
+		var length := _segment_length(segment)
+		if length <= 0.0:
+			continue
+		if not segment.has("stroke") and drawn.has(key):
 			covered += length
 			continue
-		drawn[key] = true
+		if not segment.has("stroke"):
+			drawn[key] = true
 		var count := maxi(1, roundi(length / 0.58))
 		var side := Vector3(direction.z, 0, -direction.x).normalized() * shift * 2.0 * (1.0 if from < to else -1.0)
 		for step in count:
 			var fraction := (step + 0.5) / count
-			var at := _travel_point(from, to, fraction) + side
+			var at := _segment_point(segment, fraction) + side
+			var tangent := direction
+			if segment.has("stroke"):
+				tangent = _segment_point(segment, fraction + 0.01) - _segment_point(segment, fraction - 0.01)
 			at.y -= 0.045 - shift * 0.1
 			var arrow := trial and step % 3 == 0
 			var width := 0.35 if arrow else 0.21
 			var dash_length := 0.42 if arrow else 0.33
 			var dash := art.box(route, at, Vector3(width, 0.025, dash_length),
 				color.lightened(0.26) if arrow else color)
-			dash.rotation.y = atan2(direction.x, direction.z)
+			dash.rotation.y = atan2(tangent.x, tangent.z)
 			dash.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			if trial:
 				route_marks.append({"dash": dash, "at": (covered + fraction * length) / span,
@@ -765,16 +791,20 @@ func _move_vehicle() -> void:
 func _drive(courier: Node3D, segments: Array, minutes: float, parked: Vector3) -> void:
 	var at := _point(str(state.get("parked", state.depot))) + parked
 	var angle := PI / 2.0
+	if state.get("strokeParked") is Array:
+		var point: Array = state.strokeParked
+		at = Vector3(float(point[0]), 0.12, float(point[1])) + parked
 	if progress != null:
 		var time := clampf(float(progress), 0.0, 1.0) * minutes
 		for segment: Dictionary in segments:
 			if time < segment.start:
 				break
-			var a := _point(segment.from)
-			var b := _point(segment.to)
-			at = _travel_point(segment.from, segment.to,
-				clampf(inverse_lerp(segment.start, segment.end, time), 0.0, 1.0))
-			angle = atan2(b.x - a.x, b.z - a.z)
+			var fraction := clampf(inverse_lerp(segment.start, segment.end, time), 0.0, 1.0)
+			at = _segment_point(segment, fraction)
+			var tangent := _point(segment.to) - _point(segment.from)
+			if segment.has("stroke"):
+				tangent = _segment_point(segment, fraction + 0.01) - _segment_point(segment, fraction - 0.01)
+			angle = atan2(tangent.x, tangent.z)
 			if time <= segment.end:
 				break
 	var shake := 0.0

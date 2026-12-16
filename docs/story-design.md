@@ -99,18 +99,16 @@ the depot. The forecast replays that order with the current vehicle, road schedu
 and safe detours. It marks deliveries that would miss their deadline, be damaged, or remain undelivered
 when the clock runs out. The same forecast supplies the planned route shown on the map.
 
-Levels 3 and 6 start in the 2D route planner with the clock stopped. Hold the dot at the depot and drag along the
-streets. The route follows the finger and snaps to connected roads, including deliberate turns back along the same
-road. If the player lifts a finger, the draft stays on the board and they can continue from its endpoint. Undo
-removes the last road. Clear resets the draft. The 2D planner and 3D view share the level and keep the selected view
-when the courier starts moving or passes through the depot.
+Levels 3 and 6 start in the 2D planner with the clock stopped. Hold the dot at the depot and draw the whole route
+on the road surface. The stroke stores the drawn bends and turns. Off-road motion stops the ink at its last valid
+point. Return to the dot to continue, or lift and start another stroke from that dot. Undo removes the last stroke.
+**Auto route** is available before the first dispatch and offers parcel selection and automatic routing.
 
-The player draws the whole level before dispatching. Stops are added in the order the draft visits them, up to
-vehicle capacity between depot visits. When that load fills, draw back through the depot and continue to any
-remaining stops. The vehicle reloads along the drawn route after one dispatch. The forecast uses the same roads,
-capacity, receiving windows and closures as the drive. During a road or receiver wait, the UI shows the reason and
-time remaining. Delivery of the final parcel ends the level. Level 6 gives the florist until second 53 so the
-two-slot scooters can clear the drawn route with all five parcels intact.
+Manual dispatch unlocks once the drawn route covers every parcel. Pass through the depot between loads if the
+vehicle runs out of capacity. One dispatch drives the whole stroke, including any return or turn drawn after the
+last delivery. Both the 2D and 3D views follow the same shape. Distance, road closures, fragile cargo, receiving
+windows, and forecasts use the drawn route. Level 6 gives the florist until second 53 in the pilot so the
+two-slot scooters can clear the level with all five parcels intact.
 
 The selected vehicle and any disaster use a schedule verified by replaying a complete route under the same road,
 pickup, receiving, and damage rules as the player. When the rehearsal needs more time, the affected parcel deadlines

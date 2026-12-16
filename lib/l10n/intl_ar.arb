@@ -636,7 +636,7 @@
   "trialPlanDamage": "احتمال تلف الطرد في هذه الرحلة",
   "trialPlanMissed": "لن يتم التسليم قبل انتهاء الوقت",
   "trialDrawReady": "المسار جاهز · تحقق من أوقات التسليم",
-  "trialDrawUndo": "تراجع عن الطريق الأخير",
+  "trialDrawUndo": "تراجع عن آخر خط",
   "trialDrawClear": "امسح المسار",
   "trialDrawWait": "الطريق مغلق · انتظر {seconds} ث",
   "trialDrawPlanWait": "الانتظار المتوقع لفتح الطريق · {seconds} ث",
@@ -656,5 +656,9 @@
   "trialDrawOneDispatch": "انطلق مرة واحدة لتنفيذ المسار كاملًا",
   "trialDrawScheduled": "على المسار",
   "trialDrawReceiverWait": "انتظار عند {place} · يفتح بعد {seconds} ث",
-  "trialDrawOrder": "ترتيب التسليم المرسوم"
+  "trialDrawOrder": "ترتيب التسليم المرسوم",
+  "trialRouteAutomatic": "مسار تلقائي",
+  "trialRouteByHand": "رسم يدوي",
+  "trialRouteAutomaticHelp": "اختر الطرود لهذه الرحلة",
+  "trialDrawStayOnRoad": "ابق على الطريق وتابع من النقطة"
 }

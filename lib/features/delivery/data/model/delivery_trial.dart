@@ -2,6 +2,8 @@ import 'dart:math' as math;
 
 import 'road_graph.dart';
 
+part 'trial_stroke.dart';
+
 enum TrialPlace { bakery, market, florist, clinic, factory, pier }
 
 typedef TrialPoint = ({int x, int y});
@@ -612,7 +614,8 @@ class TrialPlan {
 
 class TrialRun {
   TrialRun(this.level, {bool drawRoute = false})
-    : _drawing = drawRoute && level.supportsDrawing ? [] : null;
+    : _stroke = drawRoute && level.supportsDrawing ? _TrialStroke(level) : null,
+      _drawing = drawRoute && level.supportsDrawing;
 
   final DeliveryTrial level;
   final _cargo = <TrialParcel>[];
@@ -621,14 +624,17 @@ class TrialRun {
   final _loadedAt = <TrialParcel, double>{};
   double? _waitingSince;
   TrialParcel? _queuedPickup;
-  final List<RoadEdge>? _drawing;
-  List<RoadEdge> _drivenRoute = const [];
+  final _TrialStroke? _stroke;
+  bool _drawing;
+  TrialRoutePoint? strokeParked;
+  List<TrialStrokeEdge> _drivenRoute = const [];
   int _nextRoad = 0;
   Map<int, List<TrialParcel>> _reloads = const {};
   ({
     int revision,
     Map<int, List<TrialParcel>> loads,
     List<TrialParcel> orders,
+    List<TrialStrokeEdge> sections,
     int slots,
   })?
   _draft;
@@ -652,16 +658,29 @@ class TrialRun {
   int routeRevision = 0;
 
   bool get finished =>
-      now >= level.seconds || _arrivals.length == level.parcels.length;
+      now >= level.seconds ||
+      (_arrivals.length == level.parcels.length &&
+          (!followingDrawing ||
+              (_nextRoad == _drivenRoute.length &&
+                  active == null &&
+                  waitingFor == null)));
   bool get atDepot => !_moving && !finished;
   List<TrialParcel> get cargo => List.unmodifiable(_cargo);
   TrialArrival? arrivalOf(TrialParcel parcel) => _arrivals[parcel];
   TrialParcel? get queuedPickup => _queuedPickup;
-  bool get drawing => _drawing != null;
+  bool get drawing => _drawing;
+  bool get canSwitchRouting => _stroke != null && !started && !paused;
+  void toggleRouting() {
+    if (!canSwitchRouting) return;
+    _drawing = !_drawing;
+    _cargo.clear();
+    routeRevision++;
+  }
+
   bool get followingDrawing => _drivenRoute.isNotEmpty;
   bool get editingDrawing => drawing && atDepot && !paused;
-  bool get planningClockStopped => atDepot && drawing;
-  String get drawingEnd => _drawing?.lastOrNull?.to ?? trialDepot;
+  bool get planningClockStopped => atDepot && _stroke != null;
+  TrialRoutePoint get drawingEnd => _stroke?.end ?? level.points[trialDepot]!;
 
   // Each depot visit starts a new load. A stop passed with no space in that
   // load stays pending and can be visited again after reloading.
@@ -669,6 +688,7 @@ class TrialRun {
     int revision,
     Map<int, List<TrialParcel>> loads,
     List<TrialParcel> orders,
+    List<TrialStrokeEdge> sections,
     int slots,
   })
   get _draftPlan {
@@ -680,12 +700,13 @@ class TrialRun {
     final assigned = <TrialParcel>{};
     final orders = {for (final parcel in level.parcels) parcel.id: parcel};
     var slots = 0;
-    for (final (index, road) in (_drawing ?? const <RoadEdge>[]).indexed) {
-      if (road.to == trialDepot) {
+    final sections = _stroke!.sections;
+    for (final (index, road) in sections.indexed) {
+      if (road.checkpoint == trialDepot) {
         load = [];
         loads[index + 1] = load;
         slots = 0;
-      } else if (orders[road.to] case final parcel?
+      } else if (orders[road.checkpoint] case final parcel?
           when slots + parcel.slots <= capacity && assigned.add(parcel)) {
         load.add(parcel);
         slots += parcel.slots;
@@ -695,6 +716,7 @@ class TrialRun {
       revision: routeRevision,
       loads: loads,
       orders: List.unmodifiable(assigned),
+      sections: sections,
       slots: slots,
     );
   }
@@ -703,7 +725,7 @@ class TrialRun {
 
   bool get drawingNeedsReload =>
       !drawingComplete &&
-      drawingEnd != trialDepot &&
+      _distance(drawingEnd, level.points[trialDepot]!) > .85 &&
       level.parcels
           .where((parcel) => !drawingOrders.contains(parcel))
           .every((parcel) => _draftPlan.slots + parcel.slots > capacity);
@@ -713,25 +735,19 @@ class TrialRun {
   bool get canDispatch =>
       atDepot && !paused && (drawing ? drawingComplete : _cargo.isNotEmpty);
 
-  Iterable<RoadEdge> get nextDrawingRoads => editingDrawing && !drawingComplete
-      ? level.graph.edges.where((edge) => edge.from == drawingEnd)
-      : const [];
+  void beginDrawingStroke() {
+    if (editingDrawing) _stroke!.begin();
+  }
 
-  bool drawTo(String stop) {
-    final road = nextDrawingRoads.where((edge) => edge.to == stop).firstOrNull;
-    if (road == null) return false;
-    _drawing!.add(road);
+  bool drawToPoint(TrialRoutePoint point) {
+    if (!editingDrawing || !_stroke!.add(point)) return false;
     routeRevision++;
     return true;
   }
 
   void undoDrawing({bool all = false}) {
-    if (!editingDrawing || _drawing!.isEmpty) return;
-    if (all) {
-      _drawing.clear();
-    } else {
-      _drawing.removeLast();
-    }
+    if (!editingDrawing || _stroke!.isEmpty) return;
+    _stroke.undo(all: all);
     routeRevision++;
   }
 
@@ -748,6 +764,7 @@ class TrialRun {
     if (followingDrawing) {
       if (_nextRoad == _drivenRoute.length) return null;
       final road = _drivenRoute[_nextRoad];
+      if (!road.entersRoad) return null;
       final reopenings = blocked
           .where((closure) => closure.matches(road))
           .map((closure) => closure.opensAt.toDouble());
@@ -790,7 +807,11 @@ class TrialRun {
     }
 
     final dryRun = TrialRun(level, drawRoute: drawing)..now = now;
-    if (_drawing case final roads?) dryRun._drawing?.addAll(roads);
+    if (drawing) {
+      dryRun
+        ..routeRevision = routeRevision
+        .._draft = _draftPlan;
+    }
     dryRun._cargo.addAll(_cargo);
     dryRun._loadedAt.addAll(_loadedAt);
     dryRun._damaged.addAll(_damaged);
@@ -845,7 +866,7 @@ class TrialRun {
     if (fork case final junction?) return junction.shortcut;
     if (finished) return const [];
     if (atDepot) {
-      return _drawing == null ? plannedTrip.roads : List.unmodifiable(_drawing);
+      return drawing ? _draftPlan.sections : plannedTrip.roads;
     }
     if (followingDrawing) return [?active, ..._drivenRoute.skip(_nextRoad)];
     final from = active?.to ?? node;
@@ -919,11 +940,11 @@ class TrialRun {
 
   void dispatch() {
     if (!canDispatch) return;
-    if (_drawing case final roads?) {
+    if (drawing) {
       _reloads = _draftPlan.loads;
-      _drivenRoute = List.of(roads);
+      _drivenRoute = _draftPlan.sections;
       _nextRoad = 0;
-      roads.clear();
+      strokeParked = level.points[trialDepot];
       routeRevision++;
       _loadDrawnLeg();
     }
@@ -996,9 +1017,17 @@ class TrialRun {
       final reaches = _edgeStartedAt + _seconds(edge);
       now = math.min(until, reaches);
       if (now == reaches) {
-        node = edge.to;
         active = null;
-        _arrive();
+        if (edge is TrialStrokeEdge) {
+          strokeParked = edge.points.last;
+          if (edge.checkpoint case final checkpoint?) {
+            node = checkpoint;
+            _arrive();
+          }
+        } else {
+          node = edge.to;
+          _arrive();
+        }
         _depart();
         if (planningClockStopped) break;
       }
@@ -1063,7 +1092,7 @@ class TrialRun {
     if (!_moving || finished || waitingFor != null) return;
     if (followingDrawing && _nextRoad < _drivenRoute.length) {
       final road = _drivenRoute[_nextRoad];
-      if (level.isBlocked(road, now)) return;
+      if (road.entersRoad && level.isBlocked(road, now)) return;
       _nextRoad++;
       _enter(road);
       return;
@@ -1099,7 +1128,7 @@ class TrialRun {
   }
 
   void _enter(RoadEdge edge) {
-    if (edge.isRough) {
+    if (edge.isRough && (edge is! TrialStrokeEdge || edge.entersRoad)) {
       roughEvent++;
       final damageBefore = _damaged.length;
       _damaged.addAll(_cargo.where((parcel) => parcel.fragile));

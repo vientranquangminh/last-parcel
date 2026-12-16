@@ -1062,6 +1062,8 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
         ? strings.trialDrawTripEnded
         : !run.atDepot
         ? _hint(context, run)
+        : !run.drawing
+        ? strings.trialRouteAutomatic
         : run.drawingComplete
         ? strings.trialDrawReady
         : strings.trialDrawProgress(
@@ -1069,7 +1071,9 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
             run.level.parcels.length,
           );
     final hasRoads = run.editingDrawing && run.trail.isNotEmpty;
-    final roadWait = run.drawingComplete ? run.plannedTrip.roadWaitSeconds : 0;
+    final roadWait = run.editingDrawing && run.drawingComplete
+        ? run.plannedTrip.roadWaitSeconds
+        : 0;
     final instruction = run.drawingComplete
         ? (roadWait > 0
               ? strings.trialDrawPlanWait(roadWait)
@@ -1117,9 +1121,11 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
                             height: 1.2,
                           ),
                         ),
-                        if (run.editingDrawing)
+                        if (run.atDepot)
                           Text(
-                            instruction,
+                            run.drawing
+                                ? instruction
+                                : strings.trialRouteAutomaticHelp,
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
@@ -1132,6 +1138,26 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
                     ),
                   ),
                 ),
+                if (run.canSwitchRouting)
+                  TextButton(
+                    key: const ValueKey('trial-routing-mode'),
+                    style: TextButton.styleFrom(
+                      foregroundColor: TrialsColors.goldLight,
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                    ),
+                    onPressed: TrialSoundScope.tap(
+                      context,
+                      () => setState(() {
+                        run.toggleRouting();
+                        if (run.drawing) _planningMap = true;
+                      }),
+                    ),
+                    child: Text(
+                      run.drawing
+                          ? strings.trialRouteAutomatic
+                          : strings.trialRouteByHand,
+                    ),
+                  ),
                 if (run.editingDrawing) ...[
                   IconButton(
                     key: const ValueKey('trial-draw-undo'),
@@ -1205,14 +1231,10 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
             run: run,
             planning: _planningMap,
             onSelect: (parcel) => _chooseParcel(run, parcel),
-            onDrawTo: (stops) {
-              final revision = run.routeRevision;
-              for (final stop in stops) {
-                if (!run.drawTo(stop)) break;
-              }
-              if (revision == run.routeRevision) return;
-              _effects.play(TrialEffect.tap);
+            onDrawTo: (point) {
+              if (!run.drawToPoint(point)) return false;
               setState(() {});
+              return true;
             },
           ),
           if (gate != null)

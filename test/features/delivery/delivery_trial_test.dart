@@ -122,7 +122,7 @@ void main() {
     final [market, bakery, clinic] = level.parcels;
     final run = TrialRun(level, drawRoute: true);
     expect(run.planningClockStopped, isTrue);
-    expect(run.drawTo('eastBank'), isFalse);
+    expect(run.drawToPoint(level.points['eastBank']!), isFalse);
     expect(run.canDispatch, isFalse);
     for (final stop in [
       market.id,
@@ -134,7 +134,8 @@ void main() {
       market.id,
       bakery.id,
     ]) {
-      expect(run.drawTo(stop), isTrue);
+      run.beginDrawingStroke();
+      expect(run.drawToPoint(level.points[stop]!), isTrue);
     }
 
     final forecast = run.plannedTrip.arrivals;
@@ -142,7 +143,7 @@ void main() {
     expect(forecast.values, hasLength(3));
     run.undoDrawing();
     expect(run.canDispatch, isFalse);
-    expect(run.drawTo(bakery.id), isTrue);
+    expect(run.drawToPoint(level.points[bakery.id]!), isTrue);
     run.dispatch();
     expect(run.cargo, [market]);
     run.advance(18);
@@ -177,7 +178,7 @@ void main() {
       market.id,
       bakery.id,
     ]) {
-      expect(run.drawTo(stop), isTrue);
+      expect(run.drawToPoint(level.points[stop]!), isTrue);
     }
     expect(run.plannedTrip.roadWaitSeconds, 20);
     final forecast = run.plannedTrip.arrivals;
@@ -189,7 +190,7 @@ void main() {
     expect(run.roadOpensAt, 31);
     expect(run.atDepot, isFalse);
     run.advance(18);
-    expect(run.active?.to, trialDepot);
+    expect(run.active, isA<TrialStrokeEdge>());
     expect(run.edgeProgress, greaterThan(0));
     run.advance(level.seconds.toDouble());
     expect(run.finished, isTrue);
@@ -223,7 +224,7 @@ void main() {
       bakery.id,
       market.id,
     ]) {
-      expect(run.drawTo(stop), isTrue);
+      expect(run.drawToPoint(level.points[stop]!), isTrue);
     }
     expect(run.drawingOrders, [factory, florist, clinic, bakery, market]);
     expect(run.canDispatch, isTrue);
@@ -272,7 +273,11 @@ void main() {
         final run = TrialRun(level, drawRoute: true);
         final detail = 'level $number with ${vehicle.name}';
         for (final stop in route) {
-          expect(run.drawTo(stop), isTrue, reason: '$detail toward $stop');
+          expect(
+            run.drawToPoint(level.points[stop]!),
+            isTrue,
+            reason: '$detail toward $stop',
+          );
         }
         expect(run.canDispatch, isTrue, reason: detail);
         run
@@ -286,6 +291,58 @@ void main() {
         );
       }
     }
+  });
+
+  test('the courier follows off-center bends and the entire drawn tail', () {
+    final level = TrialCampaign.forVehicle(
+      TrialCampaign.level(3),
+      TrialVehicle.rentedScooter,
+    );
+    final run = TrialRun(level, drawRoute: true);
+    const bend = (x: -1.0, y: .5);
+    const offRoad = (x: 1.0, y: 2.0);
+    expect(run.drawToPoint(bend), isTrue);
+    expect(run.drawToPoint(offRoad), isFalse);
+    expect(run.drawingEnd, bend);
+    run.toggleRouting();
+    expect(run.drawing, isFalse);
+    run.choose(level.parcels.first);
+    expect(run.canDispatch, isTrue);
+    run.toggleRouting();
+    expect(run.drawingEnd, bend);
+    expect(run.canDispatch, isFalse);
+    for (final id in [
+      'market',
+      trialDepot,
+      'clinic',
+      trialDepot,
+      'westBank',
+      'eastBank',
+      'market',
+      'bakery',
+    ]) {
+      expect(run.drawToPoint(level.points[id]!), isTrue);
+    }
+    expect(run.canDispatch, isTrue);
+    const finish = (x: 8.4, y: -2.5);
+    expect(run.drawToPoint(finish), isTrue);
+    run.dispatch();
+    final edge = run.active! as TrialStrokeEdge;
+    final bendIndex = edge.points.indexOf(bend);
+    expect(bendIndex, greaterThan(0));
+    run.advance(level.vehicle.secondsOn(edge) * edge.fractionAt(bendIndex));
+    final location = edge.pointAt(run.edgeProgress);
+    expect(location.x, closeTo(bend.x, .0001));
+    expect(location.y, closeTo(bend.y, .0001));
+    final last = level.parcels[1];
+    while (run.arrivalOf(last) == null && !run.finished) {
+      run.advance(.01);
+    }
+    expect(run.arrivalOf(last), isNotNull);
+    expect(run.finished, isFalse);
+    run.advance(10);
+    expect(run.finished, isTrue);
+    expect(run.strokeParked, finish);
   });
 
   test('automatic routing resumes at a road reopening within a long frame', () {
@@ -320,7 +377,7 @@ void main() {
       market.id,
       bakery.id,
     ]) {
-      expect(run.drawTo(stop), isTrue);
+      expect(run.drawToPoint(level.points[stop]!), isTrue);
     }
     run
       ..dispatch()
@@ -329,7 +386,7 @@ void main() {
     expect(run.active, isNull);
     run.advance(5);
     expect(run.arrivalOf(clinic)?.time, clinic.opensAt);
-    expect(run.active?.to, trialDepot);
+    expect(run.active, isA<TrialStrokeEdge>());
     run.advance(level.seconds.toDouble());
     expect(run.finished, isTrue);
     expect(run.arrivalOf(bakery), isNotNull);
