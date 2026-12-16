@@ -7,6 +7,7 @@ import '../../../../common/extensions/build_context_ext.dart';
 import '../../data/model/delivery_trial.dart';
 import '../../data/model/road_graph.dart';
 import 'godot_city_view.dart';
+import 'trial_route_touch.dart';
 
 String trialPlaceName(BuildContext context, TrialPlace place) {
   final strings = context.localization;
@@ -26,11 +27,13 @@ class TrialMap extends StatelessWidget {
     required this.run,
     required this.onSelect,
     this.planning = false,
+    this.onDrawTo,
   });
 
   final TrialRun run;
   final ValueChanged<TrialParcel> onSelect;
   final bool planning;
+  final ValueChanged<String>? onDrawTo;
 
   @override
   Widget build(BuildContext context) {
@@ -38,13 +41,14 @@ class TrialMap extends StatelessWidget {
       run: run,
       onSelect: onSelect,
       showLegend: planning,
+      onDrawTo: onDrawTo,
     );
     return GodotCityView(
       scene: GodotCityView.supported ? _scene(context) : '',
       fallback: fallback,
       progress: run.active == null ? null : run.edgeProgress,
       canRotate: false,
-      preferFlat: planning,
+      preferFlat: planning || run.editingDrawing,
       onSelect: (id) {
         for (final parcel in run.level.parcels) {
           if (parcel.id == id) onSelect(parcel);
@@ -175,11 +179,13 @@ class _FlatTrialMap extends StatelessWidget {
     required this.run,
     required this.onSelect,
     required this.showLegend,
+    required this.onDrawTo,
   });
 
   final TrialRun run;
   final ValueChanged<TrialParcel> onSelect;
   final bool showLegend;
+  final ValueChanged<String>? onDrawTo;
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
@@ -215,7 +221,7 @@ class _FlatTrialMap extends StatelessWidget {
         );
         return Positioned(
           left: left.toDouble(),
-          top: math.max(2.0, point.dy - 28),
+          top: math.max(2.0, point.dy - (run.editingDrawing ? 39 : 28)),
           width: width,
           child: Center(
             child: Material(
@@ -248,13 +254,15 @@ class _FlatTrialMap extends StatelessWidget {
         );
       }
 
-      return Stack(
+      final tracing =
+          run.editingDrawing && run.cargo.isNotEmpty && onDrawTo != null;
+      final board = Stack(
         fit: StackFit.expand,
         children: [
           TweenAnimationBuilder<double>(
             key: ValueKey((run, run.routeRevision, run.fork != null)),
             tween: Tween(begin: 0, end: 1),
-            duration: MediaQuery.disableAnimationsOf(context)
+            duration: tracing || MediaQuery.disableAnimationsOf(context)
                 ? Duration.zero
                 : const Duration(milliseconds: 620),
             curve: Curves.easeOutCubic,
@@ -279,7 +287,7 @@ class _FlatTrialMap extends StatelessWidget {
                   : run.cargo.contains(parcel)
                   ? const Color(0xfff4bc61)
                   : const Color(0xfffff5db),
-              run.canChoose(parcel) ? () => onSelect(parcel) : null,
+              !tracing && run.canChoose(parcel) ? () => onSelect(parcel) : null,
             ),
           for (final parcel in run.level.parcels)
             if (run.arrivalOf(parcel) case final arrival?)
@@ -314,6 +322,27 @@ class _FlatTrialMap extends StatelessWidget {
               child: _TrialLegend(run: run),
             ),
         ],
+      );
+      if (!tracing) return board;
+      return TrialRouteTouch(
+        run: run,
+        project: project,
+        labelFor: (node) {
+          final parcel = run.level.parcels
+              .where((parcel) => parcel.id == node)
+              .firstOrNull;
+          if (parcel != null) return trialPlaceName(context, parcel.place);
+          final strings = context.localization;
+          if (node == trialDepot) return strings.deliveryDepot;
+          final delta =
+              project(run.level.points[node]!) -
+              project(run.level.points[run.drawingEnd]!);
+          return delta.dx.abs() > delta.dy.abs()
+              ? (delta.dx > 0 ? strings.trialDrawRight : strings.trialDrawLeft)
+              : (delta.dy > 0 ? strings.trialDrawDown : strings.trialDrawUp);
+        },
+        onNext: onDrawTo!,
+        child: board,
       );
     },
   );
@@ -429,6 +458,18 @@ class _TrialPainter extends CustomPainter {
           ..strokeWidth = scale * 1.28,
       );
     }
+    for (final road in run.nextDrawingRoads) {
+      canvas.drawLine(
+        point(road.from),
+        point(road.to),
+        paint
+          ..color = run.level.isBlocked(road, run.now)
+              ? const Color(0xfff5a58e)
+              : const Color(0xffb5e8cc)
+          ..strokeWidth = math.max(3.0, scale * .32),
+      );
+    }
+
     void trace(
       List<RoadEdge> path,
       Color color,
