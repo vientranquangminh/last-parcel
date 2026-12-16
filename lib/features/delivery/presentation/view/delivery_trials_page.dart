@@ -656,10 +656,6 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
     });
   }
 
-  void _connectDrawing(TrialRun run) {
-    if (run.connectDrawing()) setState(() {});
-  }
-
   void _finishGuide() {
     final held = _guideHoldsClock;
     setState(() => _guide = null);
@@ -714,10 +710,12 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
     setState(() {
       _run = level == null
           ? null
-          : (TrialRun(
-              _career.levelFor(level.number),
-              pauseAtDepot: level.supportsDrawing,
-            )..setDrawing(true));
+          : TrialRun(
+              level.supportsDrawing
+                  ? TrialCampaign.forDrawnRoute(_career.levelFor(level.number))
+                  : _career.levelFor(level.number),
+              drawRoute: level.supportsDrawing,
+            );
       _guide =
           guide ||
               (level?.number == 1 &&
@@ -824,7 +822,12 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
       return strings.trialDrawWait((opens - run.now).ceil());
     }
     if (run.waitingFor case final stop?) {
-      return strings.trialWaitingFor(stop.opensAt);
+      return run.followingDrawing
+          ? strings.trialDrawReceiverWait(
+              trialPlaceName(context, stop.place),
+              (stop.opensAt - run.now).ceil(),
+            )
+          : strings.trialWaitingFor(stop.opensAt);
     }
     if (run.started) {
       if (run.queuedPickup != null) return strings.trialExpressQueued;
@@ -1055,26 +1058,27 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
 
   Widget _drawingToolbar(BuildContext context, TrialRun run) {
     final strings = context.localization;
-    final next = run.nextDrawingStop;
-    final String message;
-    if (run.finished) {
-      message = strings.trialDrawTripEnded;
-    } else if (!run.atDepot) {
-      message = strings.trialDrawUnderway;
-    } else if (!run.drawing) {
-      message = strings.trialDrawAuto;
-    } else if (run.cargo.isEmpty) {
-      message = strings.trialDrawLoad;
-    } else if (run.drawingComplete) {
-      message = strings.trialDrawReady;
-    } else if (next != null) {
-      message = strings.trialDrawNext(trialPlaceName(context, next.place));
-    } else {
-      message = strings.trialDrawMode;
-    }
+    final message = run.finished
+        ? strings.trialDrawTripEnded
+        : !run.atDepot
+        ? _hint(context, run)
+        : run.drawingComplete
+        ? strings.trialDrawReady
+        : strings.trialDrawProgress(
+            run.drawingOrders.length,
+            run.level.parcels.length,
+          );
     final hasRoads = run.editingDrawing && run.trail.isNotEmpty;
     final roadWait = run.drawingComplete ? run.plannedTrip.roadWaitSeconds : 0;
-    final action = run.drawing ? strings.trialDrawAuto : strings.trialDrawMode;
+    final instruction = run.drawingComplete
+        ? (roadWait > 0
+              ? strings.trialDrawPlanWait(roadWait)
+              : strings.trialDrawOneDispatch)
+        : !_planningMap
+        ? strings.trialDrawIn2D
+        : run.drawingNeedsReload
+        ? strings.trialDrawReload
+        : strings.trialDrawGesture;
     final toolStyle = IconButton.styleFrom(
       foregroundColor: _light,
       disabledForegroundColor: TrialsColors.mint.withValues(alpha: .45),
@@ -1104,7 +1108,7 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
                         Text(
                           message,
                           key: const ValueKey('trial-draw-status'),
-                          maxLines: 1,
+                          maxLines: run.editingDrawing ? 1 : 2,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
                             color: _light,
@@ -1113,15 +1117,9 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
                             height: 1.2,
                           ),
                         ),
-                        if (run.editingDrawing && run.cargo.isNotEmpty)
+                        if (run.editingDrawing)
                           Text(
-                            run.drawingComplete
-                                ? (roadWait > 0
-                                      ? strings.trialDrawPlanWait(roadWait)
-                                      : strings.trialDrawReturn)
-                                : _planningMap
-                                ? strings.trialDrawGesture
-                                : strings.trialDrawIn2D,
+                            instruction,
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
@@ -1134,7 +1132,7 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
                     ),
                   ),
                 ),
-                if (run.drawing) ...[
+                if (run.editingDrawing) ...[
                   IconButton(
                     key: const ValueKey('trial-draw-undo'),
                     tooltip: strings.trialDrawUndo,
@@ -1158,21 +1156,6 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
                     ),
                   ),
                 ],
-                TextButton(
-                  key: const ValueKey('trial-draw-toggle'),
-                  style: TextButton.styleFrom(
-                    foregroundColor: TrialsColors.goldLight,
-                    padding: const EdgeInsets.symmetric(horizontal: 8),
-                    minimumSize: const Size(44, 44),
-                  ),
-                  onPressed: TrialSoundScope.tap(
-                    context,
-                    run.paused || !run.atDepot
-                        ? null
-                        : () => setState(() => run.setDrawing(!run.drawing)),
-                  ),
-                  child: Text(action),
-                ),
               ],
             ),
           ),
@@ -1222,7 +1205,6 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
             run: run,
             planning: _planningMap,
             onSelect: (parcel) => _chooseParcel(run, parcel),
-            onConnect: () => _connectDrawing(run),
             onDrawTo: (stops) {
               final revision = run.routeRevision;
               for (final stop in stops) {
@@ -1565,11 +1547,15 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
     final level = run.level;
     final cargo = run.cargo;
     final estimates = run.plannedTrip.arrivals;
+    final drawnOrders = run.editingDrawing
+        ? run.drawingOrders.toSet()
+        : const <TrialParcel>{};
     final result = run.finished;
     final pending = level.parcels.where(
       (parcel) =>
           run.arrivalOf(parcel) == null &&
-          (!run.atDepot || !cargo.contains(parcel)),
+          (!run.atDepot || !cargo.contains(parcel)) &&
+          !drawnOrders.contains(parcel),
     );
     final delivered =
         level.parcels.where((parcel) => run.arrivalOf(parcel) != null).toList()
@@ -1585,9 +1571,9 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
         forecastWarning:
             run.atDepot &&
             (!run.drawing || run.drawingComplete) &&
-            cargo.contains(parcel) &&
+            (cargo.contains(parcel) || drawnOrders.contains(parcel)) &&
             estimates[parcel]?.onTime(parcel) != true,
-        selected: cargo.contains(parcel),
+        selected: cargo.contains(parcel) || drawnOrders.contains(parcel),
         canSelect: run.canChoose(parcel),
         onSelect: () => _chooseParcel(run, parcel),
         onEarlier: run.atDepot && !run.paused && cargo.indexOf(parcel) > 0
@@ -1676,7 +1662,7 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
               child: ListView(
                 padding: EdgeInsets.zero,
                 children: [
-                  if (!result && _guide == null) ...[
+                  if (!result && _guide == null && !run.followingDrawing) ...[
                     Text(
                       _hint(context, run),
                       style: const TextStyle(
@@ -1692,6 +1678,10 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
                           (_failures[level.number] ?? 0) >= _hintAfter) ||
                       (!run.started && _hints.contains(level.number)))
                     _hintCard(context, level),
+                  if (drawnOrders.isNotEmpty) ...[
+                    _OrderSection(title: strings.trialDrawOrder),
+                    for (final parcel in drawnOrders) row(parcel),
+                  ],
                   if (run.atDepot && cargo.isNotEmpty) ...[
                     if (_guide == null)
                       _OrderSection(title: strings.trialCurrentTrip),
@@ -1741,25 +1731,19 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
                   ),
                 ],
               )
-            else if (run.nextDrawingStop case final next?)
-              _action(
-                strings.trialDrawConnect(trialPlaceName(context, next.place)),
-                key: const ValueKey('trial-draw-connect'),
-                onPressed: run.suggestedConnection.isEmpty
-                    ? null
-                    : () => _connectDrawing(run),
-              )
             else if (run.atDepot)
               TrialGuideFocus(
                 active: _guide == TrialGuideStep.dispatch,
                 child: _action(
-                  '${strings.trialDispatch} · ${strings.trialCargo(run.capacity, run.loadedSlots)}',
+                  run.drawing
+                      ? strings.trialDispatch
+                      : '${strings.trialDispatch} · ${strings.trialCargo(run.capacity, run.loadedSlots)}',
                   key: const ValueKey('trial-dispatch'),
                   effect: TrialEffect.dispatch,
                   onPressed: run.canDispatch ? _dispatch : null,
                 ),
               )
-            else
+            else if (!run.followingDrawing)
               _action(
                 run.target == trialDepot
                     ? strings.trialReturning
@@ -1884,6 +1868,13 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
       if (parcel.fragile) strings.trialFragile,
       if (dry != null)
         dry > 0 ? strings.careerDry(dry.ceil()) : strings.careerSoaked,
+      if (estimate == null &&
+          run.editingDrawing &&
+          run.drawingOrders.contains(parcel))
+        if (run.drawingComplete)
+          strings.trialPlanMissed
+        else
+          strings.trialDrawScheduled,
       if (estimate case final estimate?)
         if (estimate.damaged)
           strings.trialPlanDamage

@@ -375,6 +375,21 @@ class TrialCampaign {
     );
   }
 
+  /// Schedule the whole-level drawing pilot with the same roster and roads.
+  static DeliveryTrial forDrawnRoute(DeliveryTrial level) {
+    if (level.number != 6) return level;
+    // A two-slot load may have to pass a stop and visit it after reloading.
+    return level.copyWith(
+      parcels: [
+        for (final parcel in level.parcels)
+          if (parcel.place == TrialPlace.florist && parcel.deadline < 53)
+            parcel.withDeadline(53)
+          else
+            parcel,
+      ],
+    );
+  }
+
   static DeliveryTrial _vehicleSchedule(
     DeliveryTrial level,
     TrialVehicle vehicle,

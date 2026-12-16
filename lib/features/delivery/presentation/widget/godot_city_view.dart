@@ -49,8 +49,9 @@ class _GodotCityViewState extends State<GodotCityView> {
   @override
   void didUpdateWidget(GodotCityView oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (!_ready || _failed) return;
-    final changedScene = oldWidget.scene != widget.scene;
+    if (!_ready || _failed || widget.preferFlat) return;
+    final changedScene =
+        oldWidget.preferFlat || oldWidget.scene != widget.scene;
     if (changedScene) unawaited(_send('scene', widget.scene));
     if (changedScene || oldWidget.progress != widget.progress) {
       _sendProgress(force: changedScene || widget.progress == null);
@@ -99,8 +100,10 @@ class _GodotCityViewState extends State<GodotCityView> {
     if (_ready) return;
     _startup?.cancel();
     setState(() => _ready = true);
-    unawaited(_send('scene', widget.scene));
-    _sendProgress(force: true);
+    if (!widget.preferFlat) {
+      unawaited(_send('scene', widget.scene));
+      _sendProgress(force: true);
+    }
   }
 
   void _fallback() {

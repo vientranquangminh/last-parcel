@@ -3,25 +3,22 @@ import 'dart:math' as math;
 import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../../common/extensions/build_context_ext.dart';
 import '../../data/model/delivery_trial.dart';
 import '../../data/model/road_graph.dart';
 import 'trials_dialog.dart';
 
-/// A finger follows roads. The engine receives only adjacent road endpoints.
+/// Extends a connected route from its handle as the player traces the roads.
 class TrialRouteTouch extends StatefulWidget {
   const TrialRouteTouch({
     super.key,
     required this.run,
     required this.project,
-    required this.labelFor,
     required this.onNext,
     required this.child,
   });
 
   final TrialRun run;
   final Offset Function(TrialPoint) project;
-  final String Function(String node) labelFor;
   final ValueChanged<List<String>> onNext;
   final Widget child;
 
@@ -30,163 +27,172 @@ class TrialRouteTouch extends StatefulWidget {
 }
 
 class _TrialRouteTouchState extends State<TrialRouteTouch> {
-  String? _previousInDrag;
-  TrialRun get run => widget.run;
+  int? _pointer;
+  Offset? _preview;
 
-  Offset _point(String node) => widget.project(run.level.points[node]!);
+  Offset _point(String node) => widget.project(widget.run.level.points[node]!);
 
-  RoadEdge? _snap(
+  ({RoadEdge road, Offset tip, double progress})? _follow(
+    String from,
     Offset finger,
-    String from, {
-    required bool tap,
-    String? skip,
-  }) {
-    RoadEdge? closest;
+    Offset movement,
+  ) {
+    ({RoadEdge road, Offset tip, double progress})? best;
     var bestDistance = double.infinity;
-    for (final road in run.level.graph.edges) {
-      if (road.from != from || road.to == skip) continue;
-      final start = _point(road.from);
-      final end = _point(road.to);
-      final direction = end - start;
+    final start = _point(from);
+    for (final road in widget.run.level.graph.edges) {
+      if (road.from != from) continue;
+      final direction = _point(road.to) - start;
       final length = direction.distance;
       if (length == 0) continue;
-      final delta = finger - start;
       final progress =
-          (delta.dx * direction.dx + delta.dy * direction.dy) /
-          direction.distanceSquared;
-      if (progress < (tap ? .30 : .72)) continue;
-      final distance =
-          (finger - (start + direction * progress.clamp(0, 1))).distance;
-      final tolerance = tap ? 27.0 : (length * .24).clamp(19.0, 26.0);
-      if (distance <= tolerance && distance < bestDistance) {
-        closest = road;
-        bestDistance = distance;
-      }
+          _dot(finger - start, direction) / direction.distanceSquared;
+      if (progress <= 0) continue;
+      final tip = start + direction * progress.clamp(0, 1);
+      final distance = (finger - tip).distance;
+      if (distance > (length * .26).clamp(17.0, 29.0)) continue;
+      final alignment = _dot(movement, direction) / length / movement.distance;
+      // Prefer the road under the stroke. Its direction breaks ties at joints.
+      final score = distance - math.max(0.0, alignment) * 6;
+      if (score >= bestDistance) continue;
+      bestDistance = score;
+      best = (road: road, tip: tip, progress: alignment > 0 ? progress : 0);
     }
-    return closest;
+    return best;
   }
 
-  void _drag(Offset start, Offset end) {
-    if (run.nextDrawingRoads.isEmpty) return;
-    var from = run.drawingEnd;
-    var previous = _previousInDrag;
-    final destinations = <String>[];
-    final samples = math.max(1, ((end - start).distance / 10).ceil());
-    for (var i = 1; i <= samples; i++) {
-      final point = Offset.lerp(start, end, i / samples)!;
-      final road = _snap(point, from, tap: false, skip: previous);
-      if (road == null) continue;
-      destinations.add(road.to);
-      previous = from;
-      from = road.to;
+  double _dot(Offset a, Offset b) => a.dx * b.dx + a.dy * b.dy;
+
+  void _start(PointerDownEvent event) {
+    final run = widget.run;
+    if (_pointer != null ||
+        (event.buttons & kPrimaryButton) == 0 ||
+        run.drawingComplete ||
+        (_point(run.drawingEnd) - event.localPosition).distance > 30) {
+      return;
     }
-    if (destinations.isEmpty) return;
-    widget.onNext(destinations);
-    _previousInDrag = previous;
+    setState(() => _pointer = event.pointer);
+  }
+
+  void _move(PointerMoveEvent event) {
+    final run = widget.run;
+    if (event.pointer != _pointer ||
+        run.drawingComplete ||
+        event.delta == Offset.zero) {
+      return;
+    }
+    final end = event.localPosition;
+    final movement = event.localDelta;
+    if (movement == Offset.zero) return;
+    final start = end - movement;
+    final samples = math.max(1, (movement.distance / 6).ceil());
+    final destinations = <String>[];
+    var from = run.drawingEnd;
+    Offset? preview;
+    for (var i = 1; i <= samples; i++) {
+      final finger = Offset.lerp(start, end, i / samples)!;
+      final match = _follow(from, finger, movement);
+      if (match != null && match.progress >= .84) {
+        destinations.add(match.road.to);
+        from = match.road.to;
+        preview = null;
+      } else {
+        preview = match?.tip;
+      }
+    }
+    if (destinations.isNotEmpty) widget.onNext(destinations);
+    setState(() => _preview = run.drawingComplete ? null : preview);
+  }
+
+  void _end(PointerEvent event) {
+    if (event.pointer != _pointer) return;
+    setState(() {
+      _pointer = null;
+      _preview = null;
+    });
   }
 
   @override
   Widget build(BuildContext context) {
+    final run = widget.run;
     final end = _point(run.drawingEnd);
-    final goal = run.nextDrawingStop;
-    return GestureDetector(
+    return Listener(
       key: const ValueKey('trial-draw-gesture'),
       behavior: HitTestBehavior.opaque,
-      dragStartBehavior: DragStartBehavior.down,
-      onTapUp: (details) {
-        if (run.nextDrawingRoads.isEmpty) return;
-        final road = _snap(details.localPosition, run.drawingEnd, tap: true);
-        if (road != null) widget.onNext([road.to]);
-      },
-      onPanStart: (_) => _previousInDrag = null,
-      onPanUpdate: (details) =>
-          _drag(details.localPosition - details.delta, details.localPosition),
+      onPointerDown: _start,
+      onPointerMove: _move,
+      onPointerUp: _end,
+      onPointerCancel: _end,
       child: Stack(
         fit: StackFit.expand,
         children: [
           widget.child,
-          if (goal != null && goal.id != run.drawingEnd)
-            _ring(_point(goal.id), TrialsColors.gold, 26),
-          _ring(end, TrialsColors.ink, 25, filled: true),
-          for (final road in run.nextDrawingRoads) _roadButton(context, road),
+          if (_preview case final tip?)
+            IgnorePointer(
+              child: CustomPaint(
+                key: const ValueKey('trial-draw-ink'),
+                painter: _LiveStroke(end, tip),
+              ),
+            ),
+          Positioned(
+            left: end.dx - 14,
+            top: end.dy - 14,
+            width: 28,
+            height: 28,
+            child: IgnorePointer(
+              key: const ValueKey('trial-draw-end'),
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: _pointer == null
+                      ? TrialsColors.ink
+                      : TrialsColors.goldDeep,
+                  border: Border.all(color: TrialsColors.goldLight, width: 3),
+                  boxShadow: const [
+                    BoxShadow(color: TrialsColors.shadow, blurRadius: 3),
+                  ],
+                ),
+                child: const Icon(
+                  Icons.circle,
+                  color: TrialsColors.cream,
+                  size: 8,
+                ),
+              ),
+            ),
+          ),
         ],
       ),
     );
   }
+}
 
-  Widget _ring(Offset point, Color color, double size, {bool filled = false}) =>
-      Positioned(
-        left: point.dx - size / 2,
-        top: point.dy - size / 2,
-        width: size,
-        height: size,
-        child: IgnorePointer(
-          key: filled ? const ValueKey('trial-draw-end') : null,
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: filled ? color : null,
-              border: Border.all(
-                color: filled ? TrialsColors.goldLight : color,
-                width: 3,
-              ),
-            ),
-            child: filled
-                ? const Icon(Icons.circle, color: TrialsColors.cream, size: 8)
-                : null,
-          ),
-        ),
+class _LiveStroke extends CustomPainter {
+  const _LiveStroke(this.start, this.tip);
+
+  final Offset start;
+  final Offset tip;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()..strokeCap = StrokeCap.round;
+    canvas
+      ..drawLine(
+        start,
+        tip,
+        paint
+          ..color = TrialsColors.ink
+          ..strokeWidth = 9,
+      )
+      ..drawLine(
+        start,
+        tip,
+        paint
+          ..color = TrialsColors.goldLight
+          ..strokeWidth = 5,
       );
-
-  Widget _roadButton(BuildContext context, RoadEdge road) {
-    final point = _point(road.to);
-    final strings = context.localization;
-    final closed = run.level.isBlocked(road, run.now);
-    final color = closed
-        ? TrialsColors.coralDeep
-        : road.isRough
-        ? const Color(0xff876244)
-        : TrialsColors.tealDeep;
-    final label = widget.labelFor(road.to);
-    final tooltip = closed
-        ? strings.trialDrawClosedRoad(label)
-        : road.isRough
-        ? strings.trialDrawRoughRoad(label)
-        : label;
-    return Positioned(
-      left: point.dx - 22,
-      top: point.dy - 22,
-      width: 44,
-      height: 44,
-      child: IconButton(
-        key: ValueKey('trial-draw-node-${road.to}'),
-        tooltip: tooltip,
-        onPressed: () => widget.onNext([road.to]),
-        padding: EdgeInsets.zero,
-        icon: DecoratedBox(
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: color,
-            border: Border.all(color: TrialsColors.cream, width: 2),
-            boxShadow: const [
-              BoxShadow(
-                color: TrialsColors.shadow,
-                blurRadius: 3,
-                offset: Offset(0, 1),
-              ),
-            ],
-          ),
-          child: SizedBox(
-            width: 22,
-            height: 22,
-            child: Icon(
-              closed ? Icons.access_time_rounded : Icons.add_rounded,
-              size: 13,
-              color: TrialsColors.cream,
-            ),
-          ),
-        ),
-      ),
-    );
   }
+
+  @override
+  bool shouldRepaint(_LiveStroke oldDelegate) =>
+      oldDelegate.start != start || oldDelegate.tip != tip;
 }

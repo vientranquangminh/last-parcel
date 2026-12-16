@@ -28,14 +28,12 @@ class TrialMap extends StatelessWidget {
     required this.onSelect,
     this.planning = false,
     this.onDrawTo,
-    this.onConnect,
   });
 
   final TrialRun run;
   final ValueChanged<TrialParcel> onSelect;
   final bool planning;
   final ValueChanged<List<String>>? onDrawTo;
-  final VoidCallback? onConnect;
 
   @override
   Widget build(BuildContext context) {
@@ -44,7 +42,6 @@ class TrialMap extends StatelessWidget {
       onSelect: onSelect,
       showLegend: planning && !run.level.supportsDrawing,
       onDrawTo: planning ? onDrawTo : null,
-      onConnect: planning ? onConnect : null,
     );
     return GodotCityView(
       scene: GodotCityView.supported ? _scene(context) : '',
@@ -183,14 +180,12 @@ class _FlatTrialMap extends StatelessWidget {
     required this.onSelect,
     required this.showLegend,
     required this.onDrawTo,
-    required this.onConnect,
   });
 
   final TrialRun run;
   final ValueChanged<TrialParcel> onSelect;
   final bool showLegend;
   final ValueChanged<List<String>>? onDrawTo;
-  final VoidCallback? onConnect;
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
@@ -259,8 +254,10 @@ class _FlatTrialMap extends StatelessWidget {
         );
       }
 
-      final tracing =
-          run.editingDrawing && run.cargo.isNotEmpty && onDrawTo != null;
+      final tracing = run.editingDrawing && onDrawTo != null;
+      final drawnOrders = tracing
+          ? run.drawingOrders.toSet()
+          : const <TrialParcel>{};
       final board = Stack(
         fit: StackFit.expand,
         children: [
@@ -279,7 +276,9 @@ class _FlatTrialMap extends StatelessWidget {
             trialDepot,
             run.level.depotSite ?? run.level.points[trialDepot]!,
             context.localization.deliveryDepot,
-            const Color(0xffc8eee4),
+            tracing && run.drawingNeedsReload
+                ? const Color(0xfff4bc61)
+                : const Color(0xffc8eee4),
             null,
           ),
           for (final parcel in run.level.parcels)
@@ -289,14 +288,12 @@ class _FlatTrialMap extends StatelessWidget {
               trialPlaceName(context, parcel.place),
               run.arrivalOf(parcel) != null
                   ? const Color(0xffd0dfce)
+                  : drawnOrders.contains(parcel)
+                  ? const Color(0xffc8eee4)
                   : run.cargo.contains(parcel)
                   ? const Color(0xfff4bc61)
                   : const Color(0xfffff5db),
-              tracing && parcel == run.nextDrawingStop
-                  ? onConnect
-                  : run.canChoose(parcel)
-                  ? () => onSelect(parcel)
-                  : null,
+              run.canChoose(parcel) ? () => onSelect(parcel) : null,
             ),
           for (final parcel in run.level.parcels)
             if (run.arrivalOf(parcel) case final arrival?)
@@ -334,22 +331,9 @@ class _FlatTrialMap extends StatelessWidget {
       );
       if (!tracing) return board;
       return TrialRouteTouch(
+        key: ObjectKey(run),
         run: run,
         project: project,
-        labelFor: (node) {
-          final parcel = run.level.parcels
-              .where((parcel) => parcel.id == node)
-              .firstOrNull;
-          if (parcel != null) return trialPlaceName(context, parcel.place);
-          final strings = context.localization;
-          if (node == trialDepot) return strings.deliveryDepot;
-          final delta =
-              project(run.level.points[node]!) -
-              project(run.level.points[run.drawingEnd]!);
-          return delta.dx.abs() > delta.dy.abs()
-              ? (delta.dx > 0 ? strings.trialDrawRight : strings.trialDrawLeft)
-              : (delta.dy > 0 ? strings.trialDrawDown : strings.trialDrawUp);
-        },
         onNext: onDrawTo!,
         child: board,
       );

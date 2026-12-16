@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_template/features/delivery/presentation/view/delivery_trials_page.dart';
 import 'package:flutter_template/features/delivery/presentation/widget/trial_map.dart';
+import 'package:flutter_template/features/delivery/presentation/widget/trial_route_touch.dart';
 import 'package:flutter_template/features/delivery/presentation/widget/trials_result_dialog.dart';
 import 'package:flutter_template/generated/l10n.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -15,7 +16,7 @@ const _told = {
 };
 
 void main() {
-  testWidgets('planning stays in place and accepts forgiving route input', (
+  testWidgets('a single held stroke plans a whole level for one dispatch', (
     tester,
   ) async {
     SharedPreferences.setMockInitialValues({
@@ -40,68 +41,75 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('career-briefing-start')));
     await tester.pumpAndSettle();
 
-    Finder stop(String name) => find.byKey(ValueKey('trial-draw-node-$name'));
     final map = find.byType(TrialMap);
     final board = find.byKey(const ValueKey('trial-map'));
     final clock = find.byKey(const ValueKey('trial-clock'));
+    final dispatch = find.byKey(const ValueKey('trial-dispatch'));
     final view = find.byKey(const ValueKey('trial-map-mode'));
+    final layer = find.byKey(const ValueKey('trial-draw-gesture'));
+    final trace = tester.widget<TrialRouteTouch>(find.byType(TrialRouteTouch));
     final boardRect = tester.getRect(board);
+    Offset point(String id) =>
+        tester.getTopLeft(layer) + trace.project(trace.run.level.points[id]!);
+    final depot = point('depot');
+    final market = point('market');
+    final midRoad = Offset.lerp(depot, market, .5)!;
     expect(tester.widget<TrialMap>(map).planning, isTrue);
     expect(tester.widget<Text>(clock).data, contains('Planning paused'));
-    expect(find.textContaining('Level 3'), findsWidgets);
-    expect(find.byKey(const ValueKey('trial-draw-toggle')), findsOneWidget);
+
+    await tester.tapAt(midRoad);
     await tester.tap(find.byKey(const ValueKey('trial-pin-market')));
-    await tester.pumpAndSettle();
-    final clinicOrder = find.byKey(const ValueKey('trial-parcel-clinic'));
-    await tester.scrollUntilVisible(clinicOrder, 90);
-    await tester.tap(clinicOrder);
-    await tester.pumpAndSettle();
-
-    final end = find.byKey(const ValueKey('trial-draw-end'));
-    final start = tester.getCenter(end);
-    final market = tester.getCenter(stop('market'));
-    final touch = await tester.startGesture(start + const Offset(0, 15));
-    await touch.moveTo(market + const Offset(0, 15));
-    await tester.pumpAndSettle();
-    expect(tester.getCenter(end), market);
-    expect(find.text('Next stop · Clinic'), findsOneWidget);
-    await touch.moveTo(start + const Offset(0, 15));
     await tester.pump();
-    expect(tester.getCenter(end), market);
+    expect(trace.run.trail, isEmpty);
+    expect(trace.run.canDispatch, isFalse);
+    final offRoad = await tester.startGesture(market);
+    await offRoad.moveTo(depot);
+    await offRoad.up();
+    expect(trace.run.trail, isEmpty);
+
+    final touch = await tester.startGesture(depot + const Offset(0, 12));
+    await touch.moveTo(midRoad + const Offset(0, 12));
+    await tester.pump();
+    expect(find.byKey(const ValueKey('trial-draw-ink')), findsOneWidget);
+    expect(trace.run.trail, isEmpty);
+    await touch.moveTo(market + const Offset(0, 12));
+    await tester.pump();
+    expect(trace.run.drawingEnd, 'market');
+    expect(trace.run.canDispatch, isFalse);
+    for (final stop in [
+      'depot',
+      'clinic',
+      'depot',
+      'westBank',
+      'eastBank',
+      'market',
+      'bakery',
+    ]) {
+      await touch.moveTo(point(stop));
+      await tester.pump();
+      expect(trace.run.drawingEnd, stop);
+    }
     await touch.up();
+    await tester.pumpAndSettle();
+    expect(trace.run.drawingOrders, hasLength(3));
+    expect(trace.run.canDispatch, isTrue);
 
-    await tester.tapAt(Offset.lerp(market, start, .5)!);
-    await tester.pumpAndSettle();
-    expect(tester.getCenter(end), start);
-    await tester.tap(find.byKey(const ValueKey('trial-draw-connect')));
-    await tester.pumpAndSettle();
-    expect(find.textContaining('Route ready'), findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey('trial-draw-undo')));
-    await tester.pumpAndSettle();
-    expect(find.text('Next stop · Clinic'), findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey('trial-pin-clinic')));
-    await tester.pumpAndSettle();
-    expect(find.textContaining('Route ready'), findsOneWidget);
-
-    await tester.tap(find.byKey(const ValueKey('trial-dispatch')));
+    await tester.tap(dispatch);
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
-    expect(find.byKey(const ValueKey('trial-draw-gesture')), findsNothing);
-    expect(find.byKey(const ValueKey('trial-speed')), findsOneWidget);
-    expect(tester.widget<TrialMap>(map).planning, isTrue);
+    expect(layer, findsNothing);
     expect(tester.getRect(board), boardRect);
     expect(tester.widget<Text>(clock).data, isNot(contains('Planning paused')));
     await tester.tap(view);
     await tester.pump();
-    expect(tester.widget<TrialMap>(map).planning, isFalse);
-    await tester.pump(const Duration(seconds: 25));
-    expect(tester.widget<Text>(clock).data, contains('Planning paused'));
+    await tester.pump(const Duration(seconds: 19));
+    expect(trace.run.onTime, 2);
+    expect(trace.run.atDepot, isFalse);
     expect(tester.widget<TrialMap>(map).planning, isFalse);
     expect(tester.getRect(board), boardRect);
-    final left = tester.widget<Text>(clock).data;
-    await tester.tap(find.byKey(const ValueKey('trial-draw-toggle')));
-    await tester.pump(const Duration(seconds: 4));
-    expect(tester.widget<Text>(clock).data, left);
+    await tester.pump(const Duration(seconds: 25));
+    expect(trace.run.onTime, 3);
+    expect(trace.run.finished, isTrue);
   });
 
   testWidgets('a loaded stop can be moved earlier from the order panel', (
