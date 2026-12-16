@@ -332,6 +332,7 @@ Status values: planned, in progress (branch), done (PR).
 | S13 | First-delivery walkthrough, background music, name-only destination signs and harder route decisions | done (#69) |
 | S14 | Interaction sounds, route forecasts, and delivery contracts that require route planning | done (#71) |
 | S15 | Draw-to-route pilot in levels 3 and 6, with touch snapping and shared route forecasts | done (#73) |
+| S16 | Make the route planner easier to touch, keep the map view stable, and show when the depot clock is stopped | in progress (`feature/career-route-planner-usability`) |
 
 Scoring and solvability follow-up is done in #67. The fix comes from the level 6 device report. The rented scooter used to lower all three thresholds to
 one on-time parcel. Three stars now require all parcels on time and intact. The current campaign has a tested perfect

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_template/features/delivery/presentation/view/delivery_trials_page.dart';
+import 'package:flutter_template/features/delivery/presentation/widget/trial_map.dart';
 import 'package:flutter_template/features/delivery/presentation/widget/trials_result_dialog.dart';
 import 'package:flutter_template/generated/l10n.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -14,7 +15,7 @@ const _told = {
 };
 
 void main() {
-  testWidgets('draw mode snaps an off-center drag and accepts taps and undo', (
+  testWidgets('planning stays in place and accepts forgiving route input', (
     tester,
   ) async {
     SharedPreferences.setMockInitialValues({
@@ -40,6 +41,13 @@ void main() {
     await tester.pumpAndSettle();
 
     Finder stop(String name) => find.byKey(ValueKey('trial-draw-node-$name'));
+    final map = find.byType(TrialMap);
+    final board = find.byKey(const ValueKey('trial-map'));
+    final clock = find.byKey(const ValueKey('trial-clock'));
+    final view = find.byKey(const ValueKey('trial-map-mode'));
+    final boardRect = tester.getRect(board);
+    expect(tester.widget<TrialMap>(map).planning, isTrue);
+    expect(tester.widget<Text>(clock).data, contains('Planning paused'));
     expect(find.textContaining('Level 3'), findsWidgets);
     expect(find.byKey(const ValueKey('trial-draw-toggle')), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('trial-pin-market')));
@@ -52,27 +60,48 @@ void main() {
     final end = find.byKey(const ValueKey('trial-draw-end'));
     final start = tester.getCenter(end);
     final market = tester.getCenter(stop('market'));
-    await tester.dragFrom(start + const Offset(0, 15), market - start);
+    final touch = await tester.startGesture(start + const Offset(0, 15));
+    await touch.moveTo(market + const Offset(0, 15));
     await tester.pumpAndSettle();
     expect(tester.getCenter(end), market);
     expect(find.text('Next stop · Clinic'), findsOneWidget);
+    await touch.moveTo(start + const Offset(0, 15));
+    await tester.pump();
+    expect(tester.getCenter(end), market);
+    await touch.up();
 
-    await tester.tap(stop('depot'));
+    await tester.tapAt(Offset.lerp(market, start, .5)!);
     await tester.pumpAndSettle();
-    await tester.tap(stop('clinic'));
+    expect(tester.getCenter(end), start);
+    await tester.tap(find.byKey(const ValueKey('trial-draw-connect')));
     await tester.pumpAndSettle();
     expect(find.textContaining('Route ready'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('trial-draw-undo')));
     await tester.pumpAndSettle();
     expect(find.text('Next stop · Clinic'), findsOneWidget);
-    await tester.tap(stop('clinic'));
+    await tester.tap(find.byKey(const ValueKey('trial-pin-clinic')));
     await tester.pumpAndSettle();
+    expect(find.textContaining('Route ready'), findsOneWidget);
 
     await tester.tap(find.byKey(const ValueKey('trial-dispatch')));
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
     expect(find.byKey(const ValueKey('trial-draw-gesture')), findsNothing);
     expect(find.byKey(const ValueKey('trial-speed')), findsOneWidget);
+    expect(tester.widget<TrialMap>(map).planning, isTrue);
+    expect(tester.getRect(board), boardRect);
+    expect(tester.widget<Text>(clock).data, isNot(contains('Planning paused')));
+    await tester.tap(view);
+    await tester.pump();
+    expect(tester.widget<TrialMap>(map).planning, isFalse);
+    await tester.pump(const Duration(seconds: 25));
+    expect(tester.widget<Text>(clock).data, contains('Planning paused'));
+    expect(tester.widget<TrialMap>(map).planning, isFalse);
+    expect(tester.getRect(board), boardRect);
+    final left = tester.widget<Text>(clock).data;
+    await tester.tap(find.byKey(const ValueKey('trial-draw-toggle')));
+    await tester.pump(const Duration(seconds: 4));
+    expect(tester.widget<Text>(clock).data, left);
   });
 
   testWidgets('a loaded stop can be moved earlier from the order panel', (

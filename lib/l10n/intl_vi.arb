@@ -640,7 +640,7 @@
   "trialDrawLoad": "Chọn đơn để bắt đầu vẽ tuyến",
   "trialDrawReady": "Tuyến đã sẵn sàng · xem giờ giao",
   "trialDrawNext": "Điểm tiếp theo · {place}",
-  "trialDrawGesture": "Kéo theo đường hoặc chạm điểm sáng",
+  "trialDrawGesture": "Chạm đường sáng hoặc kéo dọc theo đường",
   "trialDrawUndo": "Hoàn tác đoạn vừa vẽ",
   "trialDrawClear": "Xóa tuyến",
   "trialDrawWait": "Đường đang đóng · chờ {seconds} giây",
@@ -651,5 +651,16 @@
   "trialDrawLeft": "Đường bên trái",
   "trialDrawRight": "Đường bên phải",
   "trialDrawReturn": "Xe tự về kho sau điểm giao cuối.",
-  "trialDrawPlanWait": "Dự kiến chờ đường mở · {seconds} giây"
+  "trialDrawPlanWait": "Dự kiến chờ đường mở · {seconds} giây",
+  "trialDrawClockStopped": "Dừng giờ ở kho · còn {seconds} giây",
+  "trialDrawConnect": "Nối tới {place}",
+  "trialDrawView2D": "Xem 2D",
+  "trialDrawView3D": "Xem 3D",
+  "trialDrawIn2D": "Chuyển sang 2D để vẽ trên đường",
+  "trialDrawUnderway": "Đang giao hàng",
+  "trialDrawTripEnded": "Đã kết thúc lượt giao",
+  "trialDrawBridgeClosesAt": "Cầu đóng ở giây {seconds}",
+  "trialDrawBridgeOpensAt": "Cầu mở ở giây {seconds}",
+  "trialDrawRoadClosesAt": "Đường đóng ở giây {seconds}",
+  "trialDrawRoadOpensAt": "Đường mở ở giây {seconds}"
 }
