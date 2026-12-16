@@ -634,5 +634,22 @@
   "trialMoveEarlier": "Đưa lên trước trong chuyến này",
   "trialPlanLate": "Dự kiến giây {seconds} · trễ",
   "trialPlanDamage": "Có nguy cơ hỏng hàng trên chuyến này",
-  "trialPlanMissed": "Không giao kịp trước khi hết giờ"
+  "trialPlanMissed": "Không giao kịp trước khi hết giờ",
+  "trialDrawMode": "Vẽ tuyến",
+  "trialDrawAuto": "Tự động",
+  "trialDrawLoad": "Chọn đơn để bắt đầu vẽ tuyến",
+  "trialDrawReady": "Tuyến đã sẵn sàng · xem giờ giao",
+  "trialDrawNext": "Điểm tiếp theo · {place}",
+  "trialDrawGesture": "Kéo theo đường hoặc chạm điểm sáng",
+  "trialDrawUndo": "Hoàn tác đoạn vừa vẽ",
+  "trialDrawClear": "Xóa tuyến",
+  "trialDrawWait": "Đường đang đóng · chờ {seconds} giây",
+  "trialDrawClosedRoad": "{place} · đường đang đóng",
+  "trialDrawRoughRoad": "{place} · đường xấu",
+  "trialDrawUp": "Đường phía trên",
+  "trialDrawDown": "Đường phía dưới",
+  "trialDrawLeft": "Đường bên trái",
+  "trialDrawRight": "Đường bên phải",
+  "trialDrawReturn": "Xe tự về kho sau điểm giao cuối.",
+  "trialDrawPlanWait": "Dự kiến chờ đường mở · {seconds} giây"
 }

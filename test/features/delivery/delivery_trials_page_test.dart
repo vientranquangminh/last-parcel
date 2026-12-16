@@ -14,6 +14,67 @@ const _told = {
 };
 
 void main() {
+  testWidgets('draw mode snaps an off-center drag and accepts taps and undo', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({
+      ..._told,
+      'trial_stars_1': 3,
+      'trial_stars_2': 3,
+    });
+    tester.view.physicalSize = const Size(740, 350);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(
+      const MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: DeliveryTrialsPage(),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('trial-continue')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('career-briefing-start')));
+    await tester.pumpAndSettle();
+
+    Finder stop(String name) => find.byKey(ValueKey('trial-draw-node-$name'));
+    expect(find.textContaining('Level 3'), findsWidgets);
+    expect(find.byKey(const ValueKey('trial-draw-toggle')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('trial-pin-market')));
+    await tester.pumpAndSettle();
+    final clinicOrder = find.byKey(const ValueKey('trial-parcel-clinic'));
+    await tester.scrollUntilVisible(clinicOrder, 90);
+    await tester.tap(clinicOrder);
+    await tester.pumpAndSettle();
+
+    final end = find.byKey(const ValueKey('trial-draw-end'));
+    final start = tester.getCenter(end);
+    final market = tester.getCenter(stop('market'));
+    await tester.dragFrom(start + const Offset(0, 15), market - start);
+    await tester.pumpAndSettle();
+    expect(tester.getCenter(end), market);
+    expect(find.text('Next stop · Clinic'), findsOneWidget);
+
+    await tester.tap(stop('depot'));
+    await tester.pumpAndSettle();
+    await tester.tap(stop('clinic'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Route ready'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('trial-draw-undo')));
+    await tester.pumpAndSettle();
+    expect(find.text('Next stop · Clinic'), findsOneWidget);
+    await tester.tap(stop('clinic'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('trial-dispatch')));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.byKey(const ValueKey('trial-draw-gesture')), findsNothing);
+    expect(find.byKey(const ValueKey('trial-speed')), findsOneWidget);
+  });
+
   testWidgets('a loaded stop can be moved earlier from the order panel', (
     tester,
   ) async {

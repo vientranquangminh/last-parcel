@@ -211,6 +211,7 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
     final delta = elapsed - _last;
     _last = elapsed;
     final run = _run!;
+    if (run.editingDrawing) return;
     final seconds = _guide == TrialGuideStep.driving
         ? math.min(delta.inMicroseconds / 1e6, _nextTipAt - _clock)
         : delta.inMicroseconds / 1e6;
@@ -707,7 +708,9 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
       GameDiagnostics.event('trial_retried', {'level': level!.number});
     }
     setState(() {
-      _run = level == null ? null : TrialRun(_career.levelFor(level.number));
+      _run = level == null
+          ? null
+          : (TrialRun(_career.levelFor(level.number))..setDrawing(true));
       _guide =
           guide ||
               (level?.number == 1 &&
@@ -810,6 +813,9 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
 
   String _hint(BuildContext context, TrialRun run) {
     final strings = context.localization;
+    if (run.roadOpensAt case final opens?) {
+      return strings.trialDrawWait((opens - run.now).ceil());
+    }
     if (run.waitingFor case final stop?) {
       return strings.trialWaitingFor(stop.opensAt);
     }
@@ -1040,12 +1046,125 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
     );
   }
 
+  Widget _drawingToolbar(BuildContext context, TrialRun run) {
+    final strings = context.localization;
+    final next = run.unconnectedStops.firstOrNull ?? run.cargo.lastOrNull;
+    final String message;
+    if (!run.drawing) {
+      message = strings.trialDrawAuto;
+    } else if (run.cargo.isEmpty) {
+      message = strings.trialDrawLoad;
+    } else if (run.drawingComplete) {
+      message = strings.trialDrawReady;
+    } else {
+      message = strings.trialDrawNext(trialPlaceName(context, next!.place));
+    }
+    final hasRoads = run.drawing && run.trail.isNotEmpty && !run.paused;
+    final roadWait = run.drawingComplete ? run.plannedTrip.roadWaitSeconds : 0;
+    final action = run.drawing ? strings.trialDrawAuto : strings.trialDrawMode;
+    final toolStyle = IconButton.styleFrom(
+      foregroundColor: _light,
+      disabledForegroundColor: TrialsColors.mint.withValues(alpha: .45),
+      minimumSize: const Size(44, 44),
+    );
+    return Padding(
+      padding: const EdgeInsets.only(top: 5),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: TrialsColors.hud,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: TrialsColors.hudBorder),
+        ),
+        child: Padding(
+          padding: const EdgeInsetsDirectional.only(start: 10, end: 4),
+          child: Row(
+            children: [
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 5),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        message,
+                        key: const ValueKey('trial-draw-status'),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: _light,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                      if (run.drawing && run.cargo.isNotEmpty)
+                        Text(
+                          run.drawingComplete
+                              ? (roadWait > 0
+                                    ? strings.trialDrawPlanWait(roadWait)
+                                    : strings.trialDrawReturn)
+                              : strings.trialDrawGesture,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: TrialsColors.mint,
+                            fontSize: 11,
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+              if (run.drawing) ...[
+                IconButton(
+                  key: const ValueKey('trial-draw-undo'),
+                  tooltip: strings.trialDrawUndo,
+                  style: toolStyle,
+                  icon: const Icon(Icons.undo_rounded),
+                  onPressed: TrialSoundScope.tap(
+                    context,
+                    hasRoads ? () => setState(run.undoDrawing) : null,
+                  ),
+                ),
+                IconButton(
+                  key: const ValueKey('trial-draw-clear'),
+                  tooltip: strings.trialDrawClear,
+                  style: toolStyle,
+                  icon: const Icon(Icons.restart_alt_rounded),
+                  onPressed: TrialSoundScope.tap(
+                    context,
+                    hasRoads
+                        ? () => setState(() => run.undoDrawing(all: true))
+                        : null,
+                  ),
+                ),
+              ],
+              TextButton(
+                key: const ValueKey('trial-draw-toggle'),
+                style: TextButton.styleFrom(
+                  foregroundColor: TrialsColors.goldLight,
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  minimumSize: const Size(44, 44),
+                ),
+                onPressed: TrialSoundScope.tap(
+                  context,
+                  run.paused
+                      ? null
+                      : () => setState(() => run.setDrawing(!run.drawing)),
+                ),
+                child: Text(action),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _play(BuildContext context, TrialRun run) {
     final strings = context.localization;
     final gate = run.level.gate;
     final gateIsBridge = run.level.gateIsBridge;
     final time = math.max(0, run.level.seconds - run.now.floor());
-    final map = ClipRRect(
+    final board = ClipRRect(
       key: const ValueKey('trial-map'),
       borderRadius: BorderRadius.circular(16),
       child: Stack(
@@ -1055,6 +1174,11 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
             run: run,
             planning: _planningMap,
             onSelect: (parcel) => _chooseParcel(run, parcel),
+            onDrawTo: (stop) {
+              if (!run.drawTo(stop)) return;
+              _effects.play(TrialEffect.tap);
+              setState(() {});
+            },
           ),
           if (gate != null)
             PositionedDirectional(
@@ -1253,6 +1377,15 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
         ],
       ),
     );
+    final map = run.level.supportsDrawing && run.atDepot
+        ? Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(child: board),
+              _drawingToolbar(context, run),
+            ],
+          )
+        : board;
     final panel = _panel(context, run);
     final compact = MediaQuery.sizeOf(context).width < 440;
     final planTooltip = _planningMap
@@ -1301,22 +1434,23 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
               ),
             const SizedBox(width: 8),
             _hudControls([
-              IconButton(
-                key: const ValueKey('trial-map-mode'),
-                style: _hudButtonStyle,
-                onPressed: TrialSoundScope.tap(
-                  context,
-                  () => setState(() => _planningMap = !_planningMap),
-                ),
-                tooltip: planTooltip,
-                icon: Text(
-                  _planningMap ? '3D' : '2D',
-                  style: const TextStyle(
-                    color: _light,
-                    fontWeight: FontWeight.w900,
+              if (!run.editingDrawing)
+                IconButton(
+                  key: const ValueKey('trial-map-mode'),
+                  style: _hudButtonStyle,
+                  onPressed: TrialSoundScope.tap(
+                    context,
+                    () => setState(() => _planningMap = !_planningMap),
+                  ),
+                  tooltip: planTooltip,
+                  icon: Text(
+                    _planningMap ? '3D' : '2D',
+                    style: const TextStyle(
+                      color: _light,
+                      fontWeight: FontWeight.w900,
+                    ),
                   ),
                 ),
-              ),
               if (run.started && !run.finished)
                 IconButton(
                   tooltip: run.paused
@@ -1390,6 +1524,7 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
         outcome: run.arrivalOf(parcel)?.outcomeFor(parcel),
         forecastWarning:
             run.atDepot &&
+            (!run.drawing || run.drawingComplete) &&
             cargo.contains(parcel) &&
             estimates[parcel]?.onTime(parcel) != true,
         selected: cargo.contains(parcel),
@@ -1553,7 +1688,7 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
                   '${strings.trialDispatch} · ${strings.trialCargo(run.capacity, run.loadedSlots)}',
                   key: const ValueKey('trial-dispatch'),
                   effect: TrialEffect.dispatch,
-                  onPressed: cargo.isEmpty || run.paused ? null : _dispatch,
+                  onPressed: run.canDispatch ? _dispatch : null,
                 ),
               )
             else
@@ -1688,7 +1823,9 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
           strings.trialPlanLate(estimate.time.ceil())
         else
           strings.trialEta(estimate.time.ceil())
-      else if (run.atDepot && run.cargo.contains(parcel))
+      else if (run.atDepot &&
+          (!run.drawing || run.drawingComplete) &&
+          run.cargo.contains(parcel))
         strings.trialPlanMissed,
       if (parcel.pickupAt > 0 && !run.cargo.contains(parcel))
         if (run.queuedPickup == parcel)

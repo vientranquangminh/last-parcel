@@ -634,5 +634,22 @@
   "trialMoveEarlier": "قدّم هذا الطرد في ترتيب الرحلة",
   "trialPlanLate": "التسليم عند الثانية {seconds} · متأخر",
   "trialPlanDamage": "احتمال تلف الطرد في هذه الرحلة",
-  "trialPlanMissed": "لن يتم التسليم قبل انتهاء الوقت"
+  "trialPlanMissed": "لن يتم التسليم قبل انتهاء الوقت",
+  "trialDrawMode": "ارسم المسار",
+  "trialDrawAuto": "مسار تلقائي",
+  "trialDrawLoad": "حمّل طردًا لبدء رسم المسار",
+  "trialDrawReady": "المسار جاهز · تحقق من أوقات التسليم",
+  "trialDrawNext": "المحطة التالية · {place}",
+  "trialDrawGesture": "اسحب على الطرق أو اضغط على النقاط المضيئة",
+  "trialDrawUndo": "تراجع عن الطريق الأخير",
+  "trialDrawClear": "امسح المسار",
+  "trialDrawWait": "الطريق مغلق · انتظر {seconds} ث",
+  "trialDrawClosedRoad": "{place} · طريق مغلق",
+  "trialDrawRoughRoad": "{place} · طريق وعر",
+  "trialDrawUp": "الطريق للأعلى",
+  "trialDrawDown": "الطريق للأسفل",
+  "trialDrawLeft": "الطريق يسارًا",
+  "trialDrawRight": "الطريق يمينًا",
+  "trialDrawReturn": "تعود المركبة إلى المستودع بعد المحطة الأخيرة.",
+  "trialDrawPlanWait": "الانتظار المتوقع لفتح الطريق · {seconds} ث"
 }

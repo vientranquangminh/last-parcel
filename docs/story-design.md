@@ -99,6 +99,13 @@ the depot. The forecast replays that order with the current vehicle, road schedu
 and safe detours. It marks deliveries that would miss their deadline, be damaged, or remain undelivered
 when the clock runs out. The same forecast supplies the planned route shown on the map.
 
+Levels 3 and 6 start with a draw-your-route playtest. Load the parcels in delivery order. At the depot, drag along a
+road or tap a highlighted crossing to add the next connected road. Undo removes one road and Clear starts the
+drawing again. The clock pauses while drawing at the depot. Dispatch unlocks when the route reaches all loaded
+stops in order, and the same forecast flags lateness and damage. The vehicle follows the drawing and waits at
+closed roads. After the last loaded stop, it returns to the depot automatically. The Auto button restores the
+existing route planner.
+
 The selected vehicle and any disaster use a schedule verified by replaying a complete route under the same road,
 pickup, receiving, and damage rules as the player. When the rehearsal needs more time, the affected parcel deadlines
 and level clock are extended. Generated receiving windows scale with vehicle travel time to preserve the intended
