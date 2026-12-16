@@ -32,12 +32,12 @@ class _TrialRouteTouchState extends State<TrialRouteTouch> {
 
   Offset _point(String node) => widget.project(widget.run.level.points[node]!);
 
-  ({RoadEdge road, Offset tip, double progress})? _follow(
+  ({RoadEdge road, Offset tip, bool reached})? _follow(
     String from,
     Offset finger,
     Offset movement,
   ) {
-    ({RoadEdge road, Offset tip, double progress})? best;
+    ({RoadEdge road, Offset tip, bool reached})? best;
     var bestDistance = double.infinity;
     final start = _point(from);
     for (final road in widget.run.level.graph.edges) {
@@ -56,7 +56,11 @@ class _TrialRouteTouchState extends State<TrialRouteTouch> {
       final score = distance - math.max(0.0, alignment) * 6;
       if (score >= bestDistance) continue;
       bestDistance = score;
-      best = (road: road, tip: tip, progress: alignment > 0 ? progress : 0);
+      best = (
+        road: road,
+        tip: tip,
+        reached: alignment > 0 && progress >= 1 - math.min(.16, 18 / length),
+      );
     }
     return best;
   }
@@ -92,7 +96,7 @@ class _TrialRouteTouchState extends State<TrialRouteTouch> {
     for (var i = 1; i <= samples; i++) {
       final finger = Offset.lerp(start, end, i / samples)!;
       final match = _follow(from, finger, movement);
-      if (match != null && match.progress >= .84) {
+      if (match != null && match.reached) {
         destinations.add(match.road.to);
         from = match.road.to;
         preview = null;
