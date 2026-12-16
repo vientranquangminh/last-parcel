@@ -6,12 +6,12 @@ Snapshot of where the project stands, for the next agent. **Product direction:**
 pull requests before you start. Architecture and file locations are in [CONTEXT.md](CONTEXT.md); conventions are in
 [CLAUDE.md](../CLAUDE.md).
 
-Last updated 2026-12-16 after the full-route drawing pilot (#77) reached staging build 30.
+Last updated 2026-12-16 after exact route drawing and automatic routing (#79) reached staging build 31.
 
 ## Start here
 
-- Install staging build 30 at `b6c0bf1` from [Firebase App Distribution](https://appdistribution.firebase.google.com/testerapps/1:257870871135:android:5ae5165fa4910d3d0079ea/releases/1b2r4nku8rn08)
-  ([run 49754157041](https://github.com/vientranquangminh/last-parcel/actions/runs/49754157041) passed analysis, tests, signed APK build and distribution).
+- Install staging build 31 at `e51c515` from [Firebase App Distribution](https://appdistribution.firebase.google.com/testerapps/1:257870871135:android:5ae5165fa4910d3d0079ea/releases/613f3v64mo99g)
+  ([run 49859016194](https://github.com/vientranquangminh/last-parcel/actions/runs/49859016194) passed analysis, tests, signed APK build and distribution).
   Open **How to play** in Settings from the level-select road to replay the walkthrough on an existing save.
 - What a new player sees, in order: the prologue and cast (`career_story.dart`), the level-select road
   (`career_road.dart`), the briefing before each level (`career_briefing.dart`), the level itself
@@ -98,15 +98,15 @@ Working together:
 
 | Check | Last result |
 | --- | --- |
-| `flutter analyze` | No issues on `b6c0bf1` (#77) |
-| `flutter test` | 164 passed, including continuous drawing, depot reloads, road and receiver waits, and medal routes for every pilot vehicle |
-| Godot `campaign_map_test.gd`, `delivery_test.gd` | Both passed on Godot 4.5.1 after #77 |
+| `flutter analyze` | No issues on `e51c515` (#79) |
+| `flutter test` | 165 passed, including exact off-center motion, road limits, automatic routing, and the drawn tail |
+| Godot `campaign_map_test.gd`, `delivery_test.gd` | Both passed on Godot 4.5.1 after #79. The 3D scene follows drawn coordinates and the Android map pack was regenerated |
 | Browser playthrough and exported 3D renderer | Chromium rendered level 10 with the Market, Pier, and Depot clear of the roads |
 | Career, economy and rush simulators | `simulate_career.dart` passes after #71 (balanced 292 plays); economy and rush pass since the staging 9 follow-up |
 | Firestore rules emulator | 32 of 32 passed. Rules deployed by workflow run 49259078180 |
-| Flutter screen render | #77: held stroke and complete route in Vietnamese at 1280×606 and 390×800 |
-| Latest staging build | 30 at `b6c0bf1` (#77). [Firebase APK](https://appdistribution.firebase.google.com/testerapps/1:257870871135:android:5ae5165fa4910d3d0079ea/releases/1b2r4nku8rn08) · [Workflow](https://github.com/vientranquangminh/last-parcel/actions/runs/49754157041) |
-| Physical Android device | Pending: feel of continuous touch in levels 3 and 6, and the reported intermittent vehicle stop on Android. The automation reproduced scheduled waits and confirmed automatic departure. |
+| Flutter screen render | #79: Vietnamese manual and auto routing, at 1280×606 and 390×800 |
+| Latest staging build | 31 at `e51c515` (#79). [Firebase APK](https://appdistribution.firebase.google.com/testerapps/1:257870871135:android:5ae5165fa4910d3d0079ea/releases/613f3v64mo99g) · [Workflow](https://github.com/vientranquangminh/last-parcel/actions/runs/49859016194) |
+| Physical Android device | Pending: exact stroke feel and playback in both views, mode switching, and reproduction of the earlier intermittent vehicle stop |
 
 ## What is on `main`
 
@@ -146,6 +146,7 @@ Working together:
 | #73 | Route drawing pilot in levels 3 and 6, with snapped road gestures and matching execution |
 | #75 | Stable map view, forgiving road gestures, optional route connections, and a visible depot clock pause |
 | #77 | Hold-to-draw full routes, automatic depot reloads, and visible wait reasons |
+| #79 | Exact hand-drawn route geometry for both maps and restored automatic routing |
 
 Checkpoint schema is 8. The district gates are unchanged: Commercial from day 6 with 8 on-time deliveries, Industrial
 from day 16 with 30.
@@ -336,7 +337,7 @@ Status values: planned, in progress (branch), done (PR).
 | S15 | Draw-to-route pilot in levels 3 and 6, with touch snapping and shared route forecasts | done (#73) |
 | S16 | Make the route planner easier to touch, keep the map view stable, and show when the depot clock is stopped | done (#75) |
 | S17 | Plan full levels with a held stroke, reload at drawn depot visits, and show when a stopped courier will resume | done (#77) |
-| S18 | Restore automatic routing and drive the exact hand-drawn street path in both map views | in progress (`feature/career-exact-route-drawing`) |
+| S18 | Restore automatic routing and drive the exact hand-drawn street path in both map views | done (#79) |
 
 Scoring and solvability follow-up is done in #67. The fix comes from the level 6 device report. The rented scooter used to lower all three thresholds to
 one on-time parcel. Three stars now require all parcels on time and intact. The current campaign has a tested perfect
@@ -371,6 +372,11 @@ Build 30 replaces the route-assist controls in levels 3 and 6 with a held stroke
 through the depot as necessary to reload, then dispatch once. The courier resumes automatically after a closure or
 receiving wait. The four vehicles each have a tested three-star medal route in both levels. The florist in level 6
 has until second 53 in the drawing pilot.
+
+Build 31 keeps the drawn coordinates in levels 3 and 6. The vehicle follows the stroke through deliberate
+bends and reversals and continues to the last point after the final delivery. The player can switch to automatic
+routing before dispatch. Both views use the same geometry, and leaving the road keeps the draft at its last
+valid point.
 
 Other open work, not part of the story roadmap yet:
 
