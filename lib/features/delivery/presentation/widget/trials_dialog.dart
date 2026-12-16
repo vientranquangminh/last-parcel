@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../common/resources/app_theme.dart';
 import 'career_motion.dart';
+import 'trials_effects.dart';
 
 abstract final class TrialsColors {
   static const ink = Color(0xff1e383f);
@@ -49,40 +50,51 @@ abstract final class TrialsColors {
   static const brick = Color(0xffe58f6b);
 }
 
-Future<T?> showTrialsDialog<T>(BuildContext context, WidgetBuilder builder) =>
-    showGeneralDialog<T>(
-      context: context,
-      barrierDismissible: true,
-      barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
-      barrierColor: TrialsColors.ink.withValues(alpha: .73),
-      transitionDuration: MediaQuery.disableAnimationsOf(context)
-          ? Duration.zero
-          : const Duration(milliseconds: 280),
-      pageBuilder: (context, _, _) => Theme(
+Future<T?> showTrialsDialog<T>(
+  BuildContext context,
+  WidgetBuilder builder, {
+  TrialsEffects? effects,
+}) {
+  final feedback = effects ?? TrialSoundScope.of(context);
+  return showGeneralDialog<T>(
+    context: context,
+    barrierDismissible: true,
+    barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
+    barrierColor: TrialsColors.ink.withValues(alpha: .73),
+    transitionDuration: MediaQuery.disableAnimationsOf(context)
+        ? Duration.zero
+        : const Duration(milliseconds: 280),
+    pageBuilder: (context, _, _) {
+      final dialog = Theme(
         data: AppTheme.deliveryTheme(Theme.of(context)),
         child: Builder(builder: builder),
-      ),
-      transitionBuilder: (context, animation, _, child) {
-        final rise = CurvedAnimation(
-          parent: animation,
-          curve: const Cubic(.2, 1, .3, 1),
-          reverseCurve: Curves.easeIn,
-        );
-        return FadeTransition(
-          opacity: CurvedAnimation(parent: animation, curve: Curves.easeOut),
-          child: SlideTransition(
-            position: Tween(
-              begin: const Offset(0, .06),
-              end: Offset.zero,
-            ).animate(rise),
-            child: ScaleTransition(
-              scale: Tween(begin: .96, end: 1.0).animate(rise),
-              child: child,
-            ),
+      );
+      return feedback == null
+          ? dialog
+          : TrialSoundScope(effects: feedback, child: dialog);
+    },
+    transitionBuilder: (context, animation, _, child) {
+      final rise = CurvedAnimation(
+        parent: animation,
+        curve: const Cubic(.2, 1, .3, 1),
+        reverseCurve: Curves.easeIn,
+      );
+      return FadeTransition(
+        opacity: CurvedAnimation(parent: animation, curve: Curves.easeOut),
+        child: SlideTransition(
+          position: Tween(
+            begin: const Offset(0, .06),
+            end: Offset.zero,
+          ).animate(rise),
+          child: ScaleTransition(
+            scale: Tween(begin: .96, end: 1.0).animate(rise),
+            child: child,
           ),
-        );
-      },
-    );
+        ),
+      );
+    },
+  );
+}
 
 class TrialsDialog extends StatelessWidget {
   const TrialsDialog({
@@ -202,7 +214,10 @@ class TrialsDialog extends StatelessWidget {
                 face: TrialsColors.coral,
                 edge: TrialsColors.coralDeep,
                 size: 36,
-                onPressed: () => Navigator.of(context).pop(),
+                onPressed: TrialSoundScope.tap(
+                  context,
+                  () => Navigator.of(context).pop(),
+                )!,
               ),
             ],
           ),

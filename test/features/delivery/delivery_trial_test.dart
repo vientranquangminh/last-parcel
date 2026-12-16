@@ -1,4 +1,5 @@
 import 'package:flutter_template/features/delivery/data/model/delivery_trial.dart';
+import 'package:flutter_template/features/delivery/data/model/trial_campaign.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -44,52 +45,30 @@ void main() {
   );
 
   test('each original level has a gold route with four seconds to reload', () {
-    const plans = [
-      [
-        [0],
-      ],
-      [
-        [0, 1],
-        [2],
-      ],
-      [
-        [0, 1],
-        [2],
-      ],
-      [
-        [1, 2],
-        [0],
-      ],
-      [
-        [0, 1],
-        [2, 3],
-      ],
-      [
-        [0, 1],
-        [2, 3],
-        [4],
-      ],
-    ];
-    for (final (index, plan) in plans.indexed) {
-      final run = TrialRun(DeliveryTrial.levels[index]);
-      for (final (trip, orders) in plan.indexed) {
-        if (trip > 0) {
+    for (final level in DeliveryTrial.levels.take(6)) {
+      final run = TrialRun(level);
+      for (final (index, trip) in TrialCampaign.solutionFor(level).indexed) {
+        if (index > 0) {
           run.advance(4);
           expect(
             run.atDepot,
             isTrue,
-            reason: 'level ${index + 1} return $trip',
+            reason: 'level ${level.number} trip $index',
           );
         }
-        dispatch(run, orders);
+        dispatch(
+          run,
+          trip.map(
+            (place) =>
+                level.parcels.indexWhere((parcel) => parcel.place == place),
+          ),
+        );
         while (!run.atDepot && !run.finished) {
-          if (run.fork != null) {
-            run.selectRoute(TrialRoute.detour);
-          }
+          if (run.fork != null) run.selectRoute(TrialRoute.detour);
           run.advance(.25);
         }
       }
-      expect(run.stars, 3, reason: 'level ${index + 1} gold route');
+      expect(run.stars, 3, reason: 'level ${level.number} gold route');
     }
   });
 
@@ -131,7 +110,7 @@ void main() {
         closeTo(22.4, .001),
       );
       expect(nearFirst.arrivalOf(level.parcels[1])!.time, closeTo(24.4, .001));
-      expect(nearFirst.stars, 2);
+      expect(nearFirst.stars, 0);
     },
   );
 
@@ -147,13 +126,13 @@ void main() {
       expect(run.active, isNull);
       expect(run.fork!.secondsFor(TrialRoute.shortcut), 7);
       expect(run.fork!.secondsFor(TrialRoute.detour), 12);
-      run.advance(2);
+      run.advance(4.5);
       expect(run.active, isNull);
       run.selectRoute(route);
       expect(run.fork, isNull);
       expect(run.roughEvent, route == TrialRoute.shortcut ? 1 : 0);
       expect(run.roughDamage, route == TrialRoute.shortcut);
-      run.advance(20);
+      run.advance(26);
       final shortcut = route == TrialRoute.shortcut;
       expect(run.arrivalOf(florist)!.damaged, shortcut);
       expect(run.arrivalOf(factory)!.onTime(factory), shortcut);
@@ -210,7 +189,8 @@ void main() {
     final marketFirst = TrialRun(level)
       ..choose(market)
       ..choose(pier);
-    expect(marketFirst.receivingEstimates, {market: 4, pier: 15});
+    expect(marketFirst.plannedTrip.arrivals[market]?.time, 4);
+    expect(marketFirst.plannedTrip.arrivals[pier]?.time, 15);
     marketFirst
       ..dispatch()
       ..advance(32);
@@ -260,6 +240,36 @@ void main() {
     expect(van.loadedSlots, 3);
     expect(van.canChoose(market), isFalse);
   });
+
+  test(
+    'the depot forecast warns about a late stop and follows reordered cargo',
+    () {
+      final level = DeliveryTrial.levels[1];
+      final [bakery, market, _] = level.parcels;
+      final run = TrialRun(level)
+        ..choose(market)
+        ..choose(bakery);
+      expect(run.plannedTrip.arrivals[market]?.time, 12);
+      expect(run.plannedTrip.arrivals[bakery]?.onTime(bakery), isFalse);
+      expect(run.trail.last.to, bakery.id);
+      run.moveEarlier(bakery);
+      final plan = run.plannedTrip;
+      expect(run.cargo, [bakery, market]);
+      expect(run.trail.last.to, market.id);
+      expect(run.loadedSlots, 2);
+      expect(run.started, isFalse);
+      expect(run.now, 0);
+      expect(plan.arrivals.values, hasLength(2));
+      expect(plan.arrivals[bakery]?.onTime(bakery), isTrue);
+      expect(plan.arrivals[market]?.onTime(market), isTrue);
+
+      run
+        ..dispatch()
+        ..advance(18);
+      expect(run.arrivalOf(bakery)?.time, plan.arrivals[bakery]?.time);
+      expect(run.arrivalOf(market)?.time, plan.arrivals[market]?.time);
+    },
+  );
 
   test('the express parcel loads only at the depot after release', () {
     final level = DeliveryTrial.levels[7];

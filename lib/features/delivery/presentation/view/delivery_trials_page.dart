@@ -24,6 +24,7 @@ import '../widget/career_story.dart';
 import '../widget/career_widgets.dart';
 import '../widget/trial_map.dart';
 import '../widget/trials_dialog.dart';
+import '../widget/trials_effects.dart';
 import '../widget/trials_result_dialog.dart';
 import '../widget/trials_music.dart';
 import '../widget/trials_settings_dialog.dart';
@@ -43,6 +44,7 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
   static const _hintPrefix = 'trial_hint_';
   static const _bestPrefix = 'trial_best_';
   static const _careerKey = 'career_v1';
+  static const _effectsKey = 'trial_effects_enabled';
   static const _musicKey = 'trial_music_enabled';
   static const _guideKey = 'trial_walkthrough_done';
   static const _hintAfter = 2;
@@ -77,6 +79,8 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
   bool _loadError = false;
   bool _planningMap = false;
   final _music = TrialsMusic();
+  final _effects = TrialsEffects();
+  final _effectsEnabled = ValueNotifier<bool>(true);
   final _musicEnabled = ValueNotifier<bool>(true);
   bool _foreground = true;
   bool _interacted = false;
@@ -114,6 +118,8 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
     WidgetsBinding.instance.removeObserver(this);
     _ticker.dispose();
     _music.dispose();
+    _effects.dispose();
+    _effectsEnabled.dispose();
     _musicEnabled.dispose();
     _hintVideoGrace?.cancel();
     _video?.dispose();
@@ -161,6 +167,7 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
         }
       });
       _musicEnabled.value = prefs.getBool(_musicKey) ?? true;
+      _effectsEnabled.value = prefs.getBool(_effectsKey) ?? true;
       _syncMusic();
       WidgetsBinding.instance.addPostFrameCallback((_) => _tellStory());
     } on Object {
@@ -168,24 +175,31 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
     }
   }
 
-  void _syncMusic() => _music.update(
-    playing:
-        _preferences != null &&
-        _musicEnabled.value &&
-        _foreground &&
-        (!kIsWeb || _interacted) &&
-        _video?.isShowing != true,
-  );
+  void _syncMusic() {
+    final canPlay =
+        _preferences != null && _foreground && _video?.isShowing != true;
+    _effects.enabled = canPlay && _effectsEnabled.value;
+    _music.update(
+      playing: canPlay && _musicEnabled.value && (!kIsWeb || _interacted),
+    );
+  }
+
+  void _setEffects(bool enabled) {
+    _effectsEnabled.value = enabled;
+    _syncMusic();
+    if (enabled) _effects.play(TrialEffect.tap);
+    unawaited(_saveAudioSetting(_effectsKey, enabled));
+  }
 
   void _setMusic(bool enabled) {
     _musicEnabled.value = enabled;
     _syncMusic();
-    unawaited(_saveMusic(enabled));
+    unawaited(_saveAudioSetting(_musicKey, enabled));
   }
 
-  Future<void> _saveMusic(bool enabled) async {
+  Future<void> _saveAudioSetting(String key, bool enabled) async {
     try {
-      if (await _preferences!.setBool(_musicKey, enabled)) return;
+      if (await _preferences!.setBool(key, enabled)) return;
     } on Object {
       // Keep the selected volume preference for the rest of this session.
     }
@@ -255,6 +269,7 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
   void _collectTip() {
     final tip = _tip;
     if (tip == null) return;
+    _effects.play(TrialEffect.coin);
     setState(() {
       _tipCoins += tip.coins;
       _tip = null;
@@ -266,8 +281,7 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
   /// Shows the briefing for [number] and opens it when the player starts.
   Future<void> _start(int number, {bool leave = false}) async {
     final base = TrialCampaign.level(number);
-    final start = await showTrialsDialog<bool>(
-      context,
+    final start = await _showDialog<bool>(
       (_) => CareerBriefingDialog(
         career: _career,
         level: TrialCampaign.forVehicle(base, _career.vehicle),
@@ -291,8 +305,7 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
   }
 
   Future<void> _showResult(TrialRun run) async {
-    final action = await showTrialsDialog<TrialResultAction>(
-      context,
+    final action = await _showDialog<TrialResultAction>(
       (_) => TrialsResultDialog(
         level: run.level.number,
         stars: run.stars,
@@ -483,8 +496,7 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
       'level': number,
       'kind': kind?.name ?? 'none',
     });
-    await showTrialsDialog<void>(
-      context,
+    await _showDialog<void>(
       (_) => CareerAlarmDialog(
         kind: kind ?? disaster.rumoured,
         struck: kind != null,
@@ -494,8 +506,7 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
   }
 
   Future<void> _showGarage() async {
-    final vehicle = await showTrialsDialog<TrialVehicle>(
-      context,
+    final vehicle = await _showDialog<TrialVehicle>(
       (_) => CareerGarageDialog(career: _career),
     );
     if (!mounted || vehicle == null) return;
@@ -505,11 +516,10 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
   }
 
   Future<void> _showCast() =>
-      showTrialsDialog<void>(context, (_) => CareerCastDialog(career: _career));
+      _showDialog<void>((_) => CareerCastDialog(career: _career));
 
   Future<void> _showGoals() async {
-    final goal = await showTrialsDialog<LifeGoal>(
-      context,
+    final goal = await _showDialog<LifeGoal>(
       (_) => CareerGoalsDialog(
         career: _career,
         stars: _totalStars,
@@ -531,8 +541,7 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
     if (mounted) await _tellStory();
   }
 
-  Future<void> _showPrepare() => showTrialsDialog<void>(
-    context,
+  Future<void> _showPrepare() => _showDialog<void>(
     (_) => CareerPrepareDialog(
       career: _career,
       hint: _rumour,
@@ -590,8 +599,7 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
     final loss = _loss;
     if (loss == null || !identical(run, _lossRun) || !mounted) return;
     _loss = null;
-    await showTrialsDialog<void>(
-      context,
+    await _showDialog<void>(
       (_) => CareerAftermathDialog(
         loss: loss,
         age: _career.age,
@@ -634,6 +642,8 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
   }
 
   void _chooseParcel(TrialRun run, TrialParcel parcel) {
+    if (!run.canChoose(parcel)) return;
+    _effects.play(TrialEffect.load);
     setState(() {
       run.choose(parcel);
       if (_guide == TrialGuideStep.parcel ||
@@ -722,17 +732,21 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
     }
   }
 
+  Future<T?> _showDialog<T>(WidgetBuilder builder) =>
+      showTrialsDialog<T>(context, builder, effects: _effects);
+
   Future<void> _showSettings(BuildContext context) async {
     final run = _run;
     final pause = run != null && run.started && !run.finished && !run.paused;
     if (pause) _togglePause();
-    final action = await showTrialsDialog<TrialsSettingsAction>(
-      context,
+    final action = await _showDialog<TrialsSettingsAction>(
       (_) => TrialsSettingsDialog(
         canOpenWarehouse: run == null,
         canReplayGuide: run == null,
         musicEnabled: _musicEnabled,
         onMusicChanged: _setMusic,
+        effectsEnabled: _effectsEnabled,
+        onEffectsChanged: _setEffects,
         video: _video,
       ),
     );
@@ -768,7 +782,7 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
     key: const ValueKey('trial-settings'),
     tooltip: context.localization.trialSettings,
     style: _hudButtonStyle,
-    onPressed: () => _showSettings(context),
+    onPressed: TrialSoundScope.tap(context, () => _showSettings(context)),
     icon: const Icon(Icons.settings_rounded, size: 21),
   );
 
@@ -839,57 +853,60 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
   }
 
   @override
-  Widget build(BuildContext context) => Theme(
-    data: AppTheme.deliveryTheme(Theme.of(context)),
-    child: Builder(
-      builder: (context) {
-        final strings = context.localization;
-        final run = _run;
-        return Listener(
-          onPointerDown: kIsWeb
-              ? (_) {
-                  _interacted = true;
-                  _syncMusic();
-                }
-              : null,
-          child: Scaffold(
-            backgroundColor: _ink,
-            body: SafeArea(
-              minimum: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-              child: _preferences == null
-                  ? Center(
-                      child: _loadError
-                          ? Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Text(
-                                  strings.trialStorageError,
-                                  style: const TextStyle(color: _light),
-                                ),
-                                TextButton(
-                                  onPressed: () {
-                                    setState(() => _loadError = false);
-                                    unawaited(_load());
-                                  },
-                                  child: Text(strings.deliveryRetry),
-                                ),
-                              ],
-                            )
-                          : const CircularProgressIndicator(),
-                    )
-                  : run == null
-                  ? _levels(context)
-                  : PopScope<Object?>(
-                      canPop: false,
-                      onPopInvokedWithResult: (popped, _) {
-                        if (!popped) _open(null);
-                      },
-                      child: _play(context, run),
-                    ),
+  Widget build(BuildContext context) => TrialSoundScope(
+    effects: _effects,
+    child: Theme(
+      data: AppTheme.deliveryTheme(Theme.of(context)),
+      child: Builder(
+        builder: (context) {
+          final strings = context.localization;
+          final run = _run;
+          return Listener(
+            onPointerDown: kIsWeb
+                ? (_) {
+                    _interacted = true;
+                    _syncMusic();
+                  }
+                : null,
+            child: Scaffold(
+              backgroundColor: _ink,
+              body: SafeArea(
+                minimum: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                child: _preferences == null
+                    ? Center(
+                        child: _loadError
+                            ? Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    strings.trialStorageError,
+                                    style: const TextStyle(color: _light),
+                                  ),
+                                  TextButton(
+                                    onPressed: () {
+                                      setState(() => _loadError = false);
+                                      unawaited(_load());
+                                    },
+                                    child: Text(strings.deliveryRetry),
+                                  ),
+                                ],
+                              )
+                            : const CircularProgressIndicator(),
+                      )
+                    : run == null
+                    ? _levels(context)
+                    : PopScope<Object?>(
+                        canPop: false,
+                        onPopInvokedWithResult: (popped, _) {
+                          if (!popped) _open(null);
+                        },
+                        child: _play(context, run),
+                      ),
+              ),
             ),
-          ),
-        );
-      },
+          );
+        },
+      ),
     ),
   );
 
@@ -1227,7 +1244,7 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
               color: _ink.withValues(alpha: .72),
               child: Center(
                 child: FilledButton.icon(
-                  onPressed: _togglePause,
+                  onPressed: TrialSoundScope.tap(context, _togglePause),
                   icon: const Icon(Icons.play_arrow_rounded),
                   label: Text(strings.trialResume),
                 ),
@@ -1259,7 +1276,7 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
             IconButton(
               key: const ValueKey('trial-home'),
               tooltip: strings.trialLevels,
-              onPressed: () => _open(null),
+              onPressed: TrialSoundScope.tap(context, () => _open(null)),
               icon: const Icon(Icons.home_rounded, color: _light),
             ),
             Expanded(
@@ -1287,7 +1304,10 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
               IconButton(
                 key: const ValueKey('trial-map-mode'),
                 style: _hudButtonStyle,
-                onPressed: () => setState(() => _planningMap = !_planningMap),
+                onPressed: TrialSoundScope.tap(
+                  context,
+                  () => setState(() => _planningMap = !_planningMap),
+                ),
                 tooltip: planTooltip,
                 icon: Text(
                   _planningMap ? '3D' : '2D',
@@ -1303,7 +1323,10 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
                       ? strings.trialResume
                       : strings.trialPause,
                   style: _hudButtonStyle,
-                  onPressed: _guideHoldsClock ? null : _togglePause,
+                  onPressed: TrialSoundScope.tap(
+                    context,
+                    _guideHoldsClock ? null : _togglePause,
+                  ),
                   icon: Icon(
                     run.paused ? Icons.play_arrow_rounded : Icons.pause_rounded,
                     size: 21,
@@ -1347,10 +1370,12 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
     final strings = context.localization;
     final level = run.level;
     final cargo = run.cargo;
-    final estimates = run.receivingEstimates;
+    final estimates = run.plannedTrip.arrivals;
     final result = run.finished;
     final pending = level.parcels.where(
-      (parcel) => run.arrivalOf(parcel) == null,
+      (parcel) =>
+          run.arrivalOf(parcel) == null &&
+          (!run.atDepot || !cargo.contains(parcel)),
     );
     final delivered =
         level.parcels.where((parcel) => run.arrivalOf(parcel) != null).toList()
@@ -1363,9 +1388,19 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
         parcel: parcel,
         status: _parcelStatus(context, run, parcel, estimates[parcel]),
         outcome: run.arrivalOf(parcel)?.outcomeFor(parcel),
+        forecastWarning:
+            run.atDepot &&
+            cargo.contains(parcel) &&
+            estimates[parcel]?.onTime(parcel) != true,
         selected: cargo.contains(parcel),
         canSelect: run.canChoose(parcel),
         onSelect: () => _chooseParcel(run, parcel),
+        onEarlier: run.atDepot && !run.paused && cargo.indexOf(parcel) > 0
+            ? TrialSoundScope.tap(
+                context,
+                () => setState(() => run.moveEarlier(parcel)),
+              )
+            : null,
       ),
     );
     final hasNext = _hasNext(run);
@@ -1462,6 +1497,11 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
                           (_failures[level.number] ?? 0) >= _hintAfter) ||
                       (!run.started && _hints.contains(level.number)))
                     _hintCard(context, level),
+                  if (run.atDepot && cargo.isNotEmpty) ...[
+                    if (_guide == null)
+                      _OrderSection(title: strings.trialCurrentTrip),
+                    for (final parcel in cargo) row(parcel),
+                  ],
                   if (pending.isNotEmpty) ...[
                     _OrderSection(
                       title: result
@@ -1487,9 +1527,10 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
                   Expanded(
                     child: OutlinedButton(
                       key: const ValueKey('trial-retry'),
-                      onPressed: _video?.isShowing == true
-                          ? null
-                          : () => _open(level),
+                      onPressed: TrialSoundScope.tap(
+                        context,
+                        _video?.isShowing == true ? null : () => _open(level),
+                      ),
                       child: Text(strings.trialReplay),
                     ),
                   ),
@@ -1511,6 +1552,7 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
                 child: _action(
                   '${strings.trialDispatch} · ${strings.trialCargo(run.capacity, run.loadedSlots)}',
                   key: const ValueKey('trial-dispatch'),
+                  effect: TrialEffect.dispatch,
                   onPressed: cargo.isEmpty || run.paused ? null : _dispatch,
                 ),
               )
@@ -1584,6 +1626,7 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
               onPressed: video?.isShowing == true || checkingVideo
                   ? null
                   : () {
+                      _effects.play(TrialEffect.tap);
                       if (canWatch && video != null) {
                         unawaited(
                           video.show(DeliveryReward.trialHint, () {
@@ -1611,7 +1654,7 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
     BuildContext context,
     TrialRun run,
     TrialParcel parcel,
-    int? estimate,
+    TrialArrival? estimate,
   ) {
     final strings = context.localization;
     final arrival = run.arrivalOf(parcel);
@@ -1638,7 +1681,15 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
       if (parcel.fragile) strings.trialFragile,
       if (dry != null)
         dry > 0 ? strings.careerDry(dry.ceil()) : strings.careerSoaked,
-      if (estimate != null) strings.trialEta(estimate),
+      if (estimate case final estimate?)
+        if (estimate.damaged)
+          strings.trialPlanDamage
+        else if (!estimate.onTime(parcel))
+          strings.trialPlanLate(estimate.time.ceil())
+        else
+          strings.trialEta(estimate.time.ceil())
+      else if (run.atDepot && run.cargo.contains(parcel))
+        strings.trialPlanMissed,
       if (parcel.pickupAt > 0 && !run.cargo.contains(parcel))
         if (run.queuedPickup == parcel)
           strings.trialExpressQueued
@@ -1653,8 +1704,10 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
     String label, {
     required Key key,
     required VoidCallback? onPressed,
+    TrialEffect effect = TrialEffect.tap,
   }) => ChunkyTile(
     key: key,
+    effect: effect,
     onPressed: onPressed,
     face: TrialsColors.gold,
     edge: TrialsColors.goldDeep,
@@ -1708,7 +1761,10 @@ class _RoutePrompt extends StatelessWidget {
                           padding: const EdgeInsets.symmetric(horizontal: 3),
                           child: FilledButton(
                             key: ValueKey('trial-route-${route.name}'),
-                            onPressed: () => onSelect(route),
+                            onPressed: TrialSoundScope.tap(
+                              context,
+                              () => onSelect(route),
+                            ),
                             style: FilledButton.styleFrom(
                               backgroundColor: route == TrialRoute.shortcut
                                   ? _DeliveryTrialsPageState._gold
@@ -1767,16 +1823,20 @@ class _ParcelRow extends StatelessWidget {
     required this.status,
     required this.outcome,
     required this.selected,
+    required this.forecastWarning,
     required this.canSelect,
     required this.onSelect,
+    this.onEarlier,
   });
 
   final TrialParcel parcel;
   final String status;
   final TrialOutcome? outcome;
   final bool selected;
+  final bool forecastWarning;
   final bool canSelect;
   final VoidCallback onSelect;
+  final VoidCallback? onEarlier;
 
   @override
   Widget build(BuildContext context) {
@@ -1869,7 +1929,9 @@ class _ParcelRow extends StatelessWidget {
                             Text(
                               status,
                               style: TextStyle(
-                                color: outcomeColor,
+                                color: forecastWarning
+                                    ? TrialsColors.coralDeep
+                                    : outcomeColor,
                                 fontWeight: outcome == null
                                     ? FontWeight.w500
                                     : FontWeight.w800,
@@ -1879,20 +1941,31 @@ class _ParcelRow extends StatelessWidget {
                           ],
                         ),
                       ),
-                      AnimatedSwitcher(
-                        duration: MediaQuery.disableAnimationsOf(context)
-                            ? Duration.zero
-                            : const Duration(milliseconds: 190),
-                        transitionBuilder: (child, animation) =>
-                            ScaleTransition(scale: animation, child: child),
-                        child: selected && outcome == null
-                            ? const Icon(
-                                Icons.inventory_2_rounded,
-                                size: 16,
-                                color: _DeliveryTrialsPageState._ink,
-                              )
-                            : const SizedBox(width: 16),
-                      ),
+                      if (onEarlier case final move?)
+                        IconButton(
+                          key: ValueKey('trial-earlier-${parcel.id}'),
+                          tooltip: context.localization.trialMoveEarlier,
+                          icon: const Icon(
+                            Icons.arrow_upward_rounded,
+                            size: 18,
+                          ),
+                          onPressed: move,
+                        )
+                      else
+                        AnimatedSwitcher(
+                          duration: MediaQuery.disableAnimationsOf(context)
+                              ? Duration.zero
+                              : const Duration(milliseconds: 190),
+                          transitionBuilder: (child, animation) =>
+                              ScaleTransition(scale: animation, child: child),
+                          child: selected && outcome == null
+                              ? const Icon(
+                                  Icons.inventory_2_rounded,
+                                  size: 16,
+                                  color: _DeliveryTrialsPageState._ink,
+                                )
+                              : const SizedBox(width: 16),
+                        ),
                     ],
                   ),
                 ),

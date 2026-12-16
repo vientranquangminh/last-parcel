@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../common/extensions/build_context_ext.dart';
 import '../../../../common/resources/app_params.dart';
 import '../../../../common/widgets/app_platform_icon_button.dart';
+import 'trials_effects.dart';
 
 /// Camera actions the map understands.
 enum MapCameraCommand { zoomIn, zoomOut, rotate, reset }
@@ -33,7 +34,7 @@ class MapCameraControls extends StatelessWidget {
           compact: true,
           color: colors.onSurface,
           tooltip: tooltip,
-          onPressed: () => onCommand(command),
+          onPressed: TrialSoundScope.tap(context, () => onCommand(command)),
         );
     return DecoratedBox(
       decoration: BoxDecoration(

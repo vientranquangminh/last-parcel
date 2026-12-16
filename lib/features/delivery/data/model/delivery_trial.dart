@@ -59,11 +59,11 @@ class TrialParcel {
   final int slots;
   String get id => place.name;
 
-  TrialParcel withDeadline(int deadline) => TrialParcel(
+  TrialParcel withDeadline(int deadline, {int? opensAt}) => TrialParcel(
     place,
     deadline,
     fragile: fragile,
-    opensAt: opensAt,
+    opensAt: opensAt ?? this.opensAt,
     pickupAt: pickupAt,
     slots: slots,
   );
@@ -280,7 +280,7 @@ class DeliveryTrial {
         TrialParcel(TrialPlace.market, 16, opensAt: 12),
         TrialParcel(TrialPlace.florist, 41, slots: 2),
       ],
-      goals: const [1, 2, 3],
+      goals: const [3, 3, 3],
       points: {
         trialDepot: _point(-10, 4),
         'corner': _point(-1, 4),
@@ -308,11 +308,11 @@ class DeliveryTrial {
       number: 3,
       seconds: 55,
       parcels: const [
-        TrialParcel(TrialPlace.market, 18),
-        TrialParcel(TrialPlace.bakery, 32),
-        TrialParcel(TrialPlace.clinic, 42),
+        TrialParcel(TrialPlace.market, 19),
+        TrialParcel(TrialPlace.bakery, 43),
+        TrialParcel(TrialPlace.clinic, 18, opensAt: 8),
       ],
-      goals: const [1, 2, 3],
+      goals: const [3, 3, 3],
       points: {
         trialDepot: _point(-8, 0),
         'market': _point(8, 0),
@@ -338,17 +338,17 @@ class DeliveryTrial {
         TrialIsland(-9, 0, 10, 16, [(-11, -1), (-11, 4)]),
         TrialIsland(9, 0, 10, 16, [(11, 4)]),
       ],
-      gate: const TrialGate(trialDepot, 'market', 7, 31),
+      gate: const TrialGate(trialDepot, 'market', 9, 31),
     ),
     DeliveryTrial(
       number: 4,
       seconds: 52,
       parcels: const [
         TrialParcel(TrialPlace.florist, 43, fragile: true),
-        TrialParcel(TrialPlace.factory, 12),
-        TrialParcel(TrialPlace.clinic, 22),
+        TrialParcel(TrialPlace.factory, 18, opensAt: 14),
+        TrialParcel(TrialPlace.clinic, 24),
       ],
-      goals: const [1, 2, 3],
+      goals: const [3, 3, 3],
       points: {
         trialDepot: _point(-10, 4),
         'yard': _point(-3, 4),
@@ -382,9 +382,9 @@ class DeliveryTrial {
         TrialParcel(TrialPlace.pier, 12),
         TrialParcel(TrialPlace.florist, 17, fragile: true),
         TrialParcel(TrialPlace.market, 43),
-        TrialParcel(TrialPlace.clinic, 54),
+        TrialParcel(TrialPlace.clinic, 41, opensAt: 39),
       ],
-      goals: const [2, 3, 4],
+      goals: const [4, 4, 4],
       points: {
         trialDepot: _point(-8, 0),
         'pier': _point(5, 0),
@@ -422,15 +422,15 @@ class DeliveryTrial {
     ),
     DeliveryTrial(
       number: 6,
-      seconds: 76,
+      seconds: 84,
       parcels: const [
         TrialParcel(TrialPlace.factory, 12),
-        TrialParcel(TrialPlace.clinic, 22),
-        TrialParcel(TrialPlace.bakery, 37),
-        TrialParcel(TrialPlace.market, 43, opensAt: 40),
-        TrialParcel(TrialPlace.florist, 71, fragile: true),
+        TrialParcel(TrialPlace.clinic, 52),
+        TrialParcel(TrialPlace.bakery, 54),
+        TrialParcel(TrialPlace.market, 80, opensAt: 40),
+        TrialParcel(TrialPlace.florist, 49, fragile: true),
       ],
-      goals: const [3, 4, 5],
+      goals: const [5, 5, 5],
       points: {
         trialDepot: _point(-10, 4),
         'yard': _point(-3, 4),
@@ -601,6 +601,13 @@ class TrialFork {
       route == TrialRoute.detour ? detour : shortcut;
 }
 
+class TrialPlan {
+  const TrialPlan(this.roads, this.arrivals);
+
+  final List<RoadEdge> roads;
+  final Map<TrialParcel, TrialArrival> arrivals;
+}
+
 class TrialRun {
   TrialRun(this.level);
 
@@ -611,6 +618,7 @@ class TrialRun {
   final _loadedAt = <TrialParcel, double>{};
   double? _waitingSince;
   TrialParcel? _queuedPickup;
+  ({double at, int revision, TrialPlan plan})? _preview;
   int get capacity => level.vehicle.capacity;
   int get loadedSlots => _cargo.fold(0, (used, parcel) => used + parcel.slots);
   double _seconds(RoadEdge edge) => level.vehicle.secondsOn(edge);
@@ -646,23 +654,46 @@ class TrialRun {
         : null;
   }
 
-  /// Estimated handoff times for the selected order in the receiving-window trial.
-  Map<TrialParcel, int> get receivingEstimates {
-    if (!atDepot || !level.parcels.any((parcel) => parcel.opensAt > 0)) {
-      return const {};
+  /// Replay the loaded trip as if it left now, choosing a paved detour at forks.
+  TrialPlan get plannedTrip {
+    if (!atDepot || _cargo.isEmpty) return const TrialPlan([], {});
+    if (_preview case final saved?
+        when saved.at == now && saved.revision == routeRevision) {
+      return saved.plan;
     }
-    final estimates = <TrialParcel, int>{};
-    var at = trialDepot;
-    var eta = now;
-    for (final parcel in _cargo) {
-      for (final edge in level.path(at, parcel.id, eta, safe: false)) {
-        eta += _seconds(edge);
+
+    final dryRun = TrialRun(level)..now = now;
+    dryRun._cargo.addAll(_cargo);
+    dryRun._loadedAt.addAll(_loadedAt);
+    dryRun._damaged.addAll(_damaged);
+    dryRun.dispatch();
+    final roads = <RoadEdge>[];
+    while (!dryRun.finished && dryRun._cargo.isNotEmpty) {
+      if (dryRun.fork != null) dryRun.selectRoute(TrialRoute.detour);
+      final edge = dryRun.active;
+      final double next;
+      if (edge != null) {
+        roads.add(edge);
+        next = dryRun._edgeStartedAt + _seconds(edge);
+      } else if (dryRun.waitingFor case final parcel?) {
+        next = parcel.opensAt.toDouble();
+      } else {
+        next = level
+            .blockedAt(dryRun.now)
+            .fold<double>(
+              level.seconds.toDouble(),
+              (first, road) => math.min(first, road.opensAt.toDouble()),
+            );
       }
-      eta = math.max(eta, parcel.opensAt.toDouble());
-      estimates[parcel] = (eta - 1e-9).ceil();
-      at = parcel.id;
+      dryRun.advance(math.max(.000001, next - dryRun.now));
     }
-    return estimates;
+
+    final plan = TrialPlan(
+      List.unmodifiable(roads),
+      Map.unmodifiable(dryRun._arrivals),
+    );
+    _preview = (at: now, revision: routeRevision, plan: plan);
+    return plan;
   }
 
   int get onTime =>
@@ -679,21 +710,7 @@ class TrialRun {
 
   List<RoadEdge> get trail {
     if (fork case final junction?) return junction.shortcut;
-    if (atDepot) {
-      final preview = <RoadEdge>[];
-      var from = trialDepot;
-      var departure = now;
-      for (final parcel in _cargo) {
-        final leg = level.path(from, parcel.id, departure, safe: false);
-        preview.addAll(leg);
-        for (final edge in leg) {
-          departure += _seconds(edge);
-        }
-        departure = math.max(departure, parcel.opensAt.toDouble());
-        from = parcel.id;
-      }
-      return preview;
-    }
+    if (atDepot) return plannedTrip.roads;
     if (finished) return const [];
     final from = active?.to ?? node;
     return [
@@ -752,6 +769,15 @@ class TrialRun {
       _returning = false;
       if (target != previous) _resetRoute();
     }
+  }
+
+  void moveEarlier(TrialParcel parcel) {
+    final index = _cargo.indexOf(parcel);
+    if (!atDepot || paused || index <= 0) return;
+    _cargo
+      ..removeAt(index)
+      ..insert(index - 1, parcel);
+    routeRevision++;
   }
 
   void dispatch() {

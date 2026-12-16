@@ -112,7 +112,12 @@ class _CareerBriefingDialogState extends State<CareerBriefingDialog> {
             ),
           ),
           const SizedBox(height: 8),
-          PopIn(index: 1, child: _Goals(goals: level.goals)),
+          PopIn(
+            index: 1,
+            child: level.requiresEveryParcel
+                ? _Fact(icon: Icons.star_rounded, label: strings.trialAllOnTime)
+                : _Goals(goals: level.goals),
+          ),
           const SizedBox(height: 10),
           PopIn(
             index: 2,
