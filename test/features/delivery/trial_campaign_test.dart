@@ -176,12 +176,68 @@ void main() {
   test('level 6 with the rented scooter requires all five orders for gold', () {
     final level = Career(seed: 3).levelFor(6);
     expect(level.vehicle, TrialVehicle.rentedScooter);
-    expect(level.goals, [3, 4, 5]);
+    expect(level.goals, [5, 5, 5]);
     expect(
       [for (var count = 0; count <= 5; count++) level.starsFor(count)],
-      [0, 0, 0, 1, 2, 3],
+      [0, 0, 0, 0, 0, 3],
     );
     expectPerfectRehearsal(level);
+  });
+
+  test('early levels and procedural scooter runs reject deadline-first', () {
+    for (final number in [
+      for (var number = 2; number <= 6; number++) number,
+      for (var number = 10; number <= TrialCampaign.levelCount; number++)
+        number,
+    ]) {
+      for (final vehicle in TrialVehicle.values) {
+        if (number > TrialCampaign.authoredCount && vehicle.capacity > 2) {
+          continue;
+        }
+        final level = TrialCampaign.forVehicle(
+          TrialCampaign.level(number),
+          vehicle,
+        );
+        for (final route in TrialRoute.values) {
+          for (final fill in [false, true]) {
+            for (final reload in [0.0, 4.0]) {
+              final run = TrialRun(level);
+              while (!run.finished) {
+                final remaining =
+                    level.parcels
+                        .where(
+                          (parcel) =>
+                              run.arrivalOf(parcel) == null &&
+                              parcel.pickupAt <= run.now,
+                        )
+                        .toList()
+                      ..sort((a, b) => a.deadline.compareTo(b.deadline));
+                for (final parcel in fill ? remaining : remaining.take(1)) {
+                  run.choose(parcel);
+                }
+                if (run.cargo.isEmpty) {
+                  expect(run.started, isTrue);
+                  run.advance(1);
+                  continue;
+                }
+                run.dispatch();
+                while (!run.finished && !run.atDepot) {
+                  if (run.fork != null) run.selectRoute(route);
+                  run.advance(.032);
+                }
+                run.advance(reload);
+              }
+              expect(
+                run.stars,
+                0,
+                reason:
+                    'level $number, $vehicle, $route, fill=$fill, reload=$reload',
+              );
+            }
+          }
+        }
+      }
+    }
   });
 
   test('every Career level has a perfect solution for all vehicles', () {

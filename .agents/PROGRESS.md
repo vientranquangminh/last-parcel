@@ -328,6 +328,7 @@ Status values: planned, in progress (branch), done (PR).
 | S11 | More to do while driving: tips and customer moments drawn in the Godot scene at the vehicle, small events (a dog crossing, a shortcut sign) | planned |
 | S12 | Header polish: labels or a first-time tooltip tour for the cast, garage, goals and prepare buttons; lighter locked stops on the road | planned |
 | S13 | First-delivery walkthrough, background music, name-only destination signs and harder route decisions | done (#69) |
+| S14 | Interaction sounds, route forecasts, and delivery contracts that require route planning | in progress (`feature/career-route-planning-and-feedback`) |
 
 Scoring and solvability follow-up is done in #67. The fix comes from the level 6 device report. The rented scooter used to lower all three thresholds to
 one on-time parcel. Three stars now require all parcels on time and intact. The current campaign has a tested perfect

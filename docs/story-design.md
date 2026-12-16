@@ -62,7 +62,8 @@ tips are added to John's savings, then resumes from the same point. Completing o
 Players can open **How to play** again from Settings on the level-select road.
 
 Career has an original looping track, *Around the Block*. Settings saves the background music toggle on this device.
-The track pauses when the app leaves the foreground or plays a rewarded video. Destination names stand on their own
+The track pauses when the app leaves the foreground or plays a rewarded video. Button taps, parcel selection, dispatch,
+and tip collection have their own sounds. The sound-effects switch is independent of the music switch. Destination names stand on their own
 in both map modes, with color to show loaded and delivered orders.
 
 ### Story beats
@@ -89,12 +90,19 @@ per trip. Standard parcels use one cargo slot. Oversized parcels use two, so a s
 | Van | 97% | 3 | The "First van" goal |
 | Truck | 93% | 4 | The "Fleet of four" goal |
 
-Three stars require every parcel to arrive on time and intact. The briefing lists the lower star goals for the level.
-Level 2 adds a Market receiving window that rewards making a nearby stop before it opens. Higher-difficulty pairing
-contracts include an oversized parcel alongside their fragile parcel.
+Career-contract clears require every parcel on time and intact in levels 2–6 and the regular generated
+levels. Early contracts combine narrow receiving windows with bridge closures and rough roads. Later
+express and pairing contracts also use receiving windows to make the grouping and order matter.
+
+The order panel shows the next trip in loading order. Move a parcel earlier with the arrow while at
+the depot. The forecast replays that order with the current vehicle, road schedules, receiving windows,
+and safe detours. It marks deliveries that would miss their deadline, be damaged, or remain undelivered
+when the clock runs out. The same forecast supplies the planned route shown on the map.
+
 The selected vehicle and any disaster use a schedule verified by replaying a complete route under the same road,
-pickup, receiving, and damage rules as the player. When the rehearsal needs more time, only the affected parcel
-deadlines and, if needed, the level clock are extended. Route hints show the first trip of that verified plan.
+pickup, receiving, and damage rules as the player. When the rehearsal needs more time, the affected parcel deadlines
+and level clock are extended. Generated receiving windows scale with vehicle travel time to preserve the intended
+timing decisions. Route hints show the first trip of the verified plan.
 Previously earned stars and unlocked progress stay in the save. Speed medals stay measured against the own scooter.
 The 3D map and the 2D board draw the matching vehicle, with exhaust puffs behind it while it moves.
 

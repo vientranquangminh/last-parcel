@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../common/extensions/build_context_ext.dart';
 import 'trials_dialog.dart';
+import 'trials_effects.dart';
 
 enum TrialResultAction { replay, next }
 
@@ -670,7 +671,7 @@ class _ChunkyButtonState extends State<ChunkyButton> {
       onTapDown: enabled ? (_) => setState(() => _down = true) : null,
       onTapCancel: enabled ? () => setState(() => _down = false) : null,
       onTapUp: enabled ? (_) => setState(() => _down = false) : null,
-      onTap: widget.onPressed,
+      onTap: TrialSoundScope.tap(context, widget.onPressed),
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: 44),
         child: Padding(
@@ -750,7 +751,7 @@ class _RoundClose extends StatelessWidget {
       button: true,
       label: MaterialLocalizations.of(context).closeButtonLabel,
       child: GestureDetector(
-        onTap: onPressed,
+        onTap: TrialSoundScope.tap(context, onPressed),
         child: Container(
           width: 32,
           height: 32,

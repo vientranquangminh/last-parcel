@@ -73,6 +73,7 @@ flutter:
     - assets/imgs/
     - assets/delivery/
     - assets/audio/
+    - assets/audio/effects/
     - assets/svgs/
 
 flutter_gen:

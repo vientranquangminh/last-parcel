@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 
 import 'trials_dialog.dart';
+import 'trials_effects.dart';
 
 /// Whether motion should play in this context.
 bool careerMotion(BuildContext context) =>
@@ -273,7 +274,7 @@ class _ChunkyRoundButtonState extends State<ChunkyRoundButton> {
           onTapDown: (_) => setState(() => _down = true),
           onTapCancel: () => setState(() => _down = false),
           onTapUp: (_) => setState(() => _down = false),
-          onTap: widget.onPressed,
+          onTap: TrialSoundScope.tap(context, widget.onPressed),
           child: SizedBox(
             width: widget.size,
             height: widget.size + _depth,
@@ -458,10 +459,12 @@ class ChunkyTile extends StatefulWidget {
     this.face = TrialsColors.cream,
     this.edge = TrialsColors.slabEdge,
     this.radius = 14,
+    this.effect = TrialEffect.tap,
     this.depth = 5,
     this.padding = const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
   });
 
+  final TrialEffect effect;
   final Widget child;
   final VoidCallback? onPressed;
   final Color face;
@@ -489,7 +492,11 @@ class _ChunkyTileState extends State<ChunkyTile> {
         onTapDown: enabled ? (_) => setState(() => _down = true) : null,
         onTapCancel: enabled ? () => setState(() => _down = false) : null,
         onTapUp: enabled ? (_) => setState(() => _down = false) : null,
-        onTap: widget.onPressed,
+        onTap: TrialSoundScope.tap(
+          context,
+          widget.onPressed,
+          effect: widget.effect,
+        ),
         child: Padding(
           padding: EdgeInsets.only(top: sink),
           child: Raised(

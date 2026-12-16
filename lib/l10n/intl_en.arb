@@ -1137,9 +1137,9 @@
     "trialFirstPick": "Tap the bakery parcel to load it.",
     "trialFirstGo": "Tap Dispatch. John will ride to the bakery.",
     "trialPairHint": "The Market only receives parcels from 12s. Plan a nearby stop before it opens.",
-    "trialBridgeHint": "The bridge closes shortly after dispatch. Which side should you serve first?",
-    "trialRoughHint": "The factory order is urgent. A shortcut helps regular cargo but can damage the florist’s parcel.",
-    "trialHarborHint": "The early bridge window is short. Choose which two parcels to take across.",
+    "trialBridgeHint": "Check when the bridge closes and the clinic opens before choosing which side to serve first.",
+    "trialRoughHint": "The factory opens late. Use the wait for another stop and keep fragile parcels off rough roads.",
+    "trialHarborHint": "The bridge window is short. On the return side, check the clinic’s opening time.",
     "trialReload": "Pick the next parcels at the depot. The clock is running.",
     "trialDriving": "Tap a loaded parcel to send it first at the next turn.",
     "trialDispatch": "Dispatch",
@@ -1249,7 +1249,7 @@
     "trialSaveError": "Could not save this result.",
     "trialLevelsDone": "All levels cleared",
     "trialRushHourName": "Rush Hour",
-    "trialRushHourHint": "Five stops, two slots. Load the first trip around the urgent factory order.",
+    "trialRushHourHint": "The factory is urgent. Check whether the flowers can share its trip without a rough road.",
     "trialForkPrompt": "Choose a road · rough shortcut damages fragile cargo",
     "trialShortcut": "Shortcut · {seconds}s",
     "@trialShortcut": {
@@ -1907,5 +1907,12 @@
   "trialGuideTip": "Time is paused. Tap the highlighted coin to collect a tip.",
   "trialGuideWallet": "This is your tip total. It goes into John’s savings at the end of the level.",
   "trialMusic": "Background music",
-  "@trialOversized": { "placeholders": { "slots": { "type": "int" } } }
+  "@trialOversized": { "placeholders": { "slots": { "type": "int" } } },
+  "trialEffects": "Sound effects",
+  "trialCurrentTrip": "This trip · delivery order",
+  "trialMoveEarlier": "Move earlier in this trip",
+  "trialPlanLate": "ETA {seconds}s · late",
+  "trialPlanDamage": "Risk of damage on this trip",
+  "trialPlanMissed": "No delivery before the clock runs out",
+  "@trialPlanLate": { "placeholders": { "seconds": { "type": "int" } } }
 }

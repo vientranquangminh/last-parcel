@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../common/extensions/build_context_ext.dart';
 import 'career_motion.dart';
 import 'trials_dialog.dart';
+import 'trials_effects.dart';
 
 enum TrialGuideStep { parcel, dispatch, driving, tip, wallet }
 
@@ -56,7 +57,7 @@ class TrialWalkthrough extends StatelessWidget {
                   foregroundColor: TrialsColors.ink,
                   padding: const EdgeInsets.symmetric(horizontal: 6),
                 ),
-                onPressed: onDismiss,
+                onPressed: TrialSoundScope.tap(context, onDismiss),
                 child: Text(
                   last ? strings.trialResume : strings.trialGuideSkip,
                 ),

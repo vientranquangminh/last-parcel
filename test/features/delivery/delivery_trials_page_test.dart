@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_template/features/delivery/presentation/view/delivery_trials_page.dart';
 import 'package:flutter_template/features/delivery/presentation/widget/trials_result_dialog.dart';
 import 'package:flutter_template/generated/l10n.dart';
@@ -9,9 +10,78 @@ const _told = {
   'career_v1': '{"seen":["intro"],"goals":["scooter"]}',
   'trial_walkthrough_done': true,
   'trial_music_enabled': false,
+  'trial_effects_enabled': false,
 };
 
 void main() {
+  testWidgets('a loaded stop can be moved earlier from the order panel', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({..._told, 'trial_stars_1': 3});
+    tester.view.physicalSize = const Size(1000, 650);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(
+      const MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: DeliveryTrialsPage(),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('trial-continue')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('career-briefing-start')));
+    await tester.pumpAndSettle();
+
+    final market = find.byKey(const ValueKey('trial-parcel-market'));
+    final bakery = find.byKey(const ValueKey('trial-parcel-bakery'));
+    await tester.tap(market);
+    await tester.pumpAndSettle();
+    await tester.tap(bakery);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('· late'), findsOneWidget);
+    expect(
+      tester.getTopLeft(market).dy,
+      lessThan(tester.getTopLeft(bakery).dy),
+    );
+
+    await tester.tap(find.byKey(const ValueKey('trial-earlier-bakery')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('· late'), findsNothing);
+    expect(
+      tester.getTopLeft(bakery).dy,
+      lessThan(tester.getTopLeft(market).dy),
+    );
+    expect(find.text('Dispatch · 2/2 slots loaded'), findsOneWidget);
+  });
+
+  testWidgets('sound effects and music settings save independently', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues(_told);
+    await tester.pumpWidget(
+      const ProviderScope(
+        child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: DeliveryTrialsPage(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('trial-settings')));
+    await tester.pumpAndSettle();
+    final effects = find.byKey(const ValueKey('trial-effects-switch'));
+    await tester.ensureVisible(effects);
+    await tester.tap(effects);
+    await tester.pumpAndSettle();
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getBool('trial_effects_enabled'), isTrue);
+    expect(prefs.getBool('trial_music_enabled'), isFalse);
+  });
+
   testWidgets('the walkthrough pauses at the first tip and saves completion', (
     tester,
   ) async {

@@ -77,11 +77,11 @@ class TrialCampaign {
       [TrialPlace.florist],
     ],
     [
-      [TrialPlace.market, TrialPlace.bakery],
-      [TrialPlace.clinic],
+      [TrialPlace.market, TrialPlace.clinic],
+      [TrialPlace.bakery],
     ],
     [
-      [TrialPlace.factory, TrialPlace.clinic],
+      [TrialPlace.clinic, TrialPlace.factory],
       [TrialPlace.florist],
     ],
     [
@@ -90,8 +90,8 @@ class TrialCampaign {
     ],
     [
       [TrialPlace.factory, TrialPlace.clinic],
-      [TrialPlace.bakery, TrialPlace.market],
-      [TrialPlace.florist],
+      [TrialPlace.bakery, TrialPlace.florist],
+      [TrialPlace.market],
     ],
     [
       [TrialPlace.market, TrialPlace.pier],
@@ -164,10 +164,10 @@ class TrialCampaign {
       ],
       TrialContract.express => <List<TrialPlace>>[
         [near],
-        [far, outside.removeAt(0)],
+        [outside.removeAt(0), far],
       ],
       TrialContract.pairing => <List<TrialPlace>>[
-        [far, outside.removeAt(0)],
+        [outside.removeAt(0), far],
         [near, outside.removeAt(0)],
       ],
     };
@@ -191,7 +191,11 @@ class TrialCampaign {
               ? (west * .4).ceil() + 2
               : 0,
           fragile: place == near && kind == TrialContract.pairing,
-          slots: place == oversized ? 2 : 1,
+          slots:
+              place == oversized ||
+                  (place == near && kind == TrialContract.express)
+              ? 2
+              : 1,
         ),
     ];
     final sites = {
@@ -272,34 +276,42 @@ class TrialCampaign {
     int difficulty,
     TrialContract kind,
   ) {
-    final level = candidate.level;
-    final practice = _follow(level, candidate.trips);
+    final trips = candidate.trips;
+    var level = candidate.level;
+    if (kind != TrialContract.receiving) {
+      final trip = trips[kind == TrialContract.express ? 1 : 0];
+      final timed = trip.last;
+      final warmup = _follow(level, trips);
+      final stop = level.parcels.firstWhere((parcel) => parcel.place == timed);
+      final arrival = warmup.arrivalOf(stop);
+      if (arrival == null) return null;
+      final opens = arrival.time.ceil() + 1;
+      level = level.copyWith(
+        parcels: [
+          for (final parcel in level.parcels)
+            parcel == stop
+                ? parcel.withDeadline(parcel.deadline, opensAt: opens)
+                : parcel,
+        ],
+      );
+    }
+    final practice = _follow(level, trips);
     if (practice.onTime != level.parcels.length) return null;
     final deadlines = {
       for (final parcel in level.parcels)
         parcel.place:
             practice.arrivalOf(parcel)!.time.ceil() + 11 - difficulty * 2,
     };
-    final first = candidate.trips.first;
-    switch (kind) {
-      case TrialContract.receiving:
-        final far = first.last;
-        deadlines[far] =
-            practice.arrivalOf(level.parcels[1])!.time.ceil() + 5 - difficulty;
-        deadlines[first.first] = deadlines[far]! + 1;
-      case TrialContract.express:
-        final far = candidate.trips[1].first;
-        deadlines[far] =
-            practice.arrivalOf(level.parcels[1])!.time.ceil() + 5 - difficulty;
-      case TrialContract.pairing:
-        final fragile = candidate.trips[1].first;
-        deadlines[first.first] =
-            practice.arrivalOf(level.parcels.first)!.time.ceil() + 2;
-        deadlines[first.last] = math.max(
-          deadlines[first.last]!,
-          deadlines[fragile]! + 1,
-        );
-    }
+    final trip = trips[kind == TrialContract.express ? 1 : 0];
+    final timed = trip.last;
+    final mate = trip.first;
+    final timedParcel = level.parcels.firstWhere(
+      (parcel) => parcel.place == timed,
+    );
+    deadlines[timed] =
+        practice.arrivalOf(timedParcel)!.time.ceil() +
+        (kind == TrialContract.receiving ? 5 - difficulty : 2);
+    deadlines[mate] = deadlines[timed]! + 1;
     final parcels = [
       for (final parcel in level.parcels)
         parcel.withDeadline(deadlines[parcel.place]!),
@@ -359,10 +371,29 @@ class TrialCampaign {
     final vehicles = _vehicles[level] ??= {};
     return vehicles.putIfAbsent(
       vehicle,
-      () => _rate(
-        vehicle == level.vehicle ? level : level.copyWith(vehicle: vehicle),
-        _plan(level.number),
-      )!,
+      () => _rate(_vehicleSchedule(level, vehicle), _plan(level.number))!,
+    );
+  }
+
+  static DeliveryTrial _vehicleSchedule(
+    DeliveryTrial level,
+    TrialVehicle vehicle,
+  ) {
+    if (level.vehicle == vehicle) return level;
+    if (level.number <= authoredCount) return level.copyWith(vehicle: vehicle);
+    // Preserve generated receiving windows relative to travel time. Extending
+    // only a single missed deadline can reverse the order the puzzle teaches.
+    int scale(int time) => (time * level.vehicle.speed / vehicle.speed).ceil();
+    return level.copyWith(
+      vehicle: vehicle,
+      seconds: scale(level.seconds),
+      parcels: [
+        for (final parcel in level.parcels)
+          parcel.withDeadline(
+            scale(parcel.deadline),
+            opensAt: scale(parcel.opensAt),
+          ),
+      ],
     );
   }
 

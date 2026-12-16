@@ -10,6 +10,7 @@ import '../../data/notifier/daily_reminder.dart';
 import '../../data/repository/rewarded_video.dart';
 import 'backup_account_sheet.dart';
 import 'trials_dialog.dart';
+import 'trials_effects.dart';
 
 enum TrialsSettingsAction { warehouse, guide }
 
@@ -20,6 +21,8 @@ class TrialsSettingsDialog extends ConsumerWidget {
     this.canReplayGuide = false,
     this.musicEnabled,
     this.onMusicChanged,
+    this.effectsEnabled,
+    this.onEffectsChanged,
     this.video,
   });
 
@@ -27,6 +30,8 @@ class TrialsSettingsDialog extends ConsumerWidget {
   final bool canReplayGuide;
   final ValueListenable<bool>? musicEnabled;
   final ValueChanged<bool>? onMusicChanged;
+  final ValueListenable<bool>? effectsEnabled;
+  final ValueChanged<bool>? onEffectsChanged;
   final RewardedVideo? video;
 
   Future<void> _chooseLanguage(BuildContext context, WidgetRef ref) async {
@@ -86,6 +91,19 @@ class TrialsSettingsDialog extends ConsumerWidget {
                 trailing: AppPlatformSwitch(
                   value: value,
                   onChanged: onMusicChanged,
+                ),
+              ),
+            ),
+          if (effectsEnabled case final enabled?)
+            ValueListenableBuilder(
+              valueListenable: enabled,
+              builder: (context, value, _) => _SettingTile(
+                icon: Icons.volume_up_outlined,
+                title: strings.trialEffects,
+                trailing: AppPlatformSwitch(
+                  key: const ValueKey('trial-effects-switch'),
+                  value: value,
+                  onChanged: onEffectsChanged,
                 ),
               ),
             ),
@@ -210,7 +228,7 @@ class _SettingTile extends StatelessWidget {
         side: const BorderSide(color: TrialsColors.border),
       ),
       child: InkWell(
-        onTap: onTap,
+        onTap: TrialSoundScope.tap(context, onTap),
         borderRadius: radius,
         child: Padding(
           padding: const EdgeInsetsDirectional.fromSTEB(8, 5, 10, 5),
