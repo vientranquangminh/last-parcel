@@ -211,7 +211,7 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
     final delta = elapsed - _last;
     _last = elapsed;
     final run = _run!;
-    if (run.editingDrawing) return;
+    if (run.planningClockStopped) return;
     final seconds = _guide == TrialGuideStep.driving
         ? math.min(delta.inMicroseconds / 1e6, _nextTipAt - _clock)
         : delta.inMicroseconds / 1e6;
@@ -656,6 +656,10 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
     });
   }
 
+  void _connectDrawing(TrialRun run) {
+    if (run.connectDrawing()) setState(() {});
+  }
+
   void _finishGuide() {
     final held = _guideHoldsClock;
     setState(() => _guide = null);
@@ -710,7 +714,10 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
     setState(() {
       _run = level == null
           ? null
-          : (TrialRun(_career.levelFor(level.number))..setDrawing(true));
+          : (TrialRun(
+              _career.levelFor(level.number),
+              pauseAtDepot: level.supportsDrawing,
+            )..setDrawing(true));
       _guide =
           guide ||
               (level?.number == 1 &&
@@ -724,7 +731,7 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
       _tip = null;
       _tipCoins = 0;
       if (level != null) _chapter = TrialCampaign.chapter(level.number);
-      _planningMap = false;
+      _planningMap = level?.supportsDrawing ?? false;
     });
     if (level == null) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _tellStory());
@@ -1048,18 +1055,24 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
 
   Widget _drawingToolbar(BuildContext context, TrialRun run) {
     final strings = context.localization;
-    final next = run.unconnectedStops.firstOrNull ?? run.cargo.lastOrNull;
+    final next = run.nextDrawingStop;
     final String message;
-    if (!run.drawing) {
+    if (run.finished) {
+      message = strings.trialDrawTripEnded;
+    } else if (!run.atDepot) {
+      message = strings.trialDrawUnderway;
+    } else if (!run.drawing) {
       message = strings.trialDrawAuto;
     } else if (run.cargo.isEmpty) {
       message = strings.trialDrawLoad;
     } else if (run.drawingComplete) {
       message = strings.trialDrawReady;
+    } else if (next != null) {
+      message = strings.trialDrawNext(trialPlaceName(context, next.place));
     } else {
-      message = strings.trialDrawNext(trialPlaceName(context, next!.place));
+      message = strings.trialDrawMode;
     }
-    final hasRoads = run.drawing && run.trail.isNotEmpty && !run.paused;
+    final hasRoads = run.editingDrawing && run.trail.isNotEmpty;
     final roadWait = run.drawingComplete ? run.plannedTrip.roadWaitSeconds : 0;
     final action = run.drawing ? strings.trialDrawAuto : strings.trialDrawMode;
     final toolStyle = IconButton.styleFrom(
@@ -1069,100 +1082,135 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
     );
     return Padding(
       padding: const EdgeInsets.only(top: 5),
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: TrialsColors.hud,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: TrialsColors.hudBorder),
-        ),
-        child: Padding(
-          padding: const EdgeInsetsDirectional.only(start: 10, end: 4),
-          child: Row(
-            children: [
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 5),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        message,
-                        key: const ValueKey('trial-draw-status'),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: _light,
-                          fontWeight: FontWeight.w900,
-                        ),
-                      ),
-                      if (run.drawing && run.cargo.isNotEmpty)
+      child: SizedBox(
+        height: 20 + MediaQuery.textScalerOf(context).scale(42),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: TrialsColors.hud,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: TrialsColors.hudBorder),
+          ),
+          child: Padding(
+            padding: const EdgeInsetsDirectional.only(start: 10, end: 4),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 5),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
                         Text(
-                          run.drawingComplete
-                              ? (roadWait > 0
-                                    ? strings.trialDrawPlanWait(roadWait)
-                                    : strings.trialDrawReturn)
-                              : strings.trialDrawGesture,
-                          maxLines: 2,
+                          message,
+                          key: const ValueKey('trial-draw-status'),
+                          maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
-                            color: TrialsColors.mint,
-                            fontSize: 11,
+                            color: _light,
+                            fontWeight: FontWeight.w900,
+                            fontSize: 14,
+                            height: 1.2,
                           ),
                         ),
-                    ],
+                        if (run.editingDrawing && run.cargo.isNotEmpty)
+                          Text(
+                            run.drawingComplete
+                                ? (roadWait > 0
+                                      ? strings.trialDrawPlanWait(roadWait)
+                                      : strings.trialDrawReturn)
+                                : _planningMap
+                                ? strings.trialDrawGesture
+                                : strings.trialDrawIn2D,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: TrialsColors.mint,
+                              fontSize: 11,
+                              height: 1.2,
+                            ),
+                          ),
+                      ],
+                    ),
                   ),
                 ),
-              ),
-              if (run.drawing) ...[
-                IconButton(
-                  key: const ValueKey('trial-draw-undo'),
-                  tooltip: strings.trialDrawUndo,
-                  style: toolStyle,
-                  icon: const Icon(Icons.undo_rounded),
+                if (run.drawing) ...[
+                  IconButton(
+                    key: const ValueKey('trial-draw-undo'),
+                    tooltip: strings.trialDrawUndo,
+                    style: toolStyle,
+                    icon: const Icon(Icons.undo_rounded),
+                    onPressed: TrialSoundScope.tap(
+                      context,
+                      hasRoads ? () => setState(run.undoDrawing) : null,
+                    ),
+                  ),
+                  IconButton(
+                    key: const ValueKey('trial-draw-clear'),
+                    tooltip: strings.trialDrawClear,
+                    style: toolStyle,
+                    icon: const Icon(Icons.restart_alt_rounded),
+                    onPressed: TrialSoundScope.tap(
+                      context,
+                      hasRoads
+                          ? () => setState(() => run.undoDrawing(all: true))
+                          : null,
+                    ),
+                  ),
+                ],
+                TextButton(
+                  key: const ValueKey('trial-draw-toggle'),
+                  style: TextButton.styleFrom(
+                    foregroundColor: TrialsColors.goldLight,
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    minimumSize: const Size(44, 44),
+                  ),
                   onPressed: TrialSoundScope.tap(
                     context,
-                    hasRoads ? () => setState(run.undoDrawing) : null,
+                    run.paused || !run.atDepot
+                        ? null
+                        : () => setState(() => run.setDrawing(!run.drawing)),
                   ),
-                ),
-                IconButton(
-                  key: const ValueKey('trial-draw-clear'),
-                  tooltip: strings.trialDrawClear,
-                  style: toolStyle,
-                  icon: const Icon(Icons.restart_alt_rounded),
-                  onPressed: TrialSoundScope.tap(
-                    context,
-                    hasRoads
-                        ? () => setState(() => run.undoDrawing(all: true))
-                        : null,
-                  ),
+                  child: Text(action),
                 ),
               ],
-              TextButton(
-                key: const ValueKey('trial-draw-toggle'),
-                style: TextButton.styleFrom(
-                  foregroundColor: TrialsColors.goldLight,
-                  padding: const EdgeInsets.symmetric(horizontal: 8),
-                  minimumSize: const Size(44, 44),
-                ),
-                onPressed: TrialSoundScope.tap(
-                  context,
-                  run.paused
-                      ? null
-                      : () => setState(() => run.setDrawing(!run.drawing)),
-                ),
-                child: Text(action),
-              ),
-            ],
+            ),
           ),
         ),
       ),
     );
   }
 
+  String _gateLabel(BuildContext context, TrialRun run, TrialGate gate) {
+    final strings = context.localization;
+    final bridge = run.level.gateIsBridge;
+    final stopped = run.planningClockStopped;
+    if (run.now < gate.closesAt) {
+      if (stopped) {
+        return (bridge
+            ? strings.trialDrawBridgeClosesAt
+            : strings.trialDrawRoadClosesAt)(gate.closesAt);
+      }
+      return (bridge ? strings.trialBridgeCloses : strings.trialGateCloses)(
+        (gate.closesAt - run.now).ceil(),
+      );
+    }
+    if (gate.blocks(run.now)) {
+      if (stopped) {
+        return (bridge
+            ? strings.trialDrawBridgeOpensAt
+            : strings.trialDrawRoadOpensAt)(gate.opensAt);
+      }
+      return (bridge ? strings.trialBridgeOpens : strings.trialGateOpens)(
+        (gate.opensAt - run.now).ceil(),
+      );
+    }
+    return bridge ? strings.trialBridgeOpen : strings.trialGateOpen;
+  }
+
   Widget _play(BuildContext context, TrialRun run) {
     final strings = context.localization;
     final gate = run.level.gate;
-    final gateIsBridge = run.level.gateIsBridge;
     final time = math.max(0, run.level.seconds - run.now.floor());
     final board = ClipRRect(
       key: const ValueKey('trial-map'),
@@ -1174,8 +1222,13 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
             run: run,
             planning: _planningMap,
             onSelect: (parcel) => _chooseParcel(run, parcel),
-            onDrawTo: (stop) {
-              if (!run.drawTo(stop)) return;
+            onConnect: () => _connectDrawing(run),
+            onDrawTo: (stops) {
+              final revision = run.routeRevision;
+              for (final stop in stops) {
+                if (!run.drawTo(stop)) break;
+              }
+              if (revision == run.routeRevision) return;
               _effects.play(TrialEffect.tap);
               setState(() {});
             },
@@ -1198,21 +1251,7 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
                       vertical: 6,
                     ),
                     child: Text(
-                      run.now < gate.closesAt
-                          ? (gateIsBridge
-                                ? strings.trialBridgeCloses
-                                : strings.trialGateCloses)(
-                              (gate.closesAt - run.now).ceil(),
-                            )
-                          : gate.blocks(run.now)
-                          ? (gateIsBridge
-                                ? strings.trialBridgeOpens
-                                : strings.trialGateOpens)(
-                              (gate.opensAt - run.now).ceil(),
-                            )
-                          : gateIsBridge
-                          ? strings.trialBridgeOpen
-                          : strings.trialGateOpen,
+                      _gateLabel(context, run, gate),
                       style: const TextStyle(
                         color: _light,
                         fontWeight: FontWeight.w800,
@@ -1377,7 +1416,7 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
         ],
       ),
     );
-    final map = run.level.supportsDrawing && run.atDepot
+    final map = run.level.supportsDrawing
         ? Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -1392,11 +1431,16 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
         ? strings.trialClosePlan
         : strings.trialOpenPlan;
     final clock = Text(
-      run.started ? strings.trialTime(time) : strings.trialClock(time),
+      run.planningClockStopped
+          ? strings.trialDrawClockStopped(time)
+          : run.started
+          ? strings.trialTime(time)
+          : strings.trialClock(time),
+      key: const ValueKey('trial-clock'),
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
       style: TextStyle(
-        color: _light,
+        color: run.planningClockStopped ? TrialsColors.mint : _light,
         fontWeight: FontWeight.w800,
         fontSize: compact ? 12 : null,
       ),
@@ -1429,12 +1473,28 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
             ),
             if (!compact)
               ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 150),
+                constraints: BoxConstraints(
+                  maxWidth: run.level.supportsDrawing ? 228 : 150,
+                ),
                 child: clock,
               ),
             const SizedBox(width: 8),
             _hudControls([
-              if (!run.editingDrawing)
+              if (run.level.supportsDrawing)
+                TextButton(
+                  key: const ValueKey('trial-map-mode'),
+                  style: TextButton.styleFrom(foregroundColor: _light),
+                  onPressed: TrialSoundScope.tap(
+                    context,
+                    () => setState(() => _planningMap = !_planningMap),
+                  ),
+                  child: Text(
+                    _planningMap
+                        ? strings.trialDrawView3D
+                        : strings.trialDrawView2D,
+                  ),
+                )
+              else
                 IconButton(
                   key: const ValueKey('trial-map-mode'),
                   style: _hudButtonStyle,
@@ -1451,7 +1511,7 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
                     ),
                   ),
                 ),
-              if (run.started && !run.finished)
+              if (run.started && !run.finished && !run.planningClockStopped)
                 IconButton(
                   tooltip: run.paused
                       ? strings.trialResume
@@ -1680,6 +1740,14 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
                     ),
                   ),
                 ],
+              )
+            else if (run.nextDrawingStop case final next?)
+              _action(
+                strings.trialDrawConnect(trialPlaceName(context, next.place)),
+                key: const ValueKey('trial-draw-connect'),
+                onPressed: run.suggestedConnection.isEmpty
+                    ? null
+                    : () => _connectDrawing(run),
               )
             else if (run.atDepot)
               TrialGuideFocus(

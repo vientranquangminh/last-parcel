@@ -9,7 +9,7 @@ import '../../data/model/road_graph.dart';
 import 'trials_dialog.dart';
 
 /// A finger follows roads. The engine receives only adjacent road endpoints.
-class TrialRouteTouch extends StatelessWidget {
+class TrialRouteTouch extends StatefulWidget {
   const TrialRouteTouch({
     super.key,
     required this.run,
@@ -22,15 +22,29 @@ class TrialRouteTouch extends StatelessWidget {
   final TrialRun run;
   final Offset Function(TrialPoint) project;
   final String Function(String node) labelFor;
-  final ValueChanged<String> onNext;
+  final ValueChanged<List<String>> onNext;
   final Widget child;
 
-  Offset _point(String node) => project(run.level.points[node]!);
+  @override
+  State<TrialRouteTouch> createState() => _TrialRouteTouchState();
+}
 
-  void _snap(Offset finger, {required bool tap}) {
+class _TrialRouteTouchState extends State<TrialRouteTouch> {
+  String? _previousInDrag;
+  TrialRun get run => widget.run;
+
+  Offset _point(String node) => widget.project(run.level.points[node]!);
+
+  RoadEdge? _snap(
+    Offset finger,
+    String from, {
+    required bool tap,
+    String? skip,
+  }) {
     RoadEdge? closest;
     var bestDistance = double.infinity;
-    for (final road in run.nextDrawingRoads) {
+    for (final road in run.level.graph.edges) {
+      if (road.from != from || road.to == skip) continue;
       final start = _point(road.from);
       final end = _point(road.to);
       final direction = end - start;
@@ -40,43 +54,58 @@ class TrialRouteTouch extends StatelessWidget {
       final progress =
           (delta.dx * direction.dx + delta.dy * direction.dy) /
           direction.distanceSquared;
-      if (progress < (tap ? .52 : .68)) continue;
-      final distance = tap
-          ? (finger - end).distance
-          : (finger - (start + direction * progress.clamp(0, 1))).distance;
-      final tolerance = tap ? 34.0 : (length * .24).clamp(19.0, 30.0);
+      if (progress < (tap ? .30 : .72)) continue;
+      final distance =
+          (finger - (start + direction * progress.clamp(0, 1))).distance;
+      final tolerance = tap ? 27.0 : (length * .24).clamp(19.0, 26.0);
       if (distance <= tolerance && distance < bestDistance) {
         closest = road;
         bestDistance = distance;
       }
     }
-    if (closest != null) onNext(closest.to);
+    return closest;
+  }
+
+  void _drag(Offset start, Offset end) {
+    if (run.nextDrawingRoads.isEmpty) return;
+    var from = run.drawingEnd;
+    var previous = _previousInDrag;
+    final destinations = <String>[];
+    final samples = math.max(1, ((end - start).distance / 10).ceil());
+    for (var i = 1; i <= samples; i++) {
+      final point = Offset.lerp(start, end, i / samples)!;
+      final road = _snap(point, from, tap: false, skip: previous);
+      if (road == null) continue;
+      destinations.add(road.to);
+      previous = from;
+      from = road.to;
+    }
+    if (destinations.isEmpty) return;
+    widget.onNext(destinations);
+    _previousInDrag = previous;
   }
 
   @override
   Widget build(BuildContext context) {
     final end = _point(run.drawingEnd);
-    final goal = run.unconnectedStops.firstOrNull ?? run.cargo.lastOrNull;
+    final goal = run.nextDrawingStop;
     return GestureDetector(
       key: const ValueKey('trial-draw-gesture'),
       behavior: HitTestBehavior.opaque,
       dragStartBehavior: DragStartBehavior.down,
-      onTapUp: (details) => _snap(details.localPosition, tap: true),
-      onPanStart: (details) => _snap(details.localPosition, tap: false),
-      onPanUpdate: (details) {
-        // Walk the finger's last movement in small steps so a fast swipe
-        // can cross several intersections without skipping over a turn.
-        final steps = math.max(1, (details.delta.distance / 10).ceil());
-        final previous = details.localPosition - details.delta;
-        for (var i = 1; i <= steps; i++) {
-          _snap(previous + details.delta * (i / steps), tap: false);
-        }
+      onTapUp: (details) {
+        if (run.nextDrawingRoads.isEmpty) return;
+        final road = _snap(details.localPosition, run.drawingEnd, tap: true);
+        if (road != null) widget.onNext([road.to]);
       },
+      onPanStart: (_) => _previousInDrag = null,
+      onPanUpdate: (details) =>
+          _drag(details.localPosition - details.delta, details.localPosition),
       child: Stack(
         fit: StackFit.expand,
         children: [
-          child,
-          if (goal != null && !run.drawingComplete && goal.id != run.drawingEnd)
+          widget.child,
+          if (goal != null && goal.id != run.drawingEnd)
             _ring(_point(goal.id), TrialsColors.gold, 26),
           _ring(end, TrialsColors.ink, 25, filled: true),
           for (final road in run.nextDrawingRoads) _roadButton(context, road),
@@ -118,7 +147,7 @@ class TrialRouteTouch extends StatelessWidget {
         : road.isRough
         ? const Color(0xff876244)
         : TrialsColors.tealDeep;
-    final label = labelFor(road.to);
+    final label = widget.labelFor(road.to);
     final tooltip = closed
         ? strings.trialDrawClosedRoad(label)
         : road.isRough
@@ -132,7 +161,7 @@ class TrialRouteTouch extends StatelessWidget {
       child: IconButton(
         key: ValueKey('trial-draw-node-${road.to}'),
         tooltip: tooltip,
-        onPressed: () => onNext(road.to),
+        onPressed: () => widget.onNext([road.to]),
         padding: EdgeInsets.zero,
         icon: DecoratedBox(
           decoration: BoxDecoration(

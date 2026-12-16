@@ -28,27 +28,30 @@ class TrialMap extends StatelessWidget {
     required this.onSelect,
     this.planning = false,
     this.onDrawTo,
+    this.onConnect,
   });
 
   final TrialRun run;
   final ValueChanged<TrialParcel> onSelect;
   final bool planning;
-  final ValueChanged<String>? onDrawTo;
+  final ValueChanged<List<String>>? onDrawTo;
+  final VoidCallback? onConnect;
 
   @override
   Widget build(BuildContext context) {
     final fallback = _FlatTrialMap(
       run: run,
       onSelect: onSelect,
-      showLegend: planning,
-      onDrawTo: onDrawTo,
+      showLegend: planning && !run.level.supportsDrawing,
+      onDrawTo: planning ? onDrawTo : null,
+      onConnect: planning ? onConnect : null,
     );
     return GodotCityView(
       scene: GodotCityView.supported ? _scene(context) : '',
       fallback: fallback,
       progress: run.active == null ? null : run.edgeProgress,
       canRotate: false,
-      preferFlat: planning || run.editingDrawing,
+      preferFlat: planning,
       onSelect: (id) {
         for (final parcel in run.level.parcels) {
           if (parcel.id == id) onSelect(parcel);
@@ -180,12 +183,14 @@ class _FlatTrialMap extends StatelessWidget {
     required this.onSelect,
     required this.showLegend,
     required this.onDrawTo,
+    required this.onConnect,
   });
 
   final TrialRun run;
   final ValueChanged<TrialParcel> onSelect;
   final bool showLegend;
-  final ValueChanged<String>? onDrawTo;
+  final ValueChanged<List<String>>? onDrawTo;
+  final VoidCallback? onConnect;
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
@@ -221,7 +226,7 @@ class _FlatTrialMap extends StatelessWidget {
         );
         return Positioned(
           left: left.toDouble(),
-          top: math.max(2.0, point.dy - (run.editingDrawing ? 39 : 28)),
+          top: math.max(2.0, point.dy - (run.level.supportsDrawing ? 39 : 28)),
           width: width,
           child: Center(
             child: Material(
@@ -267,7 +272,7 @@ class _FlatTrialMap extends StatelessWidget {
                 : const Duration(milliseconds: 620),
             curve: Curves.easeOutCubic,
             builder: (context, reveal, _) => CustomPaint(
-              painter: _TrialPainter(run, project, scale, reveal),
+              painter: _TrialPainter(run, project, scale, reveal, tracing),
             ),
           ),
           label(
@@ -287,7 +292,11 @@ class _FlatTrialMap extends StatelessWidget {
                   : run.cargo.contains(parcel)
                   ? const Color(0xfff4bc61)
                   : const Color(0xfffff5db),
-              !tracing && run.canChoose(parcel) ? () => onSelect(parcel) : null,
+              tracing && parcel == run.nextDrawingStop
+                  ? onConnect
+                  : run.canChoose(parcel)
+                  ? () => onSelect(parcel)
+                  : null,
             ),
           for (final parcel in run.level.parcels)
             if (run.arrivalOf(parcel) case final arrival?)
@@ -349,12 +358,13 @@ class _FlatTrialMap extends StatelessWidget {
 }
 
 class _TrialPainter extends CustomPainter {
-  _TrialPainter(this.run, this.project, this.scale, this.reveal);
+  _TrialPainter(this.run, this.project, this.scale, this.reveal, this.tracing);
 
   final TrialRun run;
   final Offset Function(TrialPoint) project;
   final double scale;
   final double reveal;
+  final bool tracing;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -458,16 +468,20 @@ class _TrialPainter extends CustomPainter {
           ..strokeWidth = scale * 1.28,
       );
     }
-    for (final road in run.nextDrawingRoads) {
-      canvas.drawLine(
-        point(road.from),
-        point(road.to),
-        paint
-          ..color = run.level.isBlocked(road, run.now)
-              ? const Color(0xfff5a58e)
-              : const Color(0xffb5e8cc)
-          ..strokeWidth = math.max(3.0, scale * .32),
-      );
+    if (tracing) {
+      for (final road in run.nextDrawingRoads) {
+        final start = point(road.from);
+        final end = point(road.to);
+        canvas.drawLine(
+          Offset.lerp(start, end, .12)!,
+          Offset.lerp(start, end, .88)!,
+          paint
+            ..color = run.level.isBlocked(road, run.now)
+                ? const Color(0xfff5a58e)
+                : const Color(0xffb5e8cc)
+            ..strokeWidth = math.max(3.0, scale * .32),
+        );
+      }
     }
 
     void trace(

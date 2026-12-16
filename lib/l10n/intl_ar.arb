@@ -640,7 +640,7 @@
   "trialDrawLoad": "حمّل طردًا لبدء رسم المسار",
   "trialDrawReady": "المسار جاهز · تحقق من أوقات التسليم",
   "trialDrawNext": "المحطة التالية · {place}",
-  "trialDrawGesture": "اسحب على الطرق أو اضغط على النقاط المضيئة",
+  "trialDrawGesture": "اضغط على الطريق المضاء أو اسحب بمحاذاته",
   "trialDrawUndo": "تراجع عن الطريق الأخير",
   "trialDrawClear": "امسح المسار",
   "trialDrawWait": "الطريق مغلق · انتظر {seconds} ث",
@@ -651,5 +651,16 @@
   "trialDrawLeft": "الطريق يسارًا",
   "trialDrawRight": "الطريق يمينًا",
   "trialDrawReturn": "تعود المركبة إلى المستودع بعد المحطة الأخيرة.",
-  "trialDrawPlanWait": "الانتظار المتوقع لفتح الطريق · {seconds} ث"
+  "trialDrawPlanWait": "الانتظار المتوقع لفتح الطريق · {seconds} ث",
+  "trialDrawClockStopped": "الوقت متوقف في المستودع · بقي {seconds} ث",
+  "trialDrawConnect": "اربط المسار بـ {place}",
+  "trialDrawView2D": "عرض 2D",
+  "trialDrawView3D": "عرض 3D",
+  "trialDrawIn2D": "انتقل إلى 2D لرسم المسار",
+  "trialDrawUnderway": "الطرود قيد التسليم",
+  "trialDrawTripEnded": "انتهت الرحلة",
+  "trialDrawBridgeClosesAt": "يغلق الجسر عند الثانية {seconds}",
+  "trialDrawBridgeOpensAt": "يفتح الجسر عند الثانية {seconds}",
+  "trialDrawRoadClosesAt": "يغلق الطريق عند الثانية {seconds}",
+  "trialDrawRoadOpensAt": "يفتح الطريق عند الثانية {seconds}"
 }

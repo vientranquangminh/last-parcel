@@ -611,9 +611,10 @@ class TrialPlan {
 }
 
 class TrialRun {
-  TrialRun(this.level);
+  TrialRun(this.level, {this.pauseAtDepot = false});
 
   final DeliveryTrial level;
+  final bool pauseAtDepot;
   final _cargo = <TrialParcel>[];
   final _arrivals = <TrialParcel, TrialArrival>{};
   final _damaged = <TrialParcel>{};
@@ -651,6 +652,7 @@ class TrialRun {
   bool get drawing => _drawing != null;
   bool get followingDrawing => _drivenRoute.isNotEmpty;
   bool get editingDrawing => drawing && atDepot && !paused;
+  bool get planningClockStopped => atDepot && (drawing || pauseAtDepot);
   String get drawingEnd => _drawing?.lastOrNull?.to ?? trialDepot;
 
   List<TrialParcel> get unconnectedStops {
@@ -665,6 +667,10 @@ class TrialRun {
       _cargo.isNotEmpty &&
       unconnectedStops.isEmpty &&
       drawingEnd == _cargo.last.id;
+
+  TrialParcel? get nextDrawingStop => !editingDrawing || drawingComplete
+      ? null
+      : unconnectedStops.firstOrNull ?? _cargo.lastOrNull;
 
   bool get canDispatch =>
       atDepot && !paused && _cargo.isNotEmpty && (!drawing || drawingComplete);
@@ -686,6 +692,63 @@ class TrialRun {
     final road = nextDrawingRoads.where((edge) => edge.to == stop).firstOrNull;
     if (road == null) return false;
     _drawing!.add(road);
+    routeRevision++;
+    return true;
+  }
+
+  /// Suggest a connection from the current draft without changing its roads.
+  List<RoadEdge> get suggestedConnection {
+    final goal = nextDrawingStop;
+    if (goal == null) return const [];
+    var time = now;
+    var delivered = 0;
+    for (final road in _drawing!) {
+      time = _timeAfterRoad(road, time);
+      final stop = _cargo.elementAtOrNull(delivered);
+      if (stop != null && road.to == stop.id) {
+        time = math.max(time, stop.opensAt.toDouble());
+        delivered++;
+      }
+    }
+
+    final safe = _cargo.skip(delivered).any((parcel) => parcel.fragile);
+    final openings = <double>{
+      time,
+      if (level.gate case final gate?) gate.opensAt.toDouble(),
+      for (final closure in level.closures) closure.opensAt.toDouble(),
+    };
+    var best = const <RoadEdge>[];
+    var earliest = double.infinity;
+    for (final opening in openings.where((opening) => opening >= time)) {
+      final roads = level.path(drawingEnd, goal.id, opening, safe: safe);
+      if (roads.isEmpty) continue;
+      final arrival = roads.fold(time, (at, road) => _timeAfterRoad(road, at));
+      if (arrival >= earliest) continue;
+      best = roads;
+      earliest = arrival;
+    }
+    return best;
+  }
+
+  double _timeAfterRoad(RoadEdge road, double from) {
+    var departure = from;
+    while (true) {
+      final opens = level
+          .blockedAt(departure)
+          .where((closure) => closure.matches(road))
+          .fold(
+            departure,
+            (at, closure) => math.max(at, closure.opensAt.toDouble()),
+          );
+      if (opens == departure) return departure + _seconds(road);
+      departure = opens;
+    }
+  }
+
+  bool connectDrawing() {
+    final roads = suggestedConnection;
+    if (roads.isEmpty) return false;
+    _drawing!.addAll(roads);
     routeRevision++;
     return true;
   }
@@ -913,7 +976,7 @@ class TrialRun {
     if (!started ||
         paused ||
         finished ||
-        (drawing && atDepot) ||
+        planningClockStopped ||
         seconds <= 0) {
       return;
     }
@@ -950,7 +1013,7 @@ class TrialRun {
         active = null;
         _arrive();
         _depart();
-        if (drawing && atDepot) break;
+        if (planningClockStopped) break;
       }
     }
     _loadQueuedPickup();

@@ -170,6 +170,57 @@ void main() {
     expect(run.now, parkedAt);
   });
 
+  test('connect extends the draft to each stop and respects the bridge', () {
+    final level = TrialCampaign.forVehicle(
+      TrialCampaign.level(3),
+      TrialVehicle.rentedScooter,
+    );
+    final [market, _, clinic] = level.parcels;
+    final run = TrialRun(level)
+      ..setDrawing(true)
+      ..choose(market)
+      ..choose(clinic);
+    expect(run.drawTo('westBank'), isTrue);
+    expect(run.drawTo('eastBank'), isTrue);
+    expect(run.connectDrawing(), isTrue);
+    expect(run.trail.map((road) => road.to), [
+      'westBank',
+      'eastBank',
+      market.id,
+    ]);
+    expect(run.nextDrawingStop, clinic);
+    expect(run.connectDrawing(), isTrue);
+    expect(run.trail.map((road) => road.to), [
+      'westBank',
+      'eastBank',
+      market.id,
+      'eastBank',
+      'westBank',
+      trialDepot,
+      clinic.id,
+    ]);
+    expect(run.plannedTrip.roadWaitSeconds, 0);
+    expect(run.canDispatch, isTrue);
+    expect(run.connectDrawing(), isFalse);
+  });
+
+  test('the planner stops the clock at the depot in auto mode too', () {
+    final level = TrialCampaign.level(3);
+    final run = TrialRun(level, pauseAtDepot: true);
+    expect(run.planningClockStopped, isTrue);
+    dispatch(run, [2]);
+    expect(run.planningClockStopped, isFalse);
+    run.advance(20);
+    expect(run.planningClockStopped, isTrue);
+    final parkedAt = run.now;
+    expect(parkedAt, lessThan(20));
+    run.advance(4);
+    expect(run.now, parkedAt);
+    dispatch(run, [0]);
+    run.advance(1);
+    expect(run.now, parkedAt + 1);
+  });
+
   test('the same loaded orders clear level 6 only on the paved drawing', () {
     final level = TrialCampaign.forVehicle(
       TrialCampaign.level(6),
