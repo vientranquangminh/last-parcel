@@ -217,6 +217,10 @@ These keep "buy every defense and grow fast" from being the best plan.
 
 ## Look and feel
 
+The level-select header groups John's profile and next goal, wallet, career shortcuts and a visible Shop button.
+These share a common vertical centre on landscape phones and reflow on narrow screens. The Shop stays in landscape on
+phones and uses the same raised cards and colours as Trials, with vehicle appearances and extras grouped separately.
+
 The game looks and moves like a chunky 3D party game in the spirit of Overcooked and Moving Out. UI is a main part of
 the appeal, so plain flat Material screens are not good enough for any player-facing screen.
 

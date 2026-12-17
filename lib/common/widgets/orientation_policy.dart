@@ -82,7 +82,8 @@ class _OrientationPolicyState extends State<OrientationPolicy>
         widget.router != null &&
         (route == null ||
             route == AppRouteName.splash ||
-            route == AppRouteName.trials);
+            route == AppRouteName.trials ||
+            route == AppRouteName.cosmeticShop);
     if (large == _large && landscape == _landscape) return;
     _large = large;
     _landscape = landscape;

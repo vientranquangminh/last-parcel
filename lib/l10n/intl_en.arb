@@ -299,6 +299,7 @@
     "deleteAccountPending": "Account deletion is pending. Try deleting the account again.",
     "deleteAccountDone": "Account and its saved progress deleted.",
     "shopTitle": "Shop",
+    "shopExtras": "Extras",
     "shopGuest": "Sign in to link purchases across devices.",
     "shopScooter": "Sky blue scooter skin",
     "shopDepot": "Supporter depot",

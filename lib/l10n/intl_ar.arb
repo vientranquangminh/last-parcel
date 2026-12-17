@@ -114,6 +114,7 @@
     "deleteAccountPending": "حذف الحساب معلق. حاول حذف الحساب مرة أخرى.",
     "deleteAccountDone": "حُذف الحساب وتقدمه المحفوظ.",
     "shopTitle": "المتجر",
+    "shopExtras": "إضافات",
     "shopGuest": "سجّل الدخول لربط مشترياتك عبر الأجهزة.",
     "shopScooter": "مظهر الدراجة الأزرق",
     "shopDepot": "مستودع الداعم",

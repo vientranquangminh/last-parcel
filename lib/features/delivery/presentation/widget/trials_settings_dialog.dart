@@ -13,7 +13,7 @@ import 'backup_account_sheet.dart';
 import 'trials_dialog.dart';
 import 'trials_effects.dart';
 
-enum TrialsSettingsAction { warehouse, guide, courierLook, shop }
+enum TrialsSettingsAction { warehouse, guide, courierLook }
 
 class TrialsSettingsDialog extends ConsumerWidget {
   const TrialsSettingsDialog({
@@ -141,11 +141,6 @@ class TrialsSettingsDialog extends ConsumerWidget {
                 child: const BackupAccountSheet(showTitle: false),
               ),
             ),
-          ),
-          _SettingTile(
-            icon: Icons.storefront_rounded,
-            title: strings.shopTitle,
-            onTap: () => Navigator.of(context).pop(TrialsSettingsAction.shop),
           ),
           if (courierLook case final active?)
             _SettingTile(
