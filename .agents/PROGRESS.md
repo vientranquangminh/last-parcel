@@ -6,12 +6,12 @@ Snapshot of where the project stands, for the next agent. **Product direction:**
 pull requests before you start. Architecture and file locations are in [CONTEXT.md](CONTEXT.md); conventions are in
 [CLAUDE.md](../CLAUDE.md).
 
-Last updated 2026-12-17 after the centered splash update (#91) reached staging build 38.
+Last updated 2026-12-17 after the interactive onboarding update (#93) reached staging build 39.
 
 ## Start here
 
-- Install staging build 38 at `1abc82c` from [Firebase App Distribution](https://appdistribution.firebase.google.com/testerapps/1:257870871135:android:5ae5165fa4910d3d0079ea/releases/4do3kvist6oeo)
-  ([run 50030189893](https://github.com/vientranquangminh/last-parcel/actions/runs/50030189893) passed analysis, tests, signed APK build and distribution).
+- Install staging build 39 at `a97f8de` from [Firebase App Distribution](https://appdistribution.firebase.google.com/testerapps/1:257870871135:android:5ae5165fa4910d3d0079ea/releases/2pc3nr4vli418)
+  ([run 50114026380](https://github.com/vientranquangminh/last-parcel/actions/runs/50114026380) passed analysis, tests, signed APK build and distribution).
   Open **How to play** in Settings from the level-select road to replay the walkthrough on an existing save.
 - What a new player sees, in order: the prologue and cast (`career_story.dart`), the level-select road
   (`career_road.dart`), the briefing before each level (`career_briefing.dart`), the level itself
@@ -99,16 +99,16 @@ Working together:
 
 | Check | Last result |
 | --- | --- |
-| `flutter analyze` | No issues on `1abc82c` (#91) |
-| `flutter test` | 176 passed, including centered startup with asymmetric system insets, the portrait fallback with enlarged text, landscape routing and tap-to-skip |
+| `flutter analyze` | No issues on `a97f8de` (#93) |
+| `flutter test` | 177 passed, including the first-route demo, exact bridge times in the briefing, touch access through the guide and short-turn recovery without crossing blocks |
 | Godot `campaign_map_test.gd`, `delivery_test.gd` | Both passed on Godot 4.5.1, including the cargo label, depot cue, frog motion, toast pop and reduced motion |
 | Exported 3D renderer | Rendered the Carrot Courier at 2/2 and 0/2 and previewed the frog and toaster on the exported map. Separate audits checked 904 exact-stroke schedules and 908 landmark locations |
 | Career, economy and rush simulators | All four career strategies retired with five breakdowns in each. Balanced: 330 plays without videos, 292 with videos. Economy and Rush passed in the earlier staging 9 follow-up |
 | Firestore rules emulator | 32 of 32 passed. Rules deployed by workflow run 49259078180 |
-| Flutter screen render | Splash inspected at 854×404, 740×344 and 390×760 logical pixels. The level selector and shop were also rendered for build 37 |
+| Flutter screen render | Vietnamese first-stroke, bridge and rough-road lessons inspected at 854×404 logical pixels. Splash and career shop inspected in builds 38 and 37 |
 | Native launch resources | Android resources compiled and linked with AAPT2. iOS storyboard centre constraints and three image scales checked |
-| Latest staging build | 38 at `1abc82c` (#91). [Firebase APK](https://appdistribution.firebase.google.com/testerapps/1:257870871135:android:5ae5165fa4910d3d0079ea/releases/4do3kvist6oeo) · [Workflow](https://github.com/vientranquangminh/last-parcel/actions/runs/50030189893) |
-| Physical Android device | Pending: cold start and transition to Trials on the playtest phone, level selector and shop layout from build 37, and live billing in a licensed Play test track |
+| Latest staging build | 39 at `a97f8de` (#93). [Firebase APK](https://appdistribution.firebase.google.com/testerapps/1:257870871135:android:5ae5165fa4910d3d0079ea/releases/2pc3nr4vli418) · [Workflow](https://github.com/vientranquangminh/last-parcel/actions/runs/50114026380) |
+| Physical Android device | Pending: watch a first-time player draw, release and re-grab on a phone, then use the bridge and fragile cargo examples. Live Play billing remains pending |
 
 ## What is on `main`
 
@@ -156,6 +156,7 @@ Working together:
 | #87 | Animated carrot, frog, and toaster appearances with saved selection and unchanged vehicle performance |
 | #89 | Aligned career header, visible level-select Shop entry, landscape catalog, and in-bounds current level marker |
 | #91 | Centered splash with shared parcel artwork and ink background in Flutter and native launch screens |
+| #93 | On-map first-stroke demo, replayable briefing rules based on level data, and more forgiving touch drawing |
 
 Checkpoint schema is 8. The district gates are unchanged: Commercial from day 6 with 8 on-time deliveries, Industrial
 from day 16 with 30.
@@ -356,7 +357,7 @@ Status values: planned, in progress (branch), done (PR).
 | S25 | Add saved vehicle appearances, expressive novelty animations and staging previews with reduced-motion support | done (#87) |
 | S26 | Align the responsive career header, surface the Shop on level select, and make the Shop a landscape screen in the Trials style | done (#89) |
 | S27 | Center and simplify the landscape splash, using shared parcel artwork and the career palette on native and Flutter launches | done (#91) |
-| S28 | Teach the first hand-drawn route with an on-map example, explain active conditions before departure, and make stroke recovery easier | in progress (`feature/interactive-trials-onboarding`) |
+| S28 | Teach the first hand-drawn route with an on-map example, explain active conditions before departure, and make stroke recovery easier | done (#93) |
 
 Scoring and solvability follow-up is done in #67. The fix comes from the level 6 device report. The rented scooter used to lower all three thresholds to
 one on-time parcel. Three stars now require all parcels on time and intact. The current campaign has a tested perfect
@@ -423,6 +424,12 @@ in-game models. The current stop's name, portrait and vehicle badge stay inside 
 Build 38 uses the in-game parcel and cream wordmark over the campaign ink background. The lockup stays centered
 with landscape system insets, and the Flutter hold lasts 800 ms. The native Android and iOS launch screens use
 the same parcel and ink color.
+
+Build 39 shows a finger demonstration on level 1. Players can replay it with **How to play** from Settings.
+Level briefings include **Watch examples** and the planner has a rulebook button. Try level 2 for vehicle capacity
+and timed receivers, level 3 for the bridge, and level 4 for fragile cargo. The current level determines what the
+client shows for closures, release times, capacity, fees and weather. On a phone, check that lifting and grabbing
+the end dot again continues the same plan, and that a tight turn can stay inside its connected roads.
 
 Other open work, not part of the story roadmap yet:
 
