@@ -15,6 +15,7 @@ class CareerRun {
   int played = 0;
   int debts = 0;
   int maxDebt = 0;
+  int breakdowns = 0;
   int adsWatched = 0;
   bool retired = false;
   final stageEnds = <int>[];
@@ -37,6 +38,11 @@ CareerRun simulate(Strategy strategy) {
   int totalStars() => stars.values.fold(0, (total, value) => total + value);
 
   void spend(int level) {
+    for (final vehicle in career.repairBills.keys.toList()) {
+      final bill = career.repairBills[vehicle]!;
+      // Leave some working cash for insurance and other unexpected costs.
+      if (career.savings >= bill * 2) career.repairVehicle(vehicle);
+    }
     while (true) {
       final goal = career.nextGoal;
       if (goal == null) return;
@@ -103,15 +109,33 @@ CareerRun simulate(Strategy strategy) {
       newMedal: medal,
       replay: replay,
     );
+    final debtBefore = career.debt;
+    final loss = career.strike(
+      number: number,
+      onTime: onTime,
+      parcels: parcels,
+    );
+    final setback = earned > 0 && before == 0
+        ? career.applyFleetSetback(number, level.vehicle)
+        : null;
+    if (setback != null) run.breakdowns++;
     final day = 'd${run.played ~/ _levelsPerDay}';
     if (strategy == Strategy.balancedAds && career.canWatchAd(day)) {
-      career
-        ..watchAd(day)
-        ..boostPayout(payout);
-      run.adsWatched++;
+      final boost = (payout.deliveries * Career.adBoost).round();
+      final refund = (loss?.total ?? 0) ~/ 2;
+      final repair = (setback?.repairCost ?? 0) ~/ 2;
+      if (repair > boost && repair >= refund) {
+        career.discountRepair(setback!.vehicle);
+      } else if (refund > boost) {
+        career.refund(loss!);
+      } else if (boost > 0) {
+        career.boostPayout(payout);
+      }
+      if (math.max(boost, math.max(refund, repair)) > 0) {
+        career.watchAd(day);
+        run.adsWatched++;
+      }
     }
-    final debtBefore = career.debt;
-    career.strike(number: number, onTime: onTime, parcels: parcels);
     if (career.debt > debtBefore) run.debts++;
     run.maxDebt = math.max(run.maxDebt, career.debt);
   }
@@ -157,7 +181,7 @@ void main() {
     stdout.writeln(
       '${run.strategy.name.padRight(12)} played ${run.played.toString().padLeft(4)}'
       '  stages ${run.stageEnds}  debts ${run.debts}  max debt ${run.maxDebt}'
-      '  ads ${run.adsWatched}  retired ${run.retired}  savings ${run.savingsAt}',
+      '  breakdowns ${run.breakdowns}  ads ${run.adsWatched}  retired ${run.retired}  savings ${run.savingsAt}',
     );
   }
   final balanced = runs[Strategy.balanced]!;
