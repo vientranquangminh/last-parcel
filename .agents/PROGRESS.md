@@ -6,12 +6,12 @@ Snapshot of where the project stands, for the next agent. **Product direction:**
 pull requests before you start. Architecture and file locations are in [CONTEXT.md](CONTEXT.md); conventions are in
 [CLAUDE.md](../CLAUDE.md).
 
-Last updated 2026-12-17 after the career header and landscape shop update (#89) reached staging build 37.
+Last updated 2026-12-17 after the centered splash update (#91) reached staging build 38.
 
 ## Start here
 
-- Install staging build 37 at `a53616a` from [Firebase App Distribution](https://appdistribution.firebase.google.com/testerapps/1:257870871135:android:5ae5165fa4910d3d0079ea/releases/5rqvt869re2hg)
-  ([run 50000413581](https://github.com/vientranquangminh/last-parcel/actions/runs/50000413581) passed analysis, tests, signed APK build and distribution).
+- Install staging build 38 at `1abc82c` from [Firebase App Distribution](https://appdistribution.firebase.google.com/testerapps/1:257870871135:android:5ae5165fa4910d3d0079ea/releases/4do3kvist6oeo)
+  ([run 50030189893](https://github.com/vientranquangminh/last-parcel/actions/runs/50030189893) passed analysis, tests, signed APK build and distribution).
   Open **How to play** in Settings from the level-select road to replay the walkthrough on an existing save.
 - What a new player sees, in order: the prologue and cast (`career_story.dart`), the level-select road
   (`career_road.dart`), the briefing before each level (`career_briefing.dart`), the level itself
@@ -99,15 +99,16 @@ Working together:
 
 | Check | Last result |
 | --- | --- |
-| `flutter analyze` | No issues on `a53616a` (#89) |
-| `flutter test` | 175 passed, including career header geometry, current marker bounds, direct shop navigation, product controls and restoring orientation after returning to the warehouse |
+| `flutter analyze` | No issues on `1abc82c` (#91) |
+| `flutter test` | 176 passed, including centered startup with asymmetric system insets, the portrait fallback with enlarged text, landscape routing and tap-to-skip |
 | Godot `campaign_map_test.gd`, `delivery_test.gd` | Both passed on Godot 4.5.1, including the cargo label, depot cue, frog motion, toast pop and reduced motion |
 | Exported 3D renderer | Rendered the Carrot Courier at 2/2 and 0/2 and previewed the frog and toaster on the exported map. Separate audits checked 904 exact-stroke schedules and 908 landmark locations |
 | Career, economy and rush simulators | All four career strategies retired with five breakdowns in each. Balanced: 330 plays without videos, 292 with videos. Economy and Rush passed in the earlier staging 9 follow-up |
 | Firestore rules emulator | 32 of 32 passed. Rules deployed by workflow run 49259078180 |
-| Flutter screen render | Checked the level selector and shop in English and Vietnamese at 854×404 logical pixels, at 740×344, and in a 390-pixel-wide view with enlarged text |
-| Latest staging build | 37 at `a53616a` (#89). [Firebase APK](https://appdistribution.firebase.google.com/testerapps/1:257870871135:android:5ae5165fa4910d3d0079ea/releases/5rqvt869re2hg) · [Workflow](https://github.com/vientranquangminh/last-parcel/actions/runs/50000413581) |
-| Physical Android device | Pending: check the aligned header and landscape shop on the playtest phone. Verify purchase and restore in a licensed Play test track |
+| Flutter screen render | Splash inspected at 854×404, 740×344 and 390×760 logical pixels. The level selector and shop were also rendered for build 37 |
+| Native launch resources | Android resources compiled and linked with AAPT2. iOS storyboard centre constraints and three image scales checked |
+| Latest staging build | 38 at `1abc82c` (#91). [Firebase APK](https://appdistribution.firebase.google.com/testerapps/1:257870871135:android:5ae5165fa4910d3d0079ea/releases/4do3kvist6oeo) · [Workflow](https://github.com/vientranquangminh/last-parcel/actions/runs/50030189893) |
+| Physical Android device | Pending: cold start and transition to Trials on the playtest phone, level selector and shop layout from build 37, and live billing in a licensed Play test track |
 
 ## What is on `main`
 
@@ -154,6 +155,7 @@ Working together:
 | #86 | Lower van and truck repair costs; career simulation now covers breakdowns and recovery videos |
 | #87 | Animated carrot, frog, and toaster appearances with saved selection and unchanged vehicle performance |
 | #89 | Aligned career header, visible level-select Shop entry, landscape catalog, and in-bounds current level marker |
+| #91 | Centered splash with shared parcel artwork and ink background in Flutter and native launch screens |
 
 Checkpoint schema is 8. The district gates are unchanged: Commercial from day 6 with 8 on-time deliveries, Industrial
 from day 16 with 30.
@@ -353,7 +355,7 @@ Status values: planned, in progress (branch), done (PR).
 | S24 | Expand Company maps with more intersections, new one-way or timed roads, and additional cargo while validating free three-star routes | planned |
 | S25 | Add saved vehicle appearances, expressive novelty animations and staging previews with reduced-motion support | done (#87) |
 | S26 | Align the responsive career header, surface the Shop on level select, and make the Shop a landscape screen in the Trials style | done (#89) |
-| S27 | Center and simplify the landscape splash, using shared parcel artwork and the career palette on native and Flutter launches | in progress (`feature/centered-game-splash`) |
+| S27 | Center and simplify the landscape splash, using shared parcel artwork and the career palette on native and Flutter launches | done (#91) |
 
 Scoring and solvability follow-up is done in #67. The fix comes from the level 6 device report. The rented scooter used to lower all three thresholds to
 one on-time parcel. Three stars now require all parcels on time and intact. The current campaign has a tested perfect
@@ -416,6 +418,10 @@ the economy still needs device data and wider sampling before adding coin packs.
 Build 37 puts **Shop** beside the level-select career controls. Phones stay in landscape as the player opens the
 shop from the career. The catalog separates vehicle appearances and extras into raised cards, using renders of the
 in-game models. The current stop's name, portrait and vehicle badge stay inside the road viewport.
+
+Build 38 uses the in-game parcel and cream wordmark over the campaign ink background. The lockup stays centered
+with landscape system insets, and the Flutter hold lasts 800 ms. The native Android and iOS launch screens use
+the same parcel and ink color.
 
 Other open work, not part of the story roadmap yet:
 
