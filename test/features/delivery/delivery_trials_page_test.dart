@@ -42,6 +42,15 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('trial-continue')));
     await tester.pumpAndSettle();
+    expect(
+      find.textContaining('Bridge closes at 9s · reopens at 31s'),
+      findsOneWidget,
+    );
+    await tester.tap(find.byKey(const ValueKey('trial-show-examples')));
+    await tester.pumpAndSettle();
+    expect(find.text('9–31s'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('trial-lesson-done')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('career-briefing-start')));
     await tester.pumpAndSettle();
 
@@ -452,8 +461,13 @@ void main() {
     await tester.pumpAndSettle();
     final coach = find.byKey(const ValueKey('trial-walkthrough'));
     expect(coach, findsOneWidget);
+    expect(find.byKey(const ValueKey('trial-draw-demo')), findsOneWidget);
     expect(find.text('A · Bakery'), findsNothing);
     await _stroke(tester, ['corner', 'bakery']);
+    expect(
+      tester.widget<TrialMap>(find.byType(TrialMap)).run.canDispatch,
+      isTrue,
+    );
     expect(find.text('Dispatch'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('trial-dispatch')));
     await tester.pump();
@@ -740,7 +754,10 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('trial-level-4')));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('career-briefing')), findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey('career-briefing-insure')));
+    final insure = find.byKey(const ValueKey('career-briefing-insure'));
+    await tester.ensureVisible(insure);
+    await tester.pumpAndSettle();
+    await tester.tap(insure);
     await tester.pumpAndSettle();
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.getString('career_v1'), contains('"insured":true'));

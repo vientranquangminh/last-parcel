@@ -112,6 +112,11 @@ A drawn line can pass through the depot to reload and continues to its last poin
 groups stops by trip and shows how many slots they use. If the remaining parcels do not fit, the depot highlights
 the reload location. Passing through the depot starts the next load with empty slots. Oversized parcels still use
 two slots. During manual planning, road and receiver schedules, parcel requirements and permit prices stay visible.
+The first guide demonstrates one stroke on the actual practice board. Level briefings name the active restrictions
+and offer replayable examples. The same rules can be opened again from the planning toolbar. A revealed disaster
+explains its effect and any updated conditions before the player plans. Timings and fees come from the current level.
+Grab the end dot again to resume a stroke. A short, connected turn can round the corner when two touch samples miss the
+junction, while a stroke across a block still stops at the road edge.
 Players learn whether deliveries are early, late, or damaged when the courier drives the route. During playback,
 the panel shows the parcels currently on board. The number of used slots follows the courier in both views and
 the depot pulses when an empty vehicle is returning for another load. **Canal Pass**

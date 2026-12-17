@@ -864,9 +864,9 @@ class TrialRun {
     if (editingDrawing) _stroke!.begin();
   }
 
-  bool drawToPoint(TrialRoutePoint point) {
+  bool drawToPoint(TrialRoutePoint point, {bool softenCorner = false}) {
     if (!editingDrawing) return false;
-    final move = _stroke!.add(point);
+    final move = _stroke!.add(point, softenCorner: softenCorner);
     if (move.changed) routeRevision++;
     return move.accepted;
   }
