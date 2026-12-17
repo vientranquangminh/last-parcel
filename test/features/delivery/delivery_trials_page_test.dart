@@ -165,6 +165,89 @@ void main() {
     expect(trace.run.finished, isTrue);
   });
 
+  testWidgets(
+    'manual planning shows reloads and reveals lateness only during the run',
+    (tester) async {
+      SharedPreferences.setMockInitialValues({
+        ..._told,
+        'trial_stars_1': 3,
+        'trial_stars_2': 3,
+      });
+      tester.view.physicalSize = const Size(1000, 560);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await tester.pumpWidget(
+        const MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: DeliveryTrialsPage(),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('trial-continue')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('career-briefing-start')));
+      await tester.pumpAndSettle();
+      final layer = find.byKey(const ValueKey('trial-draw-gesture'));
+      final renderer = tester.widget<TrialRouteTouch>(
+        find.byType(TrialRouteTouch),
+      );
+      final run = renderer.run;
+      Offset point(String id) =>
+          tester.getTopLeft(layer) + renderer.project(run.level.points[id]!);
+      expect(find.text('Trip 1 · 0/2 slots'), findsOneWidget);
+      final finger = await tester.startGesture(point('depot'));
+      await finger.moveTo(point('market'));
+      await tester.pump();
+      expect(find.text('Trip 1 · 1/2 slots'), findsOneWidget);
+      await finger.moveTo(point('bakery'));
+      await tester.pump();
+      expect(find.text('Trip 1 · 2/2 slots'), findsOneWidget);
+      expect(
+        find.text('No remaining parcel fits. Draw to the depot to reload.'),
+        findsOneWidget,
+      );
+      expect(find.text('Reload here'), findsOneWidget);
+      expect(run.canDispatch, isFalse);
+      await finger.moveTo(point('market'));
+      await finger.moveTo(point('depot'));
+      await tester.pump();
+      expect(find.text('Trip 2 · 0/2 slots'), findsOneWidget);
+      expect(find.text('Reload here'), findsNothing);
+      await finger.moveTo(point('clinic'));
+      await finger.up();
+      await tester.pumpAndSettle();
+
+      final clinic = run.level.parcels.singleWhere(
+        (parcel) => parcel.id == 'clinic',
+      );
+      expect(run.plannedTrip.roadWaitSeconds, greaterThan(0));
+      expect(run.plannedTrip.arrivals[clinic]?.onTime(clinic), isFalse);
+      expect(find.text('Planned trips · 2'), findsOneWidget);
+      expect(find.text('3 parcels'), findsOneWidget);
+      expect(find.text('Trip 1'), findsOneWidget);
+      expect(find.text('Trip 2'), findsOneWidget);
+      expect(find.textContaining('ETA'), findsNothing);
+      expect(find.textContaining('Expected road wait'), findsNothing);
+      expect(find.textContaining('late'), findsNothing);
+      expect(find.text('Bridge closes at 9s · reopens at 31s'), findsOneWidget);
+      expect(find.textContaining('Receives'), findsOneWidget);
+
+      await tester.tap(find.byKey(const ValueKey('trial-dispatch')));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.text('On board · 2/2 slots'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 13));
+      expect(find.textContaining('Road closed · waiting'), findsOneWidget);
+      expect(find.textContaining(RegExp(r'[0-9]+s late')), findsNothing);
+      await tester.pump(const Duration(seconds: 35));
+      await tester.pumpAndSettle();
+      expect(run.arrivalOf(clinic)?.onTime(clinic), isFalse);
+      expect(find.textContaining(RegExp(r'[0-9]+s late')), findsOneWidget);
+    },
+  );
+
   for (final balance in [0, 12]) {
     testWidgets(
       'the canal pass checks and spends the saved coins ($balance starting)',

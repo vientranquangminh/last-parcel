@@ -341,6 +341,7 @@ Status values: planned, in progress (branch), done (PR).
 | S18 | Restore automatic routing and drive the exact hand-drawn street path in both map views | done (#79) |
 | S19 | Make hand drawing the core in levels 3–11, move playback and tips to 3D after dispatch, and add verified toll and roadworks challenges | done (#81) |
 | S20 | Extend hand drawing to later chapters as each route, vehicle, and disaster schedule is verified. Add new layouts with one-way streets or time-limited access as playtests justify them | planned |
+| S21 | Show trip capacity, depot reloads and load groups, and reveal manual delivery outcomes during playback | in progress (`feature/career-load-clarity`) |
 
 Scoring and solvability follow-up is done in #67. The fix comes from the level 6 device report. The rented scooter used to lower all three thresholds to
 one on-time parcel. Three stars now require all parcels on time and intact. The current campaign has a tested perfect

@@ -236,6 +236,31 @@ void main() {
     expect(run.arrivalOf(market)?.time, closeTo(forecast[market]!.time, .0001));
   });
 
+  test('one oversized parcel fills a two-slot trip until the line returns to the depot', () {
+    final level = TrialCampaign.forDrawnRoute(TrialCampaign.level(8));
+    final run = TrialRun(level, drawRoute: true);
+    final bakery = level.parcels.first;
+    expect(bakery.slots, 2);
+    expect(run.drawingTripNumber, 1);
+    expect(run.drawToPoint(level.points[bakery.id]!), isTrue);
+    expect(run.drawingOrders, [bakery]);
+    expect(run.drawingLoadedSlots, 2);
+    expect(run.drawingNeedsReload, isTrue);
+    expect(run.canDispatch, isFalse);
+    expect(run.drawToPoint(level.points[trialDepot]!), isTrue);
+    expect(run.drawingTripNumber, 2);
+    expect(run.drawingLoadedSlots, 0);
+    expect(run.drawingNeedsReload, isFalse);
+    for (final id in ['florist', 'market']) {
+      expect(run.drawToPoint(level.points[id]!), isTrue);
+    }
+    expect(run.drawingLoads.map((load) => load.map((parcel) => parcel.id)), [
+      ['bakery'],
+      ['florist', 'market'],
+    ]);
+    expect(run.canDispatch, isTrue);
+  });
+
   test('both full-route levels can earn a medal with every vehicle', () {
     final routes = {
       3: [

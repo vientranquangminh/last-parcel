@@ -111,8 +111,12 @@ The 2D plan shows closing and reopening times, delivery windows, pickup releases
 Players can preview the 3D city and return to the 2D plan without losing the draft. **Dispatch** switches to the
 3D view for playback and tap-to-collect tips.
 
-A drawn line can pass through the depot to reload and continues to its last point on one dispatch. The forecast
-and actual courier use the same line, including waits for a road, receiver, or express pickup. **Canal Pass**
+A drawn line can pass through the depot to reload and continues to its last point on one dispatch. The planner
+groups stops by trip and shows how many slots they use. If the remaining parcels do not fit, the depot highlights
+the reload location. Passing through the depot starts the next load with empty slots. Oversized parcels still use
+two slots. During manual planning, road and receiver schedules, parcel requirements and permit prices stay visible.
+Players learn whether deliveries are early, late, or damaged when the courier drives the route. During playback,
+the panel shows the parcels currently on board. **Canal Pass**
 adds a three-island layout with an optional four-coin shortcut. The player sees and pays for one pass when
 dispatching a route that uses it. That pass covers every crossing in the attempt. The lower crossing works
 without a pass, and automatic routes use free roads. **Hillside Works** adds a terraced layout with staggered

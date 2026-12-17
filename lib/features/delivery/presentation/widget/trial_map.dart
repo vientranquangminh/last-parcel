@@ -311,7 +311,9 @@ class _FlatTrialMap extends StatelessWidget {
           label(
             trialDepot,
             run.level.depotSite ?? run.level.points[trialDepot]!,
-            context.localization.deliveryDepot,
+            tracing && run.drawingNeedsReload
+                ? rules.trialDrawReloadPin
+                : rules.deliveryDepot,
             tracing && run.drawingNeedsReload
                 ? const Color(0xfff4bc61)
                 : const Color(0xffc8eee4),
@@ -623,6 +625,13 @@ class _TrialPainter extends CustomPainter {
       trace(fork.detour, const Color(0xff92dbbf), scale * .27);
     }
     final depot = project(run.level.points[trialDepot]!);
+    if (marks && run.drawingNeedsReload) {
+      canvas.drawCircle(
+        depot,
+        math.max(12, scale * 1.12),
+        paint..color = const Color(0xffffca6c),
+      );
+    }
     canvas.drawCircle(
       depot,
       scale * .94,

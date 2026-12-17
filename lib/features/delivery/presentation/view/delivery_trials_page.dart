@@ -850,6 +850,11 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
     }
     if (run.started) {
       if (run.queuedPickup != null) return strings.trialExpressQueued;
+      if (run.followingDrawing &&
+          run.cargo.isEmpty &&
+          run.level.parcels.any((parcel) => run.arrivalOf(parcel) == null)) {
+        return strings.trialDriveBackForCargo;
+      }
       if (!run.atDepot) return strings.trialDriving;
       return strings.trialReload;
     }
@@ -1094,15 +1099,8 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
             run.level.parcels.length,
           );
     final hasRoads = run.editingDrawing && run.trail.isNotEmpty;
-    final roadWait = run.editingDrawing && run.drawingComplete
-        ? run.plannedTrip.roadWaitSeconds
-        : 0;
     final instruction = run.drawingComplete
-        ? (roadWait > 0
-              ? strings.trialDrawPlanWait(roadWait)
-              : strings.trialDrawOneDispatch)
-        : !_planningMap
-        ? strings.trialDrawIn2D
+        ? strings.trialDrawOneDispatch
         : run.drawingNeedsReload
         ? strings.trialDrawReload
         : strings.trialDrawGesture;
@@ -1597,15 +1595,22 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
     final canEditOnMap = !level.supportsDrawing || !run.atDepot || _planningMap;
     final fare = run.atDepot ? run.drawnPassCost : 0;
     final canPay = fare == 0 || fare <= _career.savings;
-    final estimates = run.plannedTrip.arrivals;
+    final estimates = run.drawing
+        ? const <TrialParcel, TrialArrival>{}
+        : run.plannedTrip.arrivals;
     final drawnOrders = run.editingDrawing
         ? run.drawingOrders.toSet()
         : const <TrialParcel>{};
+    final drawnLoads = run.editingDrawing
+        ? run.drawingLoads.toList()
+        : const <List<TrialParcel>>[];
     final result = run.finished;
     final pending = level.parcels.where(
       (parcel) =>
           run.arrivalOf(parcel) == null &&
-          (!run.atDepot || !cargo.contains(parcel)) &&
+          (result ||
+              !(run.atDepot || run.followingDrawing) ||
+              !cargo.contains(parcel)) &&
           !drawnOrders.contains(parcel),
     );
     final delivered =
@@ -1620,9 +1625,9 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
         status: _parcelStatus(context, run, parcel, estimates[parcel]),
         outcome: run.arrivalOf(parcel)?.outcomeFor(parcel),
         forecastWarning:
+            !run.drawing &&
             run.atDepot &&
-            (!run.drawing || run.drawingComplete) &&
-            (cargo.contains(parcel) || drawnOrders.contains(parcel)) &&
+            cargo.contains(parcel) &&
             estimates[parcel]?.onTime(parcel) != true,
         selected: cargo.contains(parcel) || drawnOrders.contains(parcel),
         canSelect: canEditOnMap && run.canChoose(parcel),
@@ -1674,7 +1679,9 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
               children: [
                 Expanded(
                   child: Text(
-                    strings.trialOnTime(run.onTime, level.parcels.length),
+                    run.editingDrawing
+                        ? strings.trialDrawTotalParcels(level.parcels.length)
+                        : strings.trialOnTime(run.onTime, level.parcels.length),
                     style: const TextStyle(
                       color: _ink,
                       fontWeight: FontWeight.w900,
@@ -1713,6 +1720,24 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
               ],
             ),
             const Divider(height: 9, color: Color(0xffdbcdae)),
+            if (run.editingDrawing)
+              _DraftLoadCard(
+                title: run.drawingComplete
+                    ? strings.trialDrawLoadCount(drawnLoads.length)
+                    : strings.trialDrawLoadTitle(
+                        run.drawingTripNumber,
+                        run.drawingLoadedSlots,
+                        run.capacity,
+                      ),
+                detail: run.drawingComplete
+                    ? (drawnLoads.length > 1
+                          ? strings.trialDrawReloadOnRoute
+                          : null)
+                    : run.drawingNeedsReload
+                    ? strings.trialDrawLoadBlocked
+                    : strings.trialDrawLoadRule,
+                needsReload: run.drawingNeedsReload,
+              ),
             Expanded(
               child: ListView(
                 padding: EdgeInsets.zero,
@@ -1752,19 +1777,30 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
                         label: strings.trialPassOptional(pass.coins),
                       ),
                   ],
-                  if (drawnOrders.isNotEmpty) ...[
-                    _OrderSection(title: strings.trialDrawOrder),
-                    for (final parcel in drawnOrders) row(parcel),
+                  for (final (index, load) in drawnLoads.indexed) ...[
+                    _OrderSection(title: strings.trialDrawLeg(index + 1)),
+                    for (final parcel in load) row(parcel),
                   ],
                   if (run.atDepot && cargo.isNotEmpty) ...[
                     if (_guide == null)
                       _OrderSection(title: strings.trialCurrentTrip),
                     for (final parcel in cargo) row(parcel),
                   ],
+                  if (!result && run.followingDrawing && cargo.isNotEmpty) ...[
+                    _OrderSection(
+                      title: strings.trialDriveLoad(
+                        run.loadedSlots,
+                        run.capacity,
+                      ),
+                    ),
+                    for (final parcel in cargo) row(parcel),
+                  ],
                   if (pending.isNotEmpty) ...[
                     _OrderSection(
                       title: result
                           ? strings.trialUndelivered
+                          : run.editingDrawing
+                          ? strings.trialDrawUnplanned
                           : level.requiresEveryParcel
                           ? strings.trialAllOnTime
                           : strings.trialPending,
@@ -1955,13 +1991,10 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
       if (parcel.fragile) strings.trialFragile,
       if (dry != null)
         dry > 0 ? strings.careerDry(dry.ceil()) : strings.careerSoaked,
-      if (estimate == null &&
-          run.editingDrawing &&
-          run.drawingOrders.contains(parcel))
-        if (run.drawingComplete)
-          strings.trialPlanMissed
-        else
-          strings.trialDrawScheduled,
+      if (run.editingDrawing &&
+          !run.drawingOrders.contains(parcel) &&
+          !run.drawingCanFit(parcel))
+        strings.trialDrawLoadLater,
       if (estimate case final estimate?)
         if (estimate.damaged)
           strings.trialPlanDamage
@@ -1969,9 +2002,7 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
           strings.trialPlanLate(estimate.time.ceil())
         else
           strings.trialEta(estimate.time.ceil())
-      else if (run.atDepot &&
-          (!run.drawing || run.drawingComplete) &&
-          run.cargo.contains(parcel))
+      else if (!run.drawing && run.atDepot && run.cargo.contains(parcel))
         strings.trialPlanMissed,
       if (parcel.pickupAt > 0 && !run.cargo.contains(parcel))
         if (run.queuedPickup == parcel)
@@ -2099,6 +2130,75 @@ class _RoadCondition extends StatelessWidget {
           ),
         ),
       ],
+    ),
+  );
+}
+
+class _DraftLoadCard extends StatelessWidget {
+  const _DraftLoadCard({
+    required this.title,
+    required this.detail,
+    required this.needsReload,
+  });
+
+  final String title;
+  final String? detail;
+  final bool needsReload;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 5),
+    child: DecoratedBox(
+      key: const ValueKey('trial-draft-load'),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(9),
+        color: needsReload ? const Color(0xffffdfa1) : const Color(0xffd9eee3),
+        border: Border.all(
+          color: needsReload
+              ? const Color(0xffc68939)
+              : const Color(0xff9bcfbd),
+        ),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(
+              needsReload
+                  ? Icons.warehouse_rounded
+                  : Icons.local_shipping_rounded,
+              size: 17,
+              color: TrialsColors.ink,
+            ),
+            const SizedBox(width: 6),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: const TextStyle(
+                      color: TrialsColors.ink,
+                      fontWeight: FontWeight.w900,
+                      fontSize: 13,
+                    ),
+                  ),
+                  if (detail case final text?)
+                    Text(
+                      text,
+                      style: const TextStyle(
+                        color: TrialsColors.ink,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
     ),
   );
 }
