@@ -85,6 +85,18 @@ class TrialGate {
       (edge.from == to && edge.to == from);
 }
 
+class TrialPass {
+  const TrialPass(this.from, this.to, this.coins);
+
+  final String from;
+  final String to;
+  final int coins;
+
+  bool matches(RoadEdge road) =>
+      (road.from == from && road.to == to) ||
+      (road.from == to && road.to == from);
+}
+
 enum TrialHazardKind { rain, flood, storm, quake, heat }
 
 /// Weather or disaster rules a story level is played under.
@@ -119,6 +131,7 @@ class DeliveryTrial {
     this.gate,
     this.depotSite,
     this.closures = const [],
+    this.passes = const [],
     this.hazard,
     this.vehicle = TrialVehicle.scooter,
   }) {
@@ -152,7 +165,11 @@ class DeliveryTrial {
               : RoadNodeKind.junction,
         ),
     ], edges);
-    _edges = edges;
+    _autoEdges = passes.isEmpty
+        ? edges
+        : edges
+              .where((edge) => !passes.any((pass) => pass.matches(edge)))
+              .toList();
   }
 
   DeliveryTrial copyWith({
@@ -174,6 +191,7 @@ class DeliveryTrial {
     gate: gate,
     depotSite: depotSite,
     closures: closures ?? this.closures,
+    passes: passes,
     hazard: hazard ?? this.hazard,
     vehicle: vehicle ?? this.vehicle,
   );
@@ -189,11 +207,25 @@ class DeliveryTrial {
   final TrialGate? gate;
   final TrialPoint? depotSite;
   final List<TrialGate> closures;
+  final List<TrialPass> passes;
   final TrialHazard? hazard;
   final TrialVehicle vehicle;
-  bool get supportsDrawing => number == 3 || number == 6;
+  bool get supportsDrawing => number >= 3 && number <= 11;
   late final RoadGraph graph;
-  late final List<RoadEdge> _edges;
+  late final List<RoadEdge> _autoEdges;
+  late final RoadGraph _autoGraph = passes.isEmpty
+      ? graph
+      : graph.withEdges(_autoEdges);
+
+  Iterable<TrialGate> get scheduledClosures sync* {
+    if (gate case final primary?) yield primary;
+    yield* closures;
+  }
+
+  int passCost(Iterable<RoadEdge> route) => passes
+      .where((pass) => route.any(pass.matches))
+      .fold(0, (sum, pass) => sum + pass.coins);
+
   final _blockedGraphs = <String, RoadGraph>{};
 
   /// The gate and hazard closures that block traffic at [now].
@@ -225,11 +257,11 @@ class DeliveryTrial {
   }) {
     final blocked = blockedAt(now);
     final roads = blocked.isEmpty
-        ? graph
+        ? _autoGraph
         : _blockedGraphs.putIfAbsent(
             blocked.map((closure) => '${closure.from}-${closure.to}').join(),
             () => graph.withEdges(
-              _edges.where(
+              _autoEdges.where(
                 (edge) => !blocked.any((closure) => closure.matches(edge)),
               ),
             ),
@@ -629,6 +661,7 @@ class TrialRun {
   TrialRoutePoint? strokeParked;
   List<TrialStrokeEdge> _drivenRoute = const [];
   int _nextRoad = 0;
+  int? _pickupReadyAt;
   Map<int, List<TrialParcel>> _reloads = const {};
   ({
     int revision,
@@ -679,7 +712,14 @@ class TrialRun {
 
   bool get followingDrawing => _drivenRoute.isNotEmpty;
   bool get editingDrawing => drawing && atDepot && !paused;
-  bool get planningClockStopped => atDepot && _stroke != null;
+  bool get planningClockStopped =>
+      atDepot &&
+      _stroke != null &&
+      (drawing ||
+          !started ||
+          level.parcels.every(
+            (parcel) => parcel.pickupAt <= now || arrivalOf(parcel) != null,
+          ));
   TrialRoutePoint get drawingEnd => _stroke?.end ?? level.points[trialDepot]!;
 
   // Each depot visit starts a new load. A stop passed with no space in that
@@ -732,6 +772,10 @@ class TrialRun {
 
   bool get drawingComplete => drawingOrders.length == level.parcels.length;
 
+  int get drawnPassCost => drawing ? level.passCost(_draftPlan.sections) : 0;
+
+  int? get waitingForPickup => _pickupReadyAt;
+
   bool get canDispatch =>
       atDepot && !paused && (drawing ? drawingComplete : _cargo.isNotEmpty);
 
@@ -740,9 +784,10 @@ class TrialRun {
   }
 
   bool drawToPoint(TrialRoutePoint point) {
-    if (!editingDrawing || !_stroke!.add(point)) return false;
-    routeRevision++;
-    return true;
+    if (!editingDrawing) return false;
+    final move = _stroke!.add(point);
+    if (move.changed) routeRevision++;
+    return move.accepted;
   }
 
   void undoDrawing({bool all = false}) {
@@ -825,6 +870,8 @@ class TrialRun {
       if (edge != null) {
         roads.add(edge);
         next = dryRun._edgeStartedAt + _seconds(edge);
+      } else if (dryRun.waitingForPickup case final pickup?) {
+        next = pickup.toDouble();
       } else if (dryRun.waitingFor case final parcel?) {
         next = parcel.opensAt.toDouble();
       } else if (dryRun.roadOpensAt case final opens?) {
@@ -992,6 +1039,15 @@ class TrialRun {
     while (now < until && !finished) {
       final edge = active;
       if (edge == null) {
+        if (_pickupReadyAt case final pickup?) {
+          now = math.min(until, pickup.toDouble());
+          if (now >= pickup) {
+            _pickupReadyAt = null;
+            _loadDrawnLeg();
+            _depart();
+          }
+          continue;
+        }
         final waiting = waitingFor;
         if (waiting != null) {
           now = math.min(until, waiting.opensAt.toDouble());
@@ -1082,6 +1138,14 @@ class TrialRun {
 
   void _loadDrawnLeg() {
     final load = _reloads[_nextRoad]!;
+    final release = load.fold(
+      0,
+      (latest, parcel) => math.max(latest, parcel.pickupAt),
+    );
+    if (now < release) {
+      _pickupReadyAt = release;
+      return;
+    }
     _cargo.addAll(load);
     for (final parcel in load) {
       _loadedAt[parcel] = now;
@@ -1089,7 +1153,9 @@ class TrialRun {
   }
 
   void _depart() {
-    if (!_moving || finished || waitingFor != null) return;
+    if (!_moving || finished || waitingFor != null || _pickupReadyAt != null) {
+      return;
+    }
     if (followingDrawing && _nextRoad < _drivenRoute.length) {
       final road = _drivenRoute[_nextRoad];
       if (road.entersRoad && level.isBlocked(road, now)) return;

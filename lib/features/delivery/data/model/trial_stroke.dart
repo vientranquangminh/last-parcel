@@ -90,21 +90,26 @@ class _TrialStroke {
     if (_starts.lastOrNull != _pieces.length) _starts.add(_pieces.length);
   }
 
-  bool add(TrialRoutePoint point) {
+  ({bool accepted, bool changed}) add(TrialRoutePoint point) {
     final from = end;
     final distance = _distance(from, point);
-    if (!distance.isFinite || distance < .015) return false;
+    if (!distance.isFinite) return (accepted: false, changed: false);
+    if (distance < .015) return (accepted: true, changed: false);
     var last = from;
     var checkpoint = _checkpointAt(from);
     var road = _pieces.lastOrNull?.road;
     final additions = <_StrokePiece>[];
-    final samples = (distance / .18).ceil();
+    final samples = (distance / .12).ceil();
+    var accepted = true;
     for (var index = 1; index <= samples; index++) {
       final next = index == samples
           ? point
           : _lerpPoint(from, point, index / samples);
       final corridor = _roadAt(_lerpPoint(last, next, .5), road);
-      if (corridor == null || _roadAt(next, corridor) == null) return false;
+      if (corridor == null || _roadAt(next, corridor) == null) {
+        accepted = false;
+        break;
+      }
       final nextCheckpoint = _checkpointAt(next);
       final arriving = nextCheckpoint == checkpoint ? null : nextCheckpoint;
       // The samples on one pointer move are collinear. Keep bends reported
@@ -124,9 +129,11 @@ class _TrialStroke {
       road = corridor;
       checkpoint = nextCheckpoint;
     }
-    if (_starts.isEmpty) begin();
-    _pieces.addAll(additions);
-    return true;
+    if (additions.isNotEmpty) {
+      if (_starts.isEmpty) begin();
+      _pieces.addAll(additions);
+    }
+    return (accepted: accepted, changed: additions.isNotEmpty);
   }
 
   String? _checkpointAt(TrialRoutePoint point) => _checkpoints
@@ -135,7 +142,7 @@ class _TrialStroke {
 
   RoadEdge? _roadAt(TrialRoutePoint point, RoadEdge? previous) {
     RoadEdge? best;
-    var distance = .78;
+    var distance = .83;
     for (final road in _roads) {
       final a = level.points[road.from]!;
       final b = level.points[road.to]!;

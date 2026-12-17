@@ -35,7 +35,7 @@ class _TrialRouteTouchState extends State<TrialRouteTouch> {
     final offset = event.localPosition - end;
     if (_pointer != null ||
         (event.buttons & kPrimaryButton) == 0 ||
-        offset.distance > 30) {
+        offset.distance > 34) {
       return;
     }
     widget.run.beginDrawingStroke();
@@ -51,7 +51,7 @@ class _TrialRouteTouchState extends State<TrialRouteTouch> {
     final distance =
         (widget.project(widget.run.drawingEnd) - position).distance;
     if (_offRoad) {
-      if (distance <= 8) setState(() => _offRoad = false);
+      if (distance <= 12) setState(() => _offRoad = false);
       return;
     }
     if (distance < 1) return;

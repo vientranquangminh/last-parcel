@@ -660,5 +660,18 @@
   "trialRouteAutomatic": "مسار تلقائي",
   "trialRouteByHand": "رسم يدوي",
   "trialRouteAutomaticHelp": "اختر الطرود لهذه الرحلة",
-  "trialDrawStayOnRoad": "ابق على الطريق وتابع من النقطة"
+  "trialDrawStayOnRoad": "ابق على الطريق وتابع من النقطة",
+  "trialCanalName": "تذكرة القناة",
+  "trialHillsideName": "أعمال التل",
+  "trialCanalHint": "راجع أوقات فتح السوق والعيادة قبل اختيار معبر القناة.",
+  "trialHillsideHint": "يغلق طريقان أثناء الرحلة. اسلك الطريق المعبد للزهور واترك مساحة لطرد المخبز الكبير.",
+  "trialRoadConditions": "حالة الطرق",
+  "trialPlanBridgeWindow": "يغلق الجسر عند {start} ث · يفتح عند {end} ث",
+  "trialPlanRoadWindow": "الطريق مغلق من {start} ث إلى {end} ث",
+  "trialMapClosedWindow": "{start}–{end} ث",
+  "trialPassCoins": "تذكرة · {coins} عملة",
+  "trialPassOptional": "تذكرة الجسر تكلف {coins} عملة للرحلة. الجسر السفلي مجاني.",
+  "trialPassDispatch": "انطلق · ادفع {coins} عملة",
+  "trialPassNeedCoins": "تحتاج إلى {coins} عملة للتذكرة. جرّب الطريق المجاني.",
+  "trialPickupWait": "انتظار في المستودع · بقي {seconds} ث"
 }

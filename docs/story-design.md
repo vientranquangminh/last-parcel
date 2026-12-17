@@ -99,16 +99,25 @@ the depot. The forecast replays that order with the current vehicle, road schedu
 and safe detours. It marks deliveries that would miss their deadline, be damaged, or remain undelivered
 when the clock runs out. The same forecast supplies the planned route shown on the map.
 
-Levels 3 and 6 start in the 2D planner with the clock stopped. Hold the dot at the depot and draw the whole route
-on the road surface. The stroke stores the drawn bends and turns. Off-road motion stops the ink at its last valid
-point. Return to the dot to continue, or lift and start another stroke from that dot. Undo removes the last stroke.
-**Auto route** is available before the first dispatch and offers parcel selection and automatic routing.
+Hand drawing is the core Trials interaction. Levels 3–11 open in the 2D planner with the clock stopped.
+The first two introductory levels teach parcel selection and tips. The remaining campaign can adopt manual
+routing as its maps and schedules are verified. **Auto route** remains available in the 2D planner before the
+first dispatch.
 
-Manual dispatch unlocks once the drawn route covers every parcel. Pass through the depot between loads if the
-vehicle runs out of capacity. One dispatch drives the whole stroke, including any return or turn drawn after the
-last delivery. Both the 2D and 3D views follow the same shape. Distance, road closures, fragile cargo, receiving
-windows, and forecasts use the drawn route. Level 6 gives the florist until second 53 in the pilot so the
-two-slot scooters can clear the level with all five parcels intact.
+Hold the depot dot and draw on the road surface. The plan keeps the original bends and turns. The line stays
+at the road edge if a stroke leaves the road. Continue from the endpoint with the same finger or a new stroke.
+Undo removes the last stroke. Curb markers show where the line needs to pass to schedule each delivery.
+The 2D plan shows closing and reopening times, delivery windows, pickup releases, capacity, and permit prices.
+Players can preview the 3D city and return to the 2D plan without losing the draft. **Dispatch** switches to the
+3D view for playback and tap-to-collect tips.
+
+A drawn line can pass through the depot to reload and continues to its last point on one dispatch. The forecast
+and actual courier use the same line, including waits for a road, receiver, or express pickup. **Canal Pass**
+adds a three-island layout with an optional four-coin shortcut. The player sees and pays for one pass when
+dispatching a route that uses it. That pass covers every crossing in the attempt. The lower crossing works
+without a pass, and automatic routes use free roads. **Hillside Works** adds a terraced layout with staggered
+roadworks, fragile cargo, and a two-slot parcel. Every manual level in this group has a tested free three-star
+route with each vehicle.
 
 The selected vehicle and any disaster use a schedule verified by replaying a complete route under the same road,
 pickup, receiving, and damage rules as the player. When the rehearsal needs more time, the affected parcel deadlines

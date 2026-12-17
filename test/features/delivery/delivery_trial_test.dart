@@ -293,6 +293,173 @@ void main() {
     }
   });
 
+  test(
+    'every expanded manual level has a free three-star route for each vehicle',
+    () {
+      const paths = {
+        4: [
+          'clinic',
+          trialDepot,
+          'yard',
+          'factory',
+          'yard',
+          trialDepot,
+          'yard',
+          'turn',
+          'florist',
+        ],
+        7: ['market', trialDepot, 'pier'],
+        8: ['bakery', trialDepot, 'florist', 'market'],
+        9: ['yard', 'factory', 'yard', trialDepot, 'clinic', 'turn', 'florist'],
+      };
+      for (final number in [4, 5, 7, 8, 9, 10, 11]) {
+        for (final vehicle in TrialVehicle.values) {
+          final level = TrialCampaign.forDrawnRoute(
+            TrialCampaign.forVehicle(TrialCampaign.level(number), vehicle),
+          );
+          final path =
+              paths[number] ??
+              switch ((number, vehicle.capacity)) {
+                (5, 2) => const [
+                  'pier',
+                  'eastJunction',
+                  'florist',
+                  'eastJunction',
+                  'eastBank',
+                  'clinic',
+                  trialDepot,
+                  'market',
+                  trialDepot,
+                  'clinic',
+                ],
+                (5, _) => const [
+                  'market',
+                  trialDepot,
+                  'pier',
+                  'eastJunction',
+                  'florist',
+                  'eastJunction',
+                  'eastBank',
+                  'clinic',
+                ],
+                (10, 2) => const [
+                  'bakery',
+                  trialDepot,
+                  'bakery',
+                  'westSouth',
+                  'midSouth',
+                  'pier',
+                  'market',
+                  'pier',
+                  'midSouth',
+                  'westSouth',
+                  'bakery',
+                  trialDepot,
+                  'bakery',
+                  'westSouth',
+                  'midSouth',
+                  'eastSouth',
+                  'clinic',
+                ],
+                (10, _) => const [
+                  'bakery',
+                  trialDepot,
+                  'bakery',
+                  'westSouth',
+                  'midSouth',
+                  'pier',
+                  'market',
+                  'clinic',
+                ],
+                (11, _) => const [
+                  'yard',
+                  'factory',
+                  'yard',
+                  trialDepot,
+                  'clinic',
+                  trialDepot,
+                  'yard',
+                  'bend',
+                  'bakery',
+                  'westCrest',
+                  'clinic',
+                  trialDepot,
+                  'yard',
+                  'bend',
+                  'florist',
+                  'market',
+                ],
+                _ => throw StateError('Missing route for level $number'),
+              };
+          final run = TrialRun(level, drawRoute: true);
+          for (final node in path) {
+            expect(
+              run.drawToPoint(level.points[node]!),
+              isTrue,
+              reason: 'Level $number, $node',
+            );
+          }
+          expect(run.drawnPassCost, 0);
+          expect(
+            run.canDispatch,
+            isTrue,
+            reason: 'Level $number, ${vehicle.name}',
+          );
+          final forecast = run.plannedTrip.arrivals;
+          run
+            ..dispatch()
+            ..advance(level.seconds.toDouble());
+          expect(run.stars, 3, reason: 'Level $number, ${vehicle.name}');
+          for (final parcel in level.parcels) {
+            expect(
+              run.arrivalOf(parcel)!.time,
+              closeTo(forecast[parcel]!.time, .0001),
+            );
+          }
+        }
+      }
+    },
+  );
+
+  test('a drawn express load waits for release and resumes during the same dispatch', () {
+    final level = TrialCampaign.forDrawnRoute(TrialCampaign.level(8));
+    final run = TrialRun(level, drawRoute: true);
+    for (final node in ['florist', 'market', 'florist', trialDepot, 'bakery']) {
+      expect(run.drawToPoint(level.points[node]!), isTrue);
+    }
+    run.dispatch();
+    expect(run.waitingForPickup, 8);
+    expect(run.active, isNull);
+    run.advance(9);
+    expect(run.waitingForPickup, isNull);
+    expect(run.active, isNotNull);
+    expect(run.edgeProgress, greaterThan(0));
+  });
+
+  test(
+    'the canal fee is a single pass and automatic routing uses the free road',
+    () {
+      final level = TrialCampaign.forDrawnRoute(TrialCampaign.level(10));
+      final pass = level.passes.single;
+      expect(
+        level.path(trialDepot, 'pier', 0, safe: false).any(pass.matches),
+        isFalse,
+      );
+      final run = TrialRun(level, drawRoute: true);
+      for (final node in [
+        'westNorth',
+        'pier',
+        'westNorth',
+        trialDepot,
+        'westNorth',
+        'pier',
+      ]) {
+        expect(run.drawToPoint(level.points[node]!), isTrue);
+      }
+      expect(run.drawnPassCost, pass.coins);
+    },
+  );
+
   test('the courier follows off-center bends and the entire drawn tail', () {
     final level = TrialCampaign.forVehicle(
       TrialCampaign.level(3),
@@ -303,13 +470,15 @@ void main() {
     const offRoad = (x: 1.0, y: 2.0);
     expect(run.drawToPoint(bend), isTrue);
     expect(run.drawToPoint(offRoad), isFalse);
-    expect(run.drawingEnd, bend);
+    final clipped = run.drawingEnd;
+    expect(clipped.y, greaterThan(bend.y));
+    expect(clipped.y, lessThanOrEqualTo(.83));
     run.toggleRouting();
     expect(run.drawing, isFalse);
     run.choose(level.parcels.first);
     expect(run.canDispatch, isTrue);
     run.toggleRouting();
-    expect(run.drawingEnd, bend);
+    expect(run.drawingEnd, clipped);
     expect(run.canDispatch, isFalse);
     for (final id in [
       'market',
