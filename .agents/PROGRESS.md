@@ -6,12 +6,12 @@ Snapshot of where the project stands, for the next agent. **Product direction:**
 pull requests before you start. Architecture and file locations are in [CONTEXT.md](CONTEXT.md); conventions are in
 [CLAUDE.md](../CLAUDE.md).
 
-Last updated 2026-12-17 after the manual campaign rollout (#81) reached staging build 32.
+Last updated 2026-12-17 after the load clarity and manual planning update (#83) reached staging build 33.
 
 ## Start here
 
-- Install staging build 32 at `9b8d43f` from [Firebase App Distribution](https://appdistribution.firebase.google.com/testerapps/1:257870871135:android:5ae5165fa4910d3d0079ea/releases/1ebhav1sud9m0)
-  ([run 49946766857](https://github.com/vientranquangminh/last-parcel/actions/runs/49946766857) passed analysis, tests, signed APK build and distribution).
+- Install staging build 33 at `cf38c4b` from [Firebase App Distribution](https://appdistribution.firebase.google.com/testerapps/1:257870871135:android:5ae5165fa4910d3d0079ea/releases/0r6s241ns3f5g)
+  ([run 49962298724](https://github.com/vientranquangminh/last-parcel/actions/runs/49962298724) passed analysis, tests, signed APK build and distribution).
   Open **How to play** in Settings from the level-select road to replay the walkthrough on an existing save.
 - What a new player sees, in order: the prologue and cast (`career_story.dart`), the level-select road
   (`career_road.dart`), the briefing before each level (`career_briefing.dart`), the level itself
@@ -98,15 +98,15 @@ Working together:
 
 | Check | Last result |
 | --- | --- |
-| `flutter analyze` | No issues on `9b8d43f` (#81) |
-| `flutter test` | 170 passed, including 2D-to-3D dispatch and tips, bridge pass payment, express waits, and free three-star routes on all nine manual levels with each vehicle |
-| Godot `campaign_map_test.gd`, `delivery_test.gd` | Both passed on Godot 4.5.1 after #81 |
+| `flutter analyze` | No issues on `cf38c4b` (#83) |
+| `flutter test` | 172 passed, including a two-slot parcel, the reload prompt and reset, trip groups, and a late result revealed by playback |
+| Godot `campaign_map_test.gd`, `delivery_test.gd` | Both passed on Godot 4.5.1 after #83 |
 | Browser playthrough and exported 3D renderer | Chromium rendered level 10 with the Market, Pier, and Depot clear of the roads |
 | Career, economy and rush simulators | `simulate_career.dart` passes after #71 (balanced 292 plays); economy and rush pass since the staging 9 follow-up |
 | Firestore rules emulator | 32 of 32 passed. Rules deployed by workflow run 49259078180 |
-| Flutter screen render | #81: Vietnamese Canal Pass at 1280×606 and Hillside Works at 390×800 |
-| Latest staging build | 32 at `9b8d43f` (#81). [Firebase APK](https://appdistribution.firebase.google.com/testerapps/1:257870871135:android:5ae5165fa4910d3d0079ea/releases/1ebhav1sud9m0) · [Workflow](https://github.com/vientranquangminh/last-parcel/actions/runs/49946766857) |
-| Physical Android device | Pending: 2D drawing comfort, automatic 3D playback and live tip taps, and the two new challenge maps on Android |
+| Flutter screen render | #83: Vietnamese full load and completed plan at 1280×606 and 390×800 |
+| Latest staging build | 33 at `cf38c4b` (#83). [Firebase APK](https://appdistribution.firebase.google.com/testerapps/1:257870871135:android:5ae5165fa4910d3d0079ea/releases/0r6s241ns3f5g) · [Workflow](https://github.com/vientranquangminh/last-parcel/actions/runs/49962298724) |
+| Physical Android device | Pending: confirm the depot reload cue is clear on a phone and the live cargo and late results appear during playback |
 
 ## What is on `main`
 
@@ -148,6 +148,7 @@ Working together:
 | #77 | Hold-to-draw full routes, automatic depot reloads, and visible wait reasons |
 | #79 | Exact hand-drawn route geometry for both maps and restored automatic routing |
 | #81 | Manual routing in levels 3–11, 3D playback with tips, and two new route challenges |
+| #83 | Visible trip capacity and depot reloads, with manual results revealed in playback |
 
 Checkpoint schema is 8. The district gates are unchanged: Commercial from day 6 with 8 on-time deliveries, Industrial
 from day 16 with 30.
@@ -341,7 +342,7 @@ Status values: planned, in progress (branch), done (PR).
 | S18 | Restore automatic routing and drive the exact hand-drawn street path in both map views | done (#79) |
 | S19 | Make hand drawing the core in levels 3–11, move playback and tips to 3D after dispatch, and add verified toll and roadworks challenges | done (#81) |
 | S20 | Extend hand drawing to later chapters as each route, vehicle, and disaster schedule is verified. Add new layouts with one-way streets or time-limited access as playtests justify them | planned |
-| S21 | Show trip capacity, depot reloads and load groups, and reveal manual delivery outcomes during playback | in progress (`feature/career-load-clarity`) |
+| S21 | Show trip capacity, depot reloads and load groups, and reveal manual delivery outcomes during playback | done (#83) |
 
 Scoring and solvability follow-up is done in #67. The fix comes from the level 6 device report. The rented scooter used to lower all three thresholds to
 one on-time parcel. Three stars now require all parcels on time and intact. The current campaign has a tested perfect
@@ -386,6 +387,11 @@ Build 32 promotes 2D hand drawing to the default in levels 3–11, with optional
 at dispatch. Road-edge clipping keeps the valid stroke, curb dots mark drop-offs, and the plan shows road schedules.
 Canal Pass offers a four-coin pass for the upper bridge and a free lower crossing. Hillside Works combines two timed
 closures with bulky and fragile cargo. All four vehicles earned three stars on a free route in each manual level.
+
+Build 33 shows used slots on the current drawn trip and highlights the depot when remaining orders cannot fit.
+Visiting the depot on the drawn line starts the next load. The planner groups the drawn stops by trip; playback
+shows which parcels are on board. Manual planning retains deadlines, restrictions and fees. Actual waits and
+delivery results appear as the run plays.
 
 Other open work, not part of the story roadmap yet:
 
