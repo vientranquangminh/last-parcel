@@ -867,10 +867,6 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
       ),
     );
     if (!mounted || !context.mounted) return;
-    if (action == TrialsSettingsAction.shop) {
-      await context.pushNamed(AppRouteName.cosmeticShop);
-      if (!mounted || !context.mounted) return;
-    }
     if (action == TrialsSettingsAction.courierLook) {
       final choice = await _showDialog<CourierLook>(
         (_) => CourierLooksDialog(selected: _activeLook, looks: _allowedLooks),
@@ -1134,22 +1130,16 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              child: CareerHeader(
-                career: _career,
-                hint: _rumour,
-                onGoals: () => unawaited(_showGoals()),
-                onPrepare: () => unawaited(_showPrepare()),
-                onGarage: () => unawaited(_showGarage()),
-                onCast: () => unawaited(_showCast()),
-              ),
-            ),
-            const SizedBox(width: 8),
-            _hudControls([_settingsButton(context)]),
-          ],
+        CareerHeader(
+          career: _career,
+          hint: _rumour,
+          onGoals: () => unawaited(_showGoals()),
+          onPrepare: () => unawaited(_showPrepare()),
+          onGarage: () => unawaited(_showGarage()),
+          onCast: () => unawaited(_showCast()),
+          onShop: () =>
+              unawaited(context.pushNamed<void>(AppRouteName.cosmeticShop)),
+          onSettings: () => unawaited(_showSettings(context)),
         ),
         Row(
           children: [

@@ -177,7 +177,7 @@ The app opens on `/splash` (`features/splash/presentation/view/splash_page.dart`
 
 Account profile deletion uses a password reauthentication and a local marker to suspend cloud uploads during retries. App Check startup is opt-in in production and staging.
 
-The delivery cosmetic shop uses RevenueCat to read localized prices, serialize purchases with Firebase account changes, and provide the two map cosmetics.
+The delivery cosmetic shop uses RevenueCat to read localized prices, serialize purchases with Firebase account changes, and provide map cosmetics, courier appearances and banner removal.
 
 Rewarded video support uses the Android AdMob SDK and UMP. Day reward flags are persisted in delivery checkpoint schema 2. Game diagnostics are player opt-in.
 
@@ -185,4 +185,8 @@ The delivery tutorial provides planning hints on the first three days and keeps 
 
 Android closed-test assets and release notes live in `docs/release/`. The launcher uses the Last Parcel icon and keeps the dev and staging suffixes in the display name.
 
-The delivery Shop is a route at `/shop`. It can show cosmetic previews offline, and it enables purchase actions only with a matching RevenueCat catalog and account. Android debug builds can use Google sample rewarded ads for testing.
+The Shop is the landscape `/shop` route, available directly from the level-select career header and from the warehouse
+menu. `CosmeticShopPage` uses the Trials colour palette and displays the product groups as cards. Catalog artwork under
+`assets/delivery/shop_*.webp` comes from the Godot vehicle models. The Shop shows previews offline and enables purchase
+actions only with a matching RevenueCat catalog and account. Android debug builds can use Google sample rewarded ads
+for testing.

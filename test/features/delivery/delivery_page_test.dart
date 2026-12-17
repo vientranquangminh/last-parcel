@@ -1,16 +1,16 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:flutter/widgets.dart';
+import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_template/features/delivery/data/model/city_project.dart';
 import 'package:flutter_template/features/delivery/data/model/dispatch_rule.dart';
 import 'package:flutter_template/features/delivery/data/model/garage.dart';
 import 'package:flutter_template/features/delivery/data/model/road_graph.dart';
-import 'package:flutter_template/common/widgets/app_platform_elevated_button.dart';
-import 'package:flutter_template/common/widgets/app_platform_text_button.dart';
 import 'package:flutter_template/features/delivery/data/notifier/delivery_day_notifier.dart';
 import 'package:flutter_template/features/delivery/data/state/delivery_day_state.dart';
+import 'package:flutter_template/features/delivery/presentation/widget/trials_result_dialog.dart';
 import 'package:flutter_template/my_app.dart';
 import 'package:flutter_template/navigation/app_routes.dart';
 import 'package:flutter_template/navigation/route_const.dart';
@@ -405,9 +405,94 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+  testWidgets(
+    'the career header aligns its wallet and opens the landscape shop',
+    (tester) async {
+      SharedPreferences.setMockInitialValues({
+        'career_v1': '{"seen":["intro"],"savings":748}',
+        'trial_stars_5': 3,
+      });
+      tester.view.physicalSize = const Size(854, 404);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+      container.read(goRouterProvider).go(AppRoutePath.trials);
+      await tester.pumpWidget(
+        UncontrolledProviderScope(container: container, child: const MyApp()),
+      );
+      await tester.pumpAndSettle();
+
+      final axis = tester
+          .getCenter(find.byKey(const ValueKey('career-profile')))
+          .dy;
+      for (final key in [
+        'career-wallet',
+        'career-vehicle',
+        'career-goals',
+        'trial-settings',
+        'career-shop',
+      ]) {
+        expect(
+          tester.getCenter(find.byKey(ValueKey(key))).dy,
+          closeTo(axis, 1),
+        );
+      }
+      expect(find.text('748 coins'), findsOneWidget);
+      final board = tester.getRect(find.byKey(const ValueKey('trial-road-0')));
+      final marker = tester.getRect(
+        find.byKey(const ValueKey('career-current-marker')),
+      );
+      expect(marker.top, greaterThanOrEqualTo(board.top));
+      expect(marker.bottom, lessThanOrEqualTo(board.bottom));
+      await tester.tap(find.byKey(const ValueKey('career-shop')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('shop-product-frog')), findsOneWidget);
+      final frame = tester.getRect(
+        find.byKey(const ValueKey('shop-shelf-looks')),
+      );
+      for (final look in ['carrot', 'frog', 'toaster']) {
+        final button = find.byKey(ValueKey('shop-buy-$look'));
+        await tester.ensureVisible(button);
+        await tester.pumpAndSettle();
+        final action = tester.getRect(button);
+        expect(
+          frame.contains(action.bottomRight - const Offset(1, 1)),
+          isTrue,
+          reason: '$look: $action is inside $frame',
+        );
+      }
+      await tester.tap(find.byKey(const ValueKey('shop-back')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('career-shop')), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
   testWidgets('shop previews work without pricing or a Firebase session', (
     tester,
   ) async {
+    final orientations = <List<Object?>>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == 'SystemChrome.setPreferredOrientations') {
+          orientations.add(call.arguments as List<Object?>);
+        }
+        return null;
+      },
+    );
+    addTearDown(() {
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        null,
+      );
+    });
+    tester.view.display
+      ..size = const Size(800, 500)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.display.reset);
     final container = ProviderContainer(
       overrides: [
         gameSessionProvider.overrideWith(
@@ -430,34 +515,31 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Shop'));
     await tester.pumpAndSettle();
-    expect(find.text('Sky blue scooter skin'), findsOneWidget);
-    await tester.ensureVisible(find.text('Supporter depot'));
-    await tester.pumpAndSettle();
-    expect(find.text('Supporter depot'), findsOneWidget);
-    for (final product in [
-      'Remove banner ads',
-      'Carrot Courier',
-      'Pond Hopper',
-      'Toast Express',
-    ]) {
-      await tester.scrollUntilVisible(find.text(product), 220);
-      await tester.pumpAndSettle();
-      expect(find.text(product), findsOneWidget);
-      final purchaseButtons = tester.widgetList<AppPlatformElevatedButton>(
-        find.widgetWithText(AppPlatformElevatedButton, 'Unavailable'),
+    expect(orientations.last, [
+      'DeviceOrientation.landscapeLeft',
+      'DeviceOrientation.landscapeRight',
+    ]);
+    for (final product in ['carrot', 'frog', 'toaster']) {
+      final action = tester.widget<ChunkyButton>(
+        find.byKey(ValueKey('shop-buy-$product')),
       );
-      expect(purchaseButtons, isNotEmpty);
-      expect(
-        purchaseButtons.every((button) => button.onPressed == null),
-        isTrue,
-      );
+      expect(action.label, 'Unavailable');
+      expect(action.onPressed, isNull);
     }
-    final restore = tester.widget<AppPlatformTextButton>(
-      find.widgetWithText(AppPlatformTextButton, 'Restore purchases'),
+    await tester.tap(find.byKey(const ValueKey('shop-section-extras')));
+    await tester.pumpAndSettle();
+    expect(find.text('Sky blue scooter skin'), findsOneWidget);
+    expect(find.text('Supporter depot'), findsOneWidget);
+    expect(find.text('Remove banner ads'), findsOneWidget);
+    expect(
+      tester
+          .widget<TextButton>(find.byKey(const ValueKey('shop-restore')))
+          .onPressed,
+      isNull,
     );
-    expect(restore.onPressed, isNull);
-    await tester.tap(find.byTooltip('Back'));
+    await tester.tap(find.byKey(const ValueKey('shop-back')));
     await tester.pumpAndSettle();
     expect(find.text('Last Parcel'), findsOneWidget);
+    expect(orientations.last, ['DeviceOrientation.portraitUp']);
   });
 }

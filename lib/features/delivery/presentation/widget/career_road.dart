@@ -89,9 +89,20 @@ class _CareerRoadState extends State<CareerRoad> {
       final currentIndex = widget.stops.indexWhere(
         (stop) => stop.number == widget.current,
       );
-      final focus = currentIndex < 0
+      final currentPoint = currentIndex < 0 ? null : points[currentIndex];
+      final focus = currentPoint == null
           ? 0.0
-          : (across ? points[currentIndex].dx : points[currentIndex].dy);
+          : (across ? currentPoint.dx : currentPoint.dy);
+      final markerHeight = 60 + MediaQuery.textScalerOf(context).scale(15);
+      final markerAbove =
+          across &&
+          currentPoint != null &&
+          currentPoint.dy >= markerHeight + 43;
+      final markerBelow =
+          across &&
+          currentPoint != null &&
+          !markerAbove &&
+          view.height - currentPoint.dy >= markerHeight + 44;
       final viewLength = across ? view.width : view.height;
       final controller = _controllers.putIfAbsent(
         '${widget.stage.name}-$across',
@@ -165,26 +176,37 @@ class _CareerRoadState extends State<CareerRoad> {
                       ),
                     ),
                   ),
-                if (currentIndex >= 0)
+                if (currentPoint != null)
                   Positioned(
                     left: across
-                        ? points[currentIndex].dx - 90
-                        : (points[currentIndex].dx < view.width / 2
-                                  ? points[currentIndex].dx + 40
-                                  : points[currentIndex].dx - 220)
+                        ? currentPoint.dx -
+                              (markerAbove || markerBelow ? 90 : 44)
+                        : (currentPoint.dx < view.width / 2
+                                  ? currentPoint.dx + 40
+                                  : currentPoint.dx - 220)
                               .clamp(4.0, math.max(4.0, view.width - 184)),
-                    top: across
-                        ? points[currentIndex].dy - 128
-                        : points[currentIndex].dy - 60,
+                    top: !across
+                        ? currentPoint.dy - 60
+                        : markerAbove
+                        ? currentPoint.dy - markerHeight - 40
+                        : markerBelow
+                        ? currentPoint.dy + 42
+                        : (currentPoint.dy - markerHeight / 2).clamp(
+                            4.0,
+                            math.max(4.0, view.height - markerHeight),
+                          ),
                     width: 180,
                     child: IgnorePointer(
                       child: PopIn(
                         index: 3,
                         from: const Offset(0, -.4),
                         child: _HereMarker(
+                          key: const ValueKey('career-current-marker'),
                           title: widget.currentTitle,
                           age: widget.age,
                           vehicle: widget.vehicle,
+                          below: markerBelow,
+                          showPointer: !across || markerAbove || markerBelow,
                         ),
                       ),
                     ),
@@ -340,19 +362,29 @@ class _StarPill extends StatelessWidget {
 
 class _HereMarker extends StatelessWidget {
   const _HereMarker({
+    super.key,
     required this.title,
     required this.age,
     required this.vehicle,
+    required this.below,
+    required this.showPointer,
   });
 
   final String title;
   final int age;
   final TrialVehicle vehicle;
+  final bool below;
+  final bool showPointer;
 
   @override
   Widget build(BuildContext context) => Column(
     mainAxisSize: MainAxisSize.min,
     children: [
+      if (below)
+        RotatedBox(
+          quarterTurns: 2,
+          child: CustomPaint(size: const Size(14, 8), painter: _Pointer()),
+        ),
       Raised(
         face: TrialsColors.creamLight,
         edge: TrialsColors.slabEdge,
@@ -401,7 +433,8 @@ class _HereMarker extends StatelessWidget {
           ),
         ],
       ),
-      CustomPaint(size: const Size(14, 8), painter: _Pointer()),
+      if (showPointer && !below)
+        CustomPaint(size: const Size(14, 8), painter: _Pointer()),
     ],
   );
 }
