@@ -3,15 +3,20 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:purchases_flutter/purchases_flutter.dart';
 
+enum CourierLook { standard, carrot, frog, toaster }
+
 enum Cosmetic {
   scooter('lp_vehicle_skin_pack', 'lp_vehicle_skins'),
   depot('lp_supporter_pack', 'lp_supporter'),
   adFree('lp_remove_ads', 'lp_ad_free'),
-  carrot('lp_carrot_vehicle', 'lp_carrot_style');
+  carrot('lp_carrot_vehicle', 'lp_carrot_style', CourierLook.carrot),
+  frog('lp_frog_vehicle', 'lp_frog_style', CourierLook.frog),
+  toaster('lp_toaster_vehicle', 'lp_toaster_style', CourierLook.toaster);
 
-  const Cosmetic(this.productId, this.entitlementId);
+  const Cosmetic(this.productId, this.entitlementId, [this.look]);
   final String productId;
   final String entitlementId;
+  final CourierLook? look;
 }
 
 class CosmeticCatalog {

@@ -107,6 +107,8 @@ for the banner. Configure these permanent products in the store and the active R
 | --- | --- |
 | `lp_remove_ads` | `lp_ad_free` |
 | `lp_carrot_vehicle` | `lp_carrot_style` |
+| `lp_frog_vehicle` | `lp_frog_style` |
+| `lp_toaster_vehicle` | `lp_toaster_style` |
 
 Use a Play test track and a licensed tester for end-to-end billing and restore verification. The Firebase APK can
-preview the carrot model from career Settings.
+preview the original, carrot, frog, and toaster looks from **Vehicle appearances** in career Settings.

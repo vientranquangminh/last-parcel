@@ -7,12 +7,13 @@ import '../../../../common/resources/app_language.dart';
 import '../../../../common/utils/game_diagnostics.dart';
 import '../../../../common/widgets/app_platform_switch.dart';
 import '../../data/notifier/daily_reminder.dart';
+import '../../data/repository/cosmetic_store.dart';
 import '../../data/repository/rewarded_video.dart';
 import 'backup_account_sheet.dart';
 import 'trials_dialog.dart';
 import 'trials_effects.dart';
 
-enum TrialsSettingsAction { warehouse, guide, carrotPreview, shop }
+enum TrialsSettingsAction { warehouse, guide, courierLook, shop }
 
 class TrialsSettingsDialog extends ConsumerWidget {
   const TrialsSettingsDialog({
@@ -24,7 +25,7 @@ class TrialsSettingsDialog extends ConsumerWidget {
     this.effectsEnabled,
     this.onEffectsChanged,
     this.video,
-    this.carrotPreview,
+    this.courierLook,
   });
 
   final bool canOpenWarehouse;
@@ -34,7 +35,7 @@ class TrialsSettingsDialog extends ConsumerWidget {
   final ValueListenable<bool>? effectsEnabled;
   final ValueChanged<bool>? onEffectsChanged;
   final RewardedVideo? video;
-  final bool? carrotPreview;
+  final CourierLook? courierLook;
 
   Future<void> _chooseLanguage(BuildContext context, WidgetRef ref) async {
     final current = Localizations.localeOf(context);
@@ -146,15 +147,14 @@ class TrialsSettingsDialog extends ConsumerWidget {
             title: strings.shopTitle,
             onTap: () => Navigator.of(context).pop(TrialsSettingsAction.shop),
           ),
-          if (carrotPreview case final active?)
+          if (courierLook case final active?)
             _SettingTile(
+              key: const ValueKey('trial-courier-looks'),
               icon: Icons.directions_bike_rounded,
-              title: strings.trialCarrotPreview,
-              trailing: Icon(
-                active ? Icons.check_rounded : Icons.visibility_rounded,
-              ),
+              title: strings.trialCourierLooks,
+              value: courierLookName(context, active),
               onTap: () =>
-                  Navigator.of(context).pop(TrialsSettingsAction.carrotPreview),
+                  Navigator.of(context).pop(TrialsSettingsAction.courierLook),
             ),
           if (GameDiagnostics.available)
             ValueListenableBuilder<bool>(
@@ -194,6 +194,61 @@ class TrialsSettingsDialog extends ConsumerWidget {
               title: strings.trialWarehouseMode,
               onTap: () =>
                   Navigator.of(context).pop(TrialsSettingsAction.warehouse),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+String courierLookName(BuildContext context, CourierLook look) {
+  final strings = context.localization;
+  return switch (look) {
+    CourierLook.standard => strings.trialStandardLook,
+    CourierLook.carrot => strings.shopCarrot,
+    CourierLook.frog => strings.shopFrog,
+    CourierLook.toaster => strings.shopToaster,
+  };
+}
+
+class CourierLooksDialog extends StatelessWidget {
+  const CourierLooksDialog({
+    super.key,
+    required this.looks,
+    required this.selected,
+  });
+
+  final List<CourierLook> looks;
+  final CourierLook selected;
+
+  @override
+  Widget build(BuildContext context) {
+    return TrialsDialog(
+      title: context.localization.trialCourierLooks,
+      icon: Icons.directions_bike_rounded,
+      child: _SettingList(
+        children: [
+          Text(
+            context.localization.trialLookStats,
+            style: const TextStyle(color: TrialsColors.ink),
+          ),
+          for (final look in looks)
+            Semantics(
+              selected: selected == look,
+              child: _SettingTile(
+                key: ValueKey('courier-look-${look.name}'),
+                icon: switch (look) {
+                  CourierLook.standard => Icons.directions_bike_rounded,
+                  CourierLook.carrot => Icons.eco_rounded,
+                  CourierLook.frog => Icons.water_rounded,
+                  CourierLook.toaster => Icons.breakfast_dining_rounded,
+                },
+                title: courierLookName(context, look),
+                trailing: selected == look
+                    ? const Icon(Icons.check_rounded, color: TrialsColors.ink)
+                    : null,
+                onTap: () => Navigator.of(context).pop(look),
+              ),
             ),
         ],
       ),

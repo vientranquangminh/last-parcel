@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../common/extensions/build_context_ext.dart';
 import '../../data/model/delivery_trial.dart';
 import '../../data/model/road_graph.dart';
+import '../../data/repository/cosmetic_store.dart';
 import 'godot_city_view.dart';
 import 'trial_route_touch.dart';
 
@@ -27,14 +28,14 @@ class TrialMap extends StatelessWidget {
     required this.run,
     required this.onSelect,
     this.planning = false,
-    this.carrotStyle = false,
+    this.look = CourierLook.standard,
     this.onDrawTo,
   });
 
   final TrialRun run;
   final ValueChanged<TrialParcel> onSelect;
   final bool planning;
-  final bool carrotStyle;
+  final CourierLook look;
   final bool Function(TrialRoutePoint)? onDrawTo;
 
   @override
@@ -195,7 +196,9 @@ class TrialMap extends StatelessWidget {
       'parked': run.node,
       if (run.strokeParked case final point? when run.active == null)
         'strokeParked': [point.x, point.y],
-      'van': carrotStyle ? 'carrot' : trialVehicleScene(run.level.vehicle),
+      'van': look == CourierLook.standard
+          ? trialVehicleScene(run.level.vehicle)
+          : look.name,
       'depotSkin': false,
       'scooterSkin': false,
       'minutes': 1,

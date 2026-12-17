@@ -843,6 +843,8 @@ func _drive(courier: Node3D, segments: Array, minutes: float, parked: Vector3) -
 	var exhaust := courier.get_node_or_null("Exhaust") as CPUParticles3D
 	if exhaust != null and exhaust.emitting != moving:
 		exhaust.emitting = moving
+	art.animate_courier(courier, moving and state.get("interactive", true),
+		clock, state.get("reducedMotion", false))
 
 
 func _trial_site(id: String) -> Vector3:
@@ -902,6 +904,8 @@ func _trial_feedback() -> void:
 		if not order.has("outcome") or trial_delivered.has(order.id):
 			continue
 		trial_delivered[order.id] = true
+		if is_instance_valid(vehicle):
+			vehicle.set_meta("delivered_at", Time.get_ticks_msec())
 		var mood := {"early": "thumb", "onTime": "happy", "late": "angry", "damaged": "damaged"}
 		react(mood.get(order.outcome, "satisfied"), 0, _trial_site(order.at) + Vector3.UP * 0.9)
 	var rough_event := int(state.get("roughEvent", 0))

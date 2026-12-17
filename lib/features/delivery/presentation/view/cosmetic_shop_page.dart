@@ -206,6 +206,8 @@ class _ProductCard extends StatelessWidget {
       Cosmetic.depot => (strings.shopDepot, strings.shopDepotDescription),
       Cosmetic.adFree => (strings.shopAdFree, strings.shopAdFreeDetail),
       Cosmetic.carrot => (strings.shopCarrot, strings.shopCarrotDetail),
+      Cosmetic.frog => (strings.shopFrog, strings.shopFrogDetail),
+      Cosmetic.toaster => (strings.shopToaster, strings.shopToasterDetail),
     };
     return DepotPlate(
       face: theme.colorScheme.surfaceContainerLow,
@@ -231,10 +233,17 @@ class _ProductCard extends StatelessWidget {
               color: theme.colorScheme.primary,
             ),
             Cosmetic.carrot => const Text('🥕', style: TextStyle(fontSize: 48)),
+            Cosmetic.frog => const Text('🐸', style: TextStyle(fontSize: 48)),
+            Cosmetic.toaster => const Text(
+              '🍞',
+              style: TextStyle(fontSize: 48),
+            ),
           },
           SizedBox(height: 8.h),
           Text(title, style: theme.textTheme.titleMedium),
           Text(detail, style: theme.textTheme.bodySmall),
+          if (cosmetic.look != null)
+            Text(strings.trialLookStats, style: theme.textTheme.bodySmall),
           SizedBox(height: 12.h),
           AppPlatformElevatedButton(
             text: owned

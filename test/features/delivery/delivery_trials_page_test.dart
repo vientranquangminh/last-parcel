@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -7,6 +8,7 @@ import 'package:flutter_template/features/delivery/presentation/view/delivery_tr
 import 'package:flutter_template/features/delivery/presentation/widget/trial_map.dart';
 import 'package:flutter_template/features/delivery/presentation/widget/trial_route_touch.dart';
 import 'package:flutter_template/features/delivery/presentation/widget/trials_result_dialog.dart';
+import 'package:flutter_template/flavor_config.dart';
 import 'package:flutter_template/generated/l10n.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -360,6 +362,48 @@ void main() {
     expect(draw.run.headingForReload, isTrue);
     await tester.pump(const Duration(seconds: 24));
     expect(draw.run.stars, 3);
+  });
+
+  testWidgets('staging can choose and save an animated courier look', (
+    tester,
+  ) async {
+    final previous = FlavorConfig.instance;
+    FlavorConfig(appFlavor: Flavor.staging);
+    debugDefaultTargetPlatformOverride = TargetPlatform.linux;
+    addTearDown(() {
+      debugDefaultTargetPlatformOverride = null;
+      FlavorConfig(
+        appFlavor: previous.appFlavor,
+        flavorValues: previous.flavorValues,
+      );
+    });
+    SharedPreferences.setMockInitialValues(_told);
+    await tester.pumpWidget(
+      const ProviderScope(
+        child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: DeliveryTrialsPage(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('trial-settings')));
+    await tester.pumpAndSettle();
+    final wardrobe = find.byKey(const ValueKey('trial-courier-looks'));
+    await tester.ensureVisible(wardrobe);
+    await tester.tap(wardrobe);
+    await tester.pumpAndSettle();
+    expect(find.text('Pond Hopper'), findsOneWidget);
+    expect(find.text('Toast Express'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('courier-look-frog')));
+    await tester.pumpAndSettle();
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getString('trial_courier_look'), 'frog');
+    final map = tester.widget<TrialMap>(find.byType(TrialMap));
+    expect(map.look.name, 'frog');
+    expect(map.run.capacity, 2);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('sound effects and music settings save independently', (

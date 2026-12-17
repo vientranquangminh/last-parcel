@@ -70,6 +70,28 @@ func _run() -> void:
 	_expect(map_view.markers.any(func(marker): return marker.get("cargo", false) and marker.control.text == "0/2"), "Empty cargo is shown before reloading.")
 	snapshot.erase("cargoLabel")
 
+	var frog: Node3D = map_view.art.courier("frog", false)
+	var frog_body := frog.get_node("Look") as Node3D
+	map_view.art.animate_courier(frog, true, 120, false)
+	_expect(frog_body.position.y > 0.1, "The frog hops while driving.")
+	map_view.art.animate_courier(frog, false, 2420, false)
+	var eyes := frog_body.get_node("Eyes") as Node3D
+	_expect(eyes.scale.y < 0.2, "The frog blinks at a stop.")
+	frog.set_meta("delivered_at", 2000)
+	map_view.art.animate_courier(frog, false, 2300, false)
+	var tongue := frog_body.get_node("Tongue") as MeshInstance3D
+	_expect(tongue.visible, "The frog flicks its tongue after delivery.")
+	map_view.art.animate_courier(frog, true, 2300, true)
+	_expect(not tongue.visible and frog_body.position.is_zero_approx()
+		and eyes.scale.is_equal_approx(Vector3.ONE), "Reduced motion leaves the frog still.")
+	frog.free()
+	var toaster: Node3D = map_view.art.courier("toaster", false)
+	toaster.set_meta("delivered_at", 2000)
+	map_view.art.animate_courier(toaster, false, 2300, false)
+	var toast := toaster.get_node("Look/Toast") as Node3D
+	_expect(toast.position.y > 1.4, "Toast pops up after a delivery.")
+	toaster.free()
+
 	snapshot.district = 1
 	snapshot.orders.append({"id": "delivery-2", "at": "square", "label": "Market", "number": 2, "late": true})
 	map_view.set_scene(snapshot)
