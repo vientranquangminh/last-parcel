@@ -1,5 +1,3 @@
-# Launch Screen Assets
+# Launch artwork
 
-You can customize the launch screen with your own desired assets by replacing the image files in this directory.
-
-You can also do it by opening your Flutter project's Xcode project with `open ios/Runner.xcworkspace`, selecting `Runner/Assets.xcassets` in the Project Navigator and dropping in the desired images.
+These PNGs are the 96-point, 1x–3x renders of `assets/delivery/dispatch_parcel.webp`. The native launch storyboard and Flutter splash use the same parcel and campaign ink background.

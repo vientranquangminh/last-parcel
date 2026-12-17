@@ -785,7 +785,6 @@
         }
     },
     "devShowAnswer": "Show the answer (testing only)",
-    "splashTagline": "Every parcel finds its door.",
     "leaderboardTitle": "Today's leaderboard",
     "leaderboardPlayers": "{count, plural, =1{1 courier} other{{count} couriers}}",
     "leaderboardRefresh": "Refresh the leaderboard",
