@@ -30,6 +30,7 @@ class TrialMap extends StatelessWidget {
     this.planning = false,
     this.look = CourierLook.standard,
     this.onDrawTo,
+    this.showDrawDemo = false,
   });
 
   final TrialRun run;
@@ -37,6 +38,7 @@ class TrialMap extends StatelessWidget {
   final bool planning;
   final CourierLook look;
   final bool Function(TrialRoutePoint)? onDrawTo;
+  final bool showDrawDemo;
 
   @override
   Widget build(BuildContext context) {
@@ -45,6 +47,7 @@ class TrialMap extends StatelessWidget {
       onSelect: onSelect,
       showLegend: planning && !run.level.supportsDrawing,
       onDrawTo: planning ? onDrawTo : null,
+      showDrawDemo: showDrawDemo,
     );
     return GodotCityView(
       scene: GodotCityView.supported ? _scene(context) : '',
@@ -219,12 +222,14 @@ class _FlatTrialMap extends StatelessWidget {
     required this.onSelect,
     required this.showLegend,
     required this.onDrawTo,
+    required this.showDrawDemo,
   });
 
   final TrialRun run;
   final ValueChanged<TrialParcel> onSelect;
   final bool showLegend;
   final bool Function(TrialRoutePoint)? onDrawTo;
+  final bool showDrawDemo;
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
@@ -417,6 +422,7 @@ class _FlatTrialMap extends StatelessWidget {
           return (x: local.dx, y: local.dy);
         },
         onDrawTo: onDrawTo!,
+        showDemo: showDrawDemo,
         child: board,
       );
     },

@@ -90,11 +90,22 @@ class _TrialStroke {
     if (_starts.lastOrNull != _pieces.length) _starts.add(_pieces.length);
   }
 
-  ({bool accepted, bool changed}) add(TrialRoutePoint point) {
+  ({bool accepted, bool changed}) add(
+    TrialRoutePoint point, {
+    bool softenCorner = false,
+  }) {
     final from = end;
     final distance = _distance(from, point);
     if (!distance.isFinite) return (accepted: false, changed: false);
     if (distance < .015) return (accepted: true, changed: false);
+    if ((softenCorner ? _nearbyCorner(end, point) : null) case final corner?) {
+      final approach = add(corner);
+      final exit = add(point);
+      return (
+        accepted: approach.accepted && exit.accepted,
+        changed: approach.changed || exit.changed,
+      );
+    }
     var last = from;
     var checkpoint = _checkpointAt(from);
     var road = _pieces.lastOrNull?.road;
@@ -134,6 +145,38 @@ class _TrialStroke {
       _pieces.addAll(additions);
     }
     return (accepted: accepted, changed: additions.isNotEmpty);
+  }
+
+  // Recover a coalesced touch event at a tight turn. Both reported positions
+  // must be near a shared junction, and both legs must fit the road surface.
+  TrialRoutePoint? _nearbyCorner(TrialRoutePoint from, TrialRoutePoint to) {
+    final incoming = _roadAt(from, _pieces.lastOrNull?.road);
+    final outgoing = _roadAt(to, incoming);
+    if (incoming == null || outgoing == null || incoming == outgoing) {
+      return null;
+    }
+    final junction = [
+      incoming.from,
+      incoming.to,
+    ].where((id) => id == outgoing.from || id == outgoing.to).firstOrNull;
+    if (junction == null) return null;
+    final corner = level.points[junction]!;
+    if (_distance(from, corner) > 2.4 ||
+        _distance(corner, to) > 2.4 ||
+        _fitsRoad(from, to)) {
+      return null;
+    }
+    return _fitsRoad(from, corner) && _fitsRoad(corner, to) ? corner : null;
+  }
+
+  bool _fitsRoad(TrialRoutePoint from, TrialRoutePoint to) {
+    final samples = (_distance(from, to) / .12).ceil();
+    for (var i = 1; i <= samples; i++) {
+      if (_roadAt(_lerpPoint(from, to, i / samples), null) == null) {
+        return false;
+      }
+    }
+    return true;
   }
 
   String? _checkpointAt(TrialRoutePoint point) => _checkpoints

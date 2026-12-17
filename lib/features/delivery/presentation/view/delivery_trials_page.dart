@@ -28,6 +28,7 @@ import '../widget/career_motion.dart';
 import '../widget/career_road.dart';
 import '../widget/career_story.dart';
 import '../widget/career_widgets.dart';
+import '../widget/trial_lessons.dart';
 import '../widget/trial_map.dart';
 import '../widget/trials_dialog.dart';
 import '../widget/trials_effects.dart';
@@ -309,8 +310,8 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
     final start = await _showDialog<bool>(
       (_) => CareerBriefingDialog(
         career: _career,
-        level: TrialCampaign.forDrawnRoute(
-          TrialCampaign.forVehicle(base, _career.vehicle),
+        levelFor: (vehicle) => TrialCampaign.forDrawnRoute(
+          TrialCampaign.forVehicle(base, vehicle),
         ),
         title: _title(context, number),
         best: _records[number] ?? 0,
@@ -528,13 +529,18 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
       'level': number,
       'kind': kind?.name ?? 'none',
     });
-    await _showDialog<void>(
-      (_) => CareerAlarmDialog(
+    await _showDialog<void>((context) {
+      final level = _run?.level;
+      final lessons = kind != null && level?.number == number
+          ? trialLessons(context, level!)
+          : const <TrialLesson>[];
+      return CareerAlarmDialog(
         kind: kind ?? disaster.rumoured,
         struck: kind != null,
         protected: kind != null && _career.defenseOf(kind) > 0,
-      ),
-    );
+        lesson: lessons.isEmpty ? null : TrialLessonSummary(lessons: lessons),
+      );
+    });
   }
 
   Future<void> _showGarage() async {
@@ -1254,7 +1260,12 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
         ? strings.trialDrawOneDispatch
         : run.drawingNeedsReload
         ? strings.trialDrawReload
+        : hasRoads
+        ? strings.trialLessonResumeDraw
         : strings.trialDrawGesture;
+    final lessons = run.editingDrawing
+        ? trialLessons(context, run.level)
+        : const <TrialLesson>[];
     final toolStyle = IconButton.styleFrom(
       foregroundColor: _light,
       disabledForegroundColor: TrialsColors.mint.withValues(alpha: .45),
@@ -1308,6 +1319,17 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
                     ),
                   ),
                 ),
+                if (lessons.isNotEmpty)
+                  IconButton(
+                    key: const ValueKey('trial-level-rules'),
+                    tooltip: strings.trialLessonRules,
+                    style: toolStyle,
+                    icon: const Icon(Icons.menu_book_rounded),
+                    onPressed: TrialSoundScope.tap(
+                      context,
+                      () => unawaited(showTrialLessons(context, lessons)),
+                    ),
+                  ),
                 if (run.editingDrawing && _planningMap) ...[
                   IconButton(
                     key: const ValueKey('trial-draw-undo'),
@@ -1388,10 +1410,12 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
             run: run,
             planning: _planningMap,
             look: _activeLook,
+            showDrawDemo:
+                run.level.number == 1 && _guide == TrialGuideStep.parcel,
             onSelect: (parcel) => _chooseParcel(run, parcel),
             onDrawTo: (point) {
               final revision = run.routeRevision;
-              final accepted = run.drawToPoint(point);
+              final accepted = run.drawToPoint(point, softenCorner: true);
               if (revision != run.routeRevision) {
                 setState(() {
                   if (_guide == TrialGuideStep.parcel && run.canDispatch) {
@@ -1560,7 +1584,9 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
               child: Padding(
                 padding: const EdgeInsets.all(8),
                 child: Align(
-                  alignment: step == TrialGuideStep.wallet
+                  alignment:
+                      step == TrialGuideStep.wallet ||
+                          step == TrialGuideStep.parcel
                       ? Alignment.bottomCenter
                       : Alignment.topCenter,
                   child: TrialWalkthrough(
@@ -1865,7 +1891,7 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
               child: ListView(
                 padding: EdgeInsets.zero,
                 children: [
-                  if (run.editingDrawing)
+                  if (run.editingDrawing && _guide == null)
                     _DraftLoadCard(
                       title: run.drawingComplete
                           ? strings.trialDrawLoadCount(drawnLoads.length)

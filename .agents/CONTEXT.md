@@ -60,6 +60,10 @@ lib/
 ## Delivery prototype
 
 The landscape splash opens the Trials campaign at `/trials`. The in-level Home action opens the level list.
+The first delivery guide uses a demonstration overlay in `TrialRouteTouch`. Later briefings and the planner's
+rulebook use `trial_lessons.dart` to explain the actual level's time windows, road conditions, cargo and fees.
+The map accepts a nearby grip on the endpoint and can round a short connected junction if a touch event skips it.
+
 Trials settings link to warehouse mode, and the warehouse title links back to Trials.
 `DeliveryTrial` defines nine authored lessons.
 `TrialCampaign` adds generated deterministic levels whose solutions are checked in `TrialRun`. `TrialRun` uses the existing `RoadGraph.shortestPath` at each junction, advances in

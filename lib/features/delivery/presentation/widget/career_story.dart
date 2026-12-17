@@ -806,11 +806,13 @@ class CareerAlarmDialog extends StatelessWidget {
     required this.kind,
     required this.struck,
     required this.protected,
+    this.lesson,
   });
 
   final TrialHazardKind kind;
   final bool struck;
   final bool protected;
+  final Widget? lesson;
 
   @override
   Widget build(BuildContext context) {
@@ -831,51 +833,65 @@ class CareerAlarmDialog extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Stamp(
-              child: Shake(
-                child: Container(
-                  width: 76,
-                  height: 76,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    gradient: RadialGradient(
-                      center: const Alignment(-.3, -.4),
-                      colors: [TrialsColors.creamLight, face],
+            Flexible(
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Stamp(
+                      child: Shake(
+                        child: Container(
+                          width: 76,
+                          height: 76,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            gradient: RadialGradient(
+                              center: const Alignment(-.3, -.4),
+                              colors: [TrialsColors.creamLight, face],
+                            ),
+                            border: Border.all(color: edge, width: 3),
+                          ),
+                          child: Icon(
+                            struck ? hazardIcon(kind) : Icons.wb_sunny_rounded,
+                            size: 42,
+                            color: edge,
+                          ),
+                        ),
+                      ),
                     ),
-                    border: Border.all(color: edge, width: 3),
-                  ),
-                  child: Icon(
-                    struck ? hazardIcon(kind) : Icons.wb_sunny_rounded,
-                    size: 42,
-                    color: edge,
-                  ),
+                    const SizedBox(height: 10),
+                    Text(
+                      struck
+                          ? strings.careerStrikeTitle(hazardName(context, kind))
+                          : strings.careerSparedTitle,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: edge,
+                        fontSize: 22,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      !struck
+                          ? strings.careerSpared(hazardName(context, kind))
+                          : protected
+                          ? strings.careerStrikeProtected(
+                              defenseName(context, kind),
+                            )
+                          : strings.careerStrikeBody(
+                              defenseName(context, kind),
+                            ),
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        color: TrialsColors.ink,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    if (lesson != null) ...[const SizedBox(height: 8), lesson!],
+                  ],
                 ),
-              ),
-            ),
-            const SizedBox(height: 10),
-            Text(
-              struck
-                  ? strings.careerStrikeTitle(hazardName(context, kind))
-                  : strings.careerSparedTitle,
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                color: edge,
-                fontSize: 22,
-                fontWeight: FontWeight.w900,
-              ),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              !struck
-                  ? strings.careerSpared(hazardName(context, kind))
-                  : protected
-                  ? strings.careerStrikeProtected(defenseName(context, kind))
-                  : strings.careerStrikeBody(defenseName(context, kind)),
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                color: TrialsColors.ink,
-                fontSize: 15,
-                fontWeight: FontWeight.w700,
               ),
             ),
             const SizedBox(height: 14),

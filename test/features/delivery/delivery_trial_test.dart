@@ -10,6 +10,23 @@ void main() {
     run.dispatch();
   }
 
+  test('a short touch can round a junction but cannot cross a block', () {
+    final run = TrialRun(TrialCampaign.level(1), drawRoute: true);
+    const approach = (x: -2, y: 3);
+    const exit = (x: 0, y: 1);
+    expect(run.drawToPoint(approach), isTrue);
+    expect(run.drawToPoint(exit, softenCorner: true), isTrue);
+    expect(run.drawingEnd, exit);
+    final drawn = run.trail.whereType<TrialStrokeEdge>();
+    expect(drawn.expand((section) => section.points), contains((x: 0, y: 3)));
+
+    final blocked = TrialRun(TrialCampaign.level(1), drawRoute: true);
+    final bakery = blocked.level.points['bakery']!;
+    expect(blocked.drawToPoint(bakery, softenCorner: true), isFalse);
+    expect(blocked.drawingEnd, isNot(bakery));
+    expect(blocked.canDispatch, isFalse);
+  });
+
   test(
     'all nine maps use horizontal or vertical roads and landlocked stops',
     () {

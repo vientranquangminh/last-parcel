@@ -30,28 +30,38 @@ class TrialWalkthrough extends StatelessWidget {
     final last = step == TrialGuideStep.wallet;
     return ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: 338),
-      child: Raised(
-        face: TrialsColors.cream,
-        edge: TrialsColors.goldDeep,
-        radius: 14,
-        depth: 4,
-        padding: const EdgeInsetsDirectional.fromSTEB(12, 8, 4, 8),
-        child: Semantics(
-          liveRegion: true,
-          child: Row(
-            children: [
-              Expanded(
-                child: Text(
-                  text,
-                  style: const TextStyle(
-                    color: TrialsColors.ink,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w800,
-                  ),
+      child: Semantics(
+        liveRegion: true,
+        child: Stack(
+          alignment: AlignmentDirectional.centerEnd,
+          children: [
+            IgnorePointer(
+              child: Raised(
+                face: TrialsColors.cream,
+                edge: TrialsColors.goldDeep,
+                radius: 14,
+                depth: 4,
+                padding: const EdgeInsetsDirectional.fromSTEB(12, 10, 8, 10),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        text,
+                        style: const TextStyle(
+                          color: TrialsColors.ink,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 76, height: 36),
+                  ],
                 ),
               ),
-              const SizedBox(width: 4),
-              TextButton(
+            ),
+            Padding(
+              padding: const EdgeInsetsDirectional.only(end: 5),
+              child: TextButton(
                 key: const ValueKey('trial-guide-dismiss'),
                 style: TextButton.styleFrom(
                   foregroundColor: TrialsColors.ink,
@@ -62,8 +72,8 @@ class TrialWalkthrough extends StatelessWidget {
                   last ? strings.trialResume : strings.trialGuideSkip,
                 ),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );

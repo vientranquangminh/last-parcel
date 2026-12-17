@@ -6,6 +6,7 @@ import '../../data/model/delivery_trial.dart';
 import 'career_motion.dart';
 import 'career_story.dart';
 import 'career_widgets.dart';
+import 'trial_lessons.dart';
 import 'trials_dialog.dart';
 import 'trials_result_dialog.dart';
 
@@ -14,7 +15,7 @@ class CareerBriefingDialog extends StatefulWidget {
   const CareerBriefingDialog({
     super.key,
     required this.career,
-    required this.level,
+    required this.levelFor,
     required this.title,
     required this.best,
     required this.hint,
@@ -24,7 +25,7 @@ class CareerBriefingDialog extends StatefulWidget {
   });
 
   final Career career;
-  final DeliveryTrial level;
+  final DeliveryTrial Function(TrialVehicle) levelFor;
   final String title;
   final int best;
   final CareerDisaster? hint;
@@ -41,8 +42,9 @@ class _CareerBriefingDialogState extends State<CareerBriefingDialog> {
   Widget build(BuildContext context) {
     final strings = context.localization;
     final career = widget.career;
-    final level = widget.level;
     final vehicle = career.vehicle;
+    final level = widget.levelFor(vehicle);
+    final lessons = trialLessons(context, level, includeWeather: false);
     final hint = widget.hint;
     return TrialsDialog(
       key: const ValueKey('career-briefing'),
@@ -85,6 +87,10 @@ class _CareerBriefingDialogState extends State<CareerBriefingDialog> {
         shrinkWrap: true,
         padding: const EdgeInsets.all(12),
         children: [
+          if (lessons.isNotEmpty) ...[
+            TrialLessonSummary(lessons: lessons),
+            const SizedBox(height: 8),
+          ],
           PopIn(
             child: Row(
               children: [
