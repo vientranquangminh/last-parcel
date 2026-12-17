@@ -763,12 +763,28 @@ class TrialRun {
 
   List<TrialParcel> get drawingOrders => _draftPlan.orders;
 
+  int get drawingLoadedSlots => _draftPlan.slots;
+
+  /// Ignore empty depot visits when numbering actual delivery loads.
+  int get drawingTripNumber {
+    final loads = _draftPlan.loads.values;
+    return 1 +
+        loads.take(loads.length - 1).where((load) => load.isNotEmpty).length;
+  }
+
+  Iterable<List<TrialParcel>> get drawingLoads => _draftPlan.loads.values
+      .where((load) => load.isNotEmpty)
+      .map(List<TrialParcel>.unmodifiable);
+
+  bool drawingCanFit(TrialParcel parcel) =>
+      drawingLoadedSlots + parcel.slots <= capacity;
+
   bool get drawingNeedsReload =>
       !drawingComplete &&
       _distance(drawingEnd, level.points[trialDepot]!) > .85 &&
       level.parcels
           .where((parcel) => !drawingOrders.contains(parcel))
-          .every((parcel) => _draftPlan.slots + parcel.slots > capacity);
+          .every((parcel) => !drawingCanFit(parcel));
 
   bool get drawingComplete => drawingOrders.length == level.parcels.length;
 
