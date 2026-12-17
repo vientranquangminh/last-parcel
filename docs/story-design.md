@@ -208,9 +208,10 @@ These keep "buy every defense and grow fast" from being the best plan.
   Every video bonus requires a completed reward callback.
 - One small banner can appear below the running delivery. The shop offers a permanent **Remove banner ads** purchase.
   Optional rewarded videos remain available with that purchase. Firebase staging uses AdMob test placements.
-- Carrot Courier is a 3D skin for the current vehicle. Its speed, capacity and delivery rules are those of the selected
-  vehicle. The staging Settings menu can preview it. Future paid novelty vehicles should keep gameplay perks out of
-  the purchase and can distinguish themselves through animation, effects and sound.
+- **Vehicle appearances** include Carrot Courier (wagging leaves), Pond Hopper (hops, blinks, and flicks its tongue
+  after a delivery), and Toast Express (toast pops after a delivery). The player selects each look in Settings, and
+  staging can preview every look. The chosen vehicle supplies the speed, capacity and delivery rules. Motion respects
+  the device's reduced-motion preference. Future novelty vehicles should follow the same rule.
 - Coin packs are proposed for a later release after server-side purchase verification, idempotent grants and wallet
   recovery are ready. Keep all route solutions, story gates and recovery paths viable with in-game earnings.
 

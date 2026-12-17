@@ -250,8 +250,12 @@ func courier(vehicle: String, scooter_skin: bool) -> Node3D:
 	var model: Node3D
 	match vehicle:
 		"carrot":
-			model = _carrot_courier()
+			model = _animated_courier(vehicle, _carrot_courier())
 			_exhaust(model, Vector3(0.0, 0.23, -0.60))
+		"frog":
+			model = _animated_courier(vehicle, _frog_courier())
+		"toaster":
+			model = _animated_courier(vehicle, _toaster_courier())
 		"van":
 			model = van()
 			_exhaust(model, Vector3(0.22, 0.22, -0.68))
@@ -275,8 +279,12 @@ func _carrot_courier() -> Node3D:
 	var body := shape(root, taper, Vector3(0, 0.50, 0.05), Vector3.ONE, orange)
 	body.rotation.x = PI * 0.5
 	box(root, Vector3(0, 0.89, -0.26), Vector3(0.46, 0.12, 0.44), Color("#527c78"))
+	var greens := Node3D.new()
+	greens.name = "Greens"
+	greens.position = Vector3(0, 0.51, -0.79)
+	root.add_child(greens)
 	for leaf in [-1, 0, 1]:
-		var stalk := shape(root, _ball, Vector3(leaf * 0.18, 0.72, -0.85),
+		var stalk := shape(greens, _ball, Vector3(leaf * 0.18, 0.22, -0.06),
 			Vector3(0.19, 0.67, 0.22), Color("#70aa47"))
 		stalk.rotation.z = leaf * 0.52
 	for side in [-1, 1]:
@@ -285,6 +293,106 @@ func _carrot_courier() -> Node3D:
 				Vector3(0.34, 0.14, 0.34), INK)
 			tire.rotation.z = PI * 0.5
 	return root
+
+
+func _animated_courier(look: String, visual: Node3D) -> Node3D:
+	var root := Node3D.new()
+	root.set_meta("look", look)
+	visual.name = "Look"
+	root.add_child(visual)
+	return root
+
+
+func _frog_courier() -> Node3D:
+	var root := Node3D.new()
+	var green := Color("#65b34f")
+	var dark_green := Color("#468554")
+	_novelty_wheels(root, 0.50, 0.52)
+	shape(root, _ball, Vector3(0, 0.46, -0.05), Vector3(1.28, 0.72, 1.65), green)
+	shape(root, _ball, Vector3(0, 0.43, 0.56), Vector3(1.04, 0.47, 0.58), Color("#c3db6b"))
+	box(root, Vector3(0, 0.80, -0.47), Vector3(0.58, 0.37, 0.54), Color("#ffbf54"))
+	box(root, Vector3(0, 0.995, -0.47), Vector3(0.14, 0.025, 0.53), CREAM)
+	var eyes := Node3D.new()
+	eyes.name = "Eyes"
+	eyes.position = Vector3(0, 0.86, 0.51)
+	root.add_child(eyes)
+	for side in [-1, 1]:
+		shape(root, _ball, Vector3(side * 0.36, 0.81, 0.51),
+			Vector3(0.46, 0.48, 0.44), green)
+		shape(eyes, _ball, Vector3(side * 0.36, 0.035, 0.13),
+			Vector3(0.30, 0.35, 0.25), CREAM)
+		shape(eyes, _ball, Vector3(side * 0.36, 0.051, 0.24),
+			Vector3(0.13, 0.18, 0.11), INK)
+		shape(root, _ball, Vector3(side * 0.50, 0.39, 0.57),
+			Vector3(0.18, 0.09, 0.14), dark_green)
+	shape(root, _ball, Vector3(0, 0.43, 0.842), Vector3(0.47, 0.065, 0.045), dark_green)
+	var tongue := shape(root, _ball, Vector3(0, 0.41, 0.83),
+		Vector3(0.23, 0.055, 0.35), Color("#ff8da1"))
+	tongue.name = "Tongue"
+	tongue.hide()
+	return root
+
+
+func _toaster_courier() -> Node3D:
+	var root := Node3D.new()
+	_novelty_wheels(root, 0.47, 0.51)
+	var body := Color("#e97665")
+	box(root, Vector3(0, 0.54, 0), Vector3(0.93, 0.62, 1.42), body)
+	box(root, Vector3(0, 0.87, 0), Vector3(0.94, 0.12, 1.40), Color("#b2d0ca"))
+	for side in [-1, 1]:
+		box(root, Vector3(side * 0.19, 0.935, 0), Vector3(0.15, 0.02, 0.86), INK)
+	box(root, Vector3(0.50, 0.64, -0.26), Vector3(0.15, 0.13, 0.34), GOLD)
+	var toast := Node3D.new()
+	toast.name = "Toast"
+	toast.position.y = 0.84
+	root.add_child(toast)
+	for side in [-1, 1]:
+		box(toast, Vector3(side * 0.19, 0.13, 0), Vector3(0.115, 0.45, 0.76), Color("#b46a32"))
+		box(toast, Vector3(side * 0.25, 0.15, 0), Vector3(0.019, 0.32, 0.63), CREAM)
+		shape(toast, _ball, Vector3(side * 0.19, 0.32, 0.04),
+			Vector3(0.12, 0.32, 0.78), Color("#dea267"))
+	return root
+
+
+func _novelty_wheels(root: Node3D, width: float, axle: float) -> void:
+	box(root, Vector3(0, 0.22, 0), Vector3(width * 1.9, 0.11, 1.3), INK)
+	for side in [-1, 1]:
+		for end in [-1, 1]:
+			var wheel := shape(root, _cylinder, Vector3(side * width, 0.22, end * axle),
+				Vector3(0.36, 0.16, 0.36), INK)
+			wheel.rotation.z = PI * 0.5
+
+
+func animate_courier(courier: Node3D, moving: bool, clock: int, reduce_motion: bool) -> void:
+	if not courier.has_meta("look"):
+		return
+	var visual := courier.get_node("Look") as Node3D
+	var seconds := clock / 1000.0
+	var rhythm := sin(seconds * TAU * 2.4) if moving and not reduce_motion else 0.0
+	var age := (clock - int(courier.get_meta("delivered_at", -1000))) / 650.0
+	var pop := sin(clampf(age, 0.0, 1.0) * PI) if not reduce_motion else 0.0
+	match str(courier.get_meta("look")):
+		"carrot":
+			visual.rotation.z = rhythm * 0.07
+			visual.position.y = pop * 0.18
+			var greens := visual.get_node("Greens") as Node3D
+			greens.rotation.x = rhythm * 0.26 - pop * 0.32
+		"frog":
+			var hop := maxf(0.0, rhythm) * 0.19
+			visual.position.y = hop + pop * 0.32
+			visual.scale = Vector3(1.0 - rhythm * 0.055, 1.0 + rhythm * 0.13, 1.0)
+			var eyes := visual.get_node("Eyes") as Node3D
+			var blink := not reduce_motion and not moving and fposmod(seconds, 2.4) < 0.14
+			eyes.scale.y = 0.12 if blink else 1.0
+			var tongue := visual.get_node("Tongue") as MeshInstance3D
+			tongue.visible = pop > 0.12
+			tongue.position.z = 0.83 + pop * 0.31
+			tongue.scale.z = 0.35 + pop * 0.55
+		"toaster":
+			visual.rotation.z = rhythm * 0.08
+			var toast := visual.get_node("Toast") as Node3D
+			toast.position.y = 0.84 + absf(rhythm) * 0.13 + pop * 0.64
+			toast.rotation.z = pop * 0.2
 
 
 func truck() -> Node3D:

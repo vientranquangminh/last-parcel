@@ -53,6 +53,7 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
   static const _effectsKey = 'trial_effects_enabled';
   static const _musicKey = 'trial_music_enabled';
   static const _guideKey = 'trial_walkthrough_done';
+  static const _lookKey = 'trial_courier_look';
   static const _hintAfter = 2;
   static const _frame = Duration(milliseconds: 32);
   static const _ink = TrialsColors.ink;
@@ -81,8 +82,8 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
   Map<int, int> _failures = {};
   Set<int> _hints = {};
   RewardedVideo? _video;
-  bool _carrotPreview = false;
-  bool _carrotOwned = false;
+  CourierLook _savedLook = CourierLook.standard;
+  Set<CourierLook> _ownedLooks = const {};
   bool _adFree = false;
   int _chapter = 0;
   TrialRun? _run;
@@ -155,6 +156,11 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
           : Career.fromJson(jsonDecode(stored) as Map<String, Object?>);
       setState(() {
         _preferences = prefs;
+        _savedLook =
+            CourierLook.values
+                .where((look) => look.name == prefs.getString(_lookKey))
+                .firstOrNull ??
+            CourierLook.standard;
         _records = records;
         _failures = {
           for (final number in records.keys)
@@ -852,9 +858,7 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
       (_) => TrialsSettingsDialog(
         canOpenWarehouse: run == null,
         canReplayGuide: run == null,
-        carrotPreview: FlavorConfig.isStaging && !_carrotOwned
-            ? _carrotPreview
-            : null,
+        courierLook: _allowedLooks.length > 1 ? _activeLook : null,
         musicEnabled: _musicEnabled,
         onMusicChanged: _setMusic,
         effectsEnabled: _effectsEnabled,
@@ -867,8 +871,15 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
       await context.pushNamed(AppRouteName.cosmeticShop);
       if (!mounted || !context.mounted) return;
     }
-    if (action == TrialsSettingsAction.carrotPreview) {
-      setState(() => _carrotPreview = !_carrotPreview);
+    if (action == TrialsSettingsAction.courierLook) {
+      final choice = await _showDialog<CourierLook>(
+        (_) => CourierLooksDialog(selected: _activeLook, looks: _allowedLooks),
+      );
+      if (!mounted || !context.mounted) return;
+      if (choice != null && _allowedLooks.contains(choice)) {
+        setState(() => _savedLook = choice);
+        unawaited(_saveLook(choice));
+      }
     }
     if (action == TrialsSettingsAction.warehouse) {
       context.go(AppRoutePath.delivery);
@@ -880,6 +891,22 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
             AppLifecycleState.resumed) {
       _togglePause();
     }
+  }
+
+  List<CourierLook> get _allowedLooks => FlavorConfig.isStaging
+      ? CourierLook.values
+      : [CourierLook.standard, ..._ownedLooks];
+
+  CourierLook get _activeLook =>
+      _allowedLooks.contains(_savedLook) ? _savedLook : CourierLook.standard;
+
+  Future<void> _saveLook(CourierLook look) async {
+    try {
+      if (await _preferences!.setString(_lookKey, look.name)) return;
+    } on Object {
+      // Keep the selected appearance until the app is restarted.
+    }
+    _saveError();
   }
 
   ButtonStyle get _hudButtonStyle => IconButton.styleFrom(
@@ -1070,11 +1097,13 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
                 ),
                 if (CosmeticStore.key.isNotEmpty)
                   _CareerPurchases(
-                    onChanged: (adFree, carrot) {
-                      if (_adFree == adFree && _carrotOwned == carrot) return;
+                    onChanged: (adFree, looks) {
+                      if (_adFree == adFree && setEquals(_ownedLooks, looks)) {
+                        return;
+                      }
                       setState(() {
                         _adFree = adFree;
-                        _carrotOwned = carrot;
+                        _ownedLooks = looks;
                       });
                     },
                   ),
@@ -1368,8 +1397,7 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
           TrialMap(
             run: run,
             planning: _planningMap,
-            carrotStyle:
-                _carrotOwned || (FlavorConfig.isStaging && _carrotPreview),
+            look: _activeLook,
             onSelect: (parcel) => _chooseParcel(run, parcel),
             onDrawTo: (point) {
               final revision = run.routeRevision;
@@ -2249,7 +2277,7 @@ class _RoadCondition extends StatelessWidget {
 
 class _CareerPurchases extends ConsumerWidget {
   const _CareerPurchases({required this.onChanged});
-  final void Function(bool, bool) onChanged;
+  final void Function(bool, Set<CourierLook>) onChanged;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -2260,10 +2288,10 @@ class _CareerPurchases extends ConsumerWidget {
         : null;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (context.mounted) {
-        onChanged(
-          ownCatalog?.owned.contains(Cosmetic.adFree) ?? false,
-          ownCatalog?.owned.contains(Cosmetic.carrot) ?? false,
-        );
+        onChanged(ownCatalog?.owned.contains(Cosmetic.adFree) ?? false, {
+          for (final product in ownCatalog?.owned ?? const <Cosmetic>{})
+            ?product.look,
+        });
       }
     });
     return const SizedBox.shrink();
