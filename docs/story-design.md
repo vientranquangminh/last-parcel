@@ -141,7 +141,8 @@ The 3D map and the 2D board draw the matching vehicle, with exhaust puffs behind
   until it is clear. A van can be sold to repay faster.
 - **Fleet setbacks.** On the first clear of selected story milestones, an owned vehicle can break down. Towing is
   charged once. The garage offers repairs, a sale, or a later replacement. John can continue with the best remaining
-  ride or the rental scooter. A completed optional video can cut the current repair bill once.
+  ride or the rental scooter. Tow and repair costs are 18 and 45 coins for a scooter, 55 and 110 for a van, and
+  130 and 330 for a truck. Insurance halves towing. A completed optional video can cut the current repair bill once.
 
 ## Disasters
 

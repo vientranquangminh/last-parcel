@@ -456,8 +456,8 @@ class Career {
     }
     final (tow, repair) = switch (driven) {
       TrialVehicle.scooter => (18, 45),
-      TrialVehicle.van => (105, 220),
-      TrialVehicle.truck => (260, 660),
+      TrialVehicle.van => (55, 110),
+      TrialVehicle.truck => (130, 330),
       TrialVehicle.rentedScooter => (0, 0),
     };
     final towing = insured ? tow ~/ 2 : tow;
