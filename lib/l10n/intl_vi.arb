@@ -651,7 +651,7 @@
   "trialDrawRoadClosesAt": "Đường đóng ở giây {seconds}",
   "trialDrawRoadOpensAt": "Đường mở ở giây {seconds}",
   "trialDrawGesture": "Nhấn giữ chấm tròn rồi kéo theo đường",
-  "trialDrawProgress": "Đã vẽ tới {planned}/{total} điểm giao",
+  "trialDrawProgress": "Đã vẽ {planned}/{total} điểm",
   "trialDrawReload": "Vẽ về kho để lấy thêm hàng",
   "trialDrawOneDispatch": "Bấm xuất phát để chạy cả tuyến",
   "trialDrawScheduled": "Đã lên tuyến",
@@ -660,5 +660,18 @@
   "trialRouteAutomatic": "Tuyến tự động",
   "trialRouteByHand": "Vẽ tay",
   "trialRouteAutomaticHelp": "Chọn đơn cho chuyến này",
-  "trialDrawStayOnRoad": "Kéo trong lòng đường, tiếp tục từ chấm tròn"
+  "trialDrawStayOnRoad": "Kéo trong lòng đường, tiếp tục từ chấm tròn",
+  "trialCanalName": "Vé qua kênh",
+  "trialHillsideName": "Công trường đồi",
+  "trialCanalHint": "Canh giờ nhận hàng của Chợ và Phòng khám khi chọn cầu qua kênh.",
+  "trialHillsideHint": "Hai đoạn đường đóng giữa lượt giao. Đi đường lát cho hoa và chừa chỗ cho kiện lớn của Tiệm bánh.",
+  "trialRoadConditions": "Tình trạng đường",
+  "trialPlanBridgeWindow": "Cầu đóng giây {start} · mở lại giây {end}",
+  "trialPlanRoadWindow": "Đường đóng từ giây {start} đến {end}",
+  "trialMapClosedWindow": "{start}–{end} giây",
+  "trialPassCoins": "Vé · {coins} xu",
+  "trialPassOptional": "Vé cầu {coins} xu cho cả lượt. Cầu dưới miễn phí.",
+  "trialPassDispatch": "Xuất phát · trả {coins} xu",
+  "trialPassNeedCoins": "Cần {coins} xu để mua vé. Bạn có thể đi đường miễn phí.",
+  "trialPickupWait": "Chờ lấy hàng ở kho · còn {seconds} giây"
 }

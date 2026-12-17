@@ -216,7 +216,11 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
         ? math.min(delta.inMicroseconds / 1e6, _nextTipAt - _clock)
         : delta.inMicroseconds / 1e6;
     setState(() {
+      final wasOut = !run.atDepot;
       run.advance(seconds * _speed);
+      if (run.level.supportsDrawing && wasOut && run.atDepot) {
+        _planningMap = true;
+      }
       if (run.fork != null) _speed = 1;
       _tickTips(run, seconds);
     });
@@ -236,7 +240,7 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
   }
 
   int? _par(DeliveryTrial level) =>
-      level.hazard == null ? TrialCampaign.parSeconds(level.number) : null;
+      level.hazard == null ? TrialCampaign.drawnParSeconds(level.number) : null;
 
   bool _hasNext(TrialRun run) =>
       run.stars > 0 && run.level.number < _career.lastOpenLevel;
@@ -285,7 +289,9 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
     final start = await _showDialog<bool>(
       (_) => CareerBriefingDialog(
         career: _career,
-        level: TrialCampaign.forVehicle(base, _career.vehicle),
+        level: TrialCampaign.forDrawnRoute(
+          TrialCampaign.forVehicle(base, _career.vehicle),
+        ),
         title: _title(context, number),
         best: _records[number] ?? 0,
         hint: _rumour,
@@ -409,7 +415,7 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
 
   bool _hasMedal(int number) {
     final best = _bestTimes[number];
-    final par = TrialCampaign.parSeconds(number);
+    final par = TrialCampaign.drawnParSeconds(number);
     return best != null && par != null && best <= par;
   }
 
@@ -643,7 +649,10 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
   }
 
   void _chooseParcel(TrialRun run, TrialParcel parcel) {
-    if (!run.canChoose(parcel)) return;
+    if (!run.canChoose(parcel) ||
+        (run.level.supportsDrawing && run.atDepot && !_planningMap)) {
+      return;
+    }
     _effects.play(TrialEffect.load);
     setState(() {
       run.choose(parcel);
@@ -677,12 +686,17 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
 
   void _dispatch() {
     final run = _run!;
+    final fare = run.drawnPassCost;
+    if (!run.canDispatch || (fare > 0 && fare > _career.savings)) return;
     setState(() {
       run.dispatch();
+      _career.savings -= fare;
+      if (run.level.supportsDrawing) _planningMap = false;
       if (run.started && _guide == TrialGuideStep.dispatch) {
         _guide = TrialGuideStep.driving;
       }
     });
+    if (fare > 0) unawaited(_saveCareer());
     if (run.started && !_ticker.isActive) _startClock();
   }
 
@@ -796,6 +810,8 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
 
   String _title(BuildContext context, int level) {
     final strings = context.localization;
+    if (level == 10) return strings.trialCanalName;
+    if (level == 11) return strings.trialHillsideName;
     if (level > TrialCampaign.authoredCount) {
       return switch (TrialCampaign.contract(level)) {
         TrialContract.receiving => strings.trialDockWindowName,
@@ -818,6 +834,9 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
 
   String _hint(BuildContext context, TrialRun run) {
     final strings = context.localization;
+    if (run.waitingForPickup case final pickup?) {
+      return strings.trialPickupWait((pickup - run.now).ceil());
+    }
     if (run.roadOpensAt case final opens?) {
       return strings.trialDrawWait((opens - run.now).ceil());
     }
@@ -834,6 +853,8 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
       if (!run.atDepot) return strings.trialDriving;
       return strings.trialReload;
     }
+    if (run.level.number == 10) return strings.trialCanalHint;
+    if (run.level.number == 11) return strings.trialHillsideHint;
     if (run.level.number > TrialCampaign.authoredCount) {
       return _strategy(context, run.level.number);
     }
@@ -852,6 +873,8 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
 
   String _strategy(BuildContext context, int number) {
     final strings = context.localization;
+    if (number == 10) return strings.trialCanalHint;
+    if (number == 11) return strings.trialHillsideHint;
     final kind = number > TrialCampaign.authoredCount
         ? TrialCampaign.contract(number)
         : switch (number) {
@@ -1123,7 +1146,9 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
                         ),
                         if (run.atDepot)
                           Text(
-                            run.drawing
+                            !_planningMap
+                                ? strings.trialDrawIn2D
+                                : run.drawing
                                 ? instruction
                                 : strings.trialRouteAutomaticHelp,
                             maxLines: 2,
@@ -1158,7 +1183,7 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
                           : strings.trialRouteByHand,
                     ),
                   ),
-                if (run.editingDrawing) ...[
+                if (run.editingDrawing && _planningMap) ...[
                   IconButton(
                     key: const ValueKey('trial-draw-undo'),
                     tooltip: strings.trialDrawUndo,
@@ -1197,8 +1222,8 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
     if (run.now < gate.closesAt) {
       if (stopped) {
         return (bridge
-            ? strings.trialDrawBridgeClosesAt
-            : strings.trialDrawRoadClosesAt)(gate.closesAt);
+            ? strings.trialPlanBridgeWindow
+            : strings.trialPlanRoadWindow)(gate.closesAt, gate.opensAt);
       }
       return (bridge ? strings.trialBridgeCloses : strings.trialGateCloses)(
         (gate.closesAt - run.now).ceil(),
@@ -1232,9 +1257,10 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
             planning: _planningMap,
             onSelect: (parcel) => _chooseParcel(run, parcel),
             onDrawTo: (point) {
-              if (!run.drawToPoint(point)) return false;
-              setState(() {});
-              return true;
+              final revision = run.routeRevision;
+              final accepted = run.drawToPoint(point);
+              if (revision != run.routeRevision) setState(() {});
+              return accepted;
             },
           ),
           if (gate != null)
@@ -1568,6 +1594,9 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
     final strings = context.localization;
     final level = run.level;
     final cargo = run.cargo;
+    final canEditOnMap = !level.supportsDrawing || !run.atDepot || _planningMap;
+    final fare = run.atDepot ? run.drawnPassCost : 0;
+    final canPay = fare == 0 || fare <= _career.savings;
     final estimates = run.plannedTrip.arrivals;
     final drawnOrders = run.editingDrawing
         ? run.drawingOrders.toSet()
@@ -1596,9 +1625,13 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
             (cargo.contains(parcel) || drawnOrders.contains(parcel)) &&
             estimates[parcel]?.onTime(parcel) != true,
         selected: cargo.contains(parcel) || drawnOrders.contains(parcel),
-        canSelect: run.canChoose(parcel),
+        canSelect: canEditOnMap && run.canChoose(parcel),
         onSelect: () => _chooseParcel(run, parcel),
-        onEarlier: run.atDepot && !run.paused && cargo.indexOf(parcel) > 0
+        onEarlier:
+            canEditOnMap &&
+                run.atDepot &&
+                !run.paused &&
+                cargo.indexOf(parcel) > 0
             ? TrialSoundScope.tap(
                 context,
                 () => setState(() => run.moveEarlier(parcel)),
@@ -1700,6 +1733,25 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
                           (_failures[level.number] ?? 0) >= _hintAfter) ||
                       (!run.started && _hints.contains(level.number)))
                     _hintCard(context, level),
+                  if (run.atDepot &&
+                      level.supportsDrawing &&
+                      (level.closures.isNotEmpty ||
+                          level.passes.isNotEmpty)) ...[
+                    _OrderSection(title: strings.trialRoadConditions),
+                    for (final gate in level.closures)
+                      _RoadCondition(
+                        icon: Icons.construction_rounded,
+                        label: strings.trialPlanRoadWindow(
+                          gate.closesAt,
+                          gate.opensAt,
+                        ),
+                      ),
+                    for (final pass in level.passes)
+                      _RoadCondition(
+                        icon: Icons.confirmation_number_rounded,
+                        label: strings.trialPassOptional(pass.coins),
+                      ),
+                  ],
                   if (drawnOrders.isNotEmpty) ...[
                     _OrderSection(title: strings.trialDrawOrder),
                     for (final parcel in drawnOrders) row(parcel),
@@ -1753,19 +1805,32 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
                   ),
                 ],
               )
-            else if (run.atDepot)
+            else if (run.atDepot) ...[
+              if (fare > 0 && !canPay)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 6),
+                  child: Text(
+                    strings.trialPassNeedCoins(fare),
+                    style: const TextStyle(
+                      color: Color(0xff873b2d),
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
               TrialGuideFocus(
                 active: _guide == TrialGuideStep.dispatch,
                 child: _action(
                   run.drawing
-                      ? strings.trialDispatch
+                      ? (fare > 0
+                            ? strings.trialPassDispatch(fare)
+                            : strings.trialDispatch)
                       : '${strings.trialDispatch} · ${strings.trialCargo(run.capacity, run.loadedSlots)}',
                   key: const ValueKey('trial-dispatch'),
                   effect: TrialEffect.dispatch,
-                  onPressed: run.canDispatch ? _dispatch : null,
+                  onPressed: run.canDispatch && canPay ? _dispatch : null,
                 ),
-              )
-            else if (!run.followingDrawing)
+              ),
+            ] else if (!run.followingDrawing)
               _action(
                 run.target == trialDepot
                     ? strings.trialReturning
@@ -1795,7 +1860,7 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
         !canWatch &&
         _hintVideoGrace?.isActive == true;
     final firstTrip = known
-        ? TrialCampaign.solutionFor(level).first
+        ? TrialCampaign.openingHint(level)
               .map((place) => trialPlaceName(context, place))
               .join(' → ')
         : null;
@@ -2012,6 +2077,30 @@ class _RoutePrompt extends StatelessWidget {
       ),
     );
   }
+}
+
+class _RoadCondition extends StatelessWidget {
+  const _RoadCondition({required this.icon, required this.label});
+
+  final IconData icon;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 4),
+    child: Row(
+      children: [
+        Icon(icon, size: 16, color: TrialsColors.tealDeep),
+        const SizedBox(width: 6),
+        Expanded(
+          child: Text(
+            label,
+            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+          ),
+        ),
+      ],
+    ),
+  );
 }
 
 class _OrderSection extends StatelessWidget {

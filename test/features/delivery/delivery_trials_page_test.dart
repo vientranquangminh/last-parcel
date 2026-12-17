@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -56,6 +58,13 @@ void main() {
     final midRoad = Offset.lerp(depot, market, .5)!;
     expect(tester.widget<TrialMap>(map).planning, isTrue);
     expect(tester.widget<Text>(clock).data, contains('Planning paused'));
+    expect(find.text('Bridge closes at 9s · reopens at 31s'), findsOneWidget);
+    await tester.tap(view);
+    await tester.pump();
+    expect(layer, findsNothing);
+    await tester.tap(view);
+    await tester.pump();
+    expect(layer, findsOneWidget);
 
     await tester.tapAt(midRoad);
     await tester.tap(find.byKey(const ValueKey('trial-pin-market')));
@@ -95,11 +104,10 @@ void main() {
       find.text('Stay on the road and continue from the dot'),
       findsOneWidget,
     );
-    expect(
-      tester.getCenter(find.byKey(const ValueKey('trial-draw-end'))),
-      bend,
-    );
-    await touch.moveTo(bend);
+    final clip = tester.getCenter(find.byKey(const ValueKey('trial-draw-end')));
+    expect(clip.dy, greaterThan(bend.dy));
+    expect(clip.dy, lessThan(bend.dy + 20));
+    await touch.moveTo(clip);
     await touch.moveTo(market);
     await tester.pump();
     expect(
@@ -130,21 +138,118 @@ void main() {
 
     await tester.tap(dispatch);
     await tester.pump();
-    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(seconds: 3, milliseconds: 100));
     expect(layer, findsNothing);
+    expect(tester.widget<TrialMap>(map).planning, isFalse);
     expect(tester.getRect(board), boardRect);
     expect(tester.widget<Text>(clock).data, isNot(contains('Planning paused')));
+    final tip = find.byWidgetPredicate(
+      (widget) =>
+          widget.key is ValueKey<String> &&
+          (widget.key! as ValueKey<String>).value.startsWith('trial-tip-'),
+    );
+    expect(tip, findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.tap(tip);
+    await tester.pump();
+    expect(find.byKey(const ValueKey('trial-tips')), findsOneWidget);
     await tester.tap(view);
     await tester.pump();
-    await tester.pump(const Duration(seconds: 19));
+    await tester.pump(const Duration(seconds: 17));
     expect(trace.run.onTime, 2);
     expect(trace.run.atDepot, isFalse);
-    expect(tester.widget<TrialMap>(map).planning, isFalse);
+    expect(tester.widget<TrialMap>(map).planning, isTrue);
     expect(tester.getRect(board), boardRect);
     await tester.pump(const Duration(seconds: 25));
     expect(trace.run.onTime, 3);
     expect(trace.run.finished, isTrue);
   });
+
+  for (final balance in [0, 12]) {
+    testWidgets(
+      'the canal pass checks and spends the saved coins ($balance starting)',
+      (tester) async {
+        SharedPreferences.setMockInitialValues({
+          ..._told,
+          'career_v1': jsonEncode({
+            'seen': ['intro'],
+            'goals': ['scooter'],
+            'savings': balance,
+          }),
+          for (var level = 1; level <= 9; level++) 'trial_stars_$level': 3,
+        });
+        tester.view.physicalSize = const Size(1060, 550);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        await tester.pumpWidget(
+          const MaterialApp(
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: DeliveryTrialsPage(),
+          ),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const ValueKey('trial-continue')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const ValueKey('career-briefing-start')));
+        await tester.pumpAndSettle();
+        expect(find.textContaining('Canal Pass'), findsOneWidget);
+        final layer = find.byKey(const ValueKey('trial-draw-gesture'));
+        final trace = tester.widget<TrialRouteTouch>(
+          find.byType(TrialRouteTouch),
+        );
+        Offset point(String id) =>
+            tester.getTopLeft(layer) +
+            trace.project(trace.run.level.points[id]!);
+        final touch = await tester.startGesture(point('depot'));
+        for (final stop in [
+          'westNorth',
+          'pier',
+          'westNorth',
+          'depot',
+          'bakery',
+          'depot',
+          'westNorth',
+          'pier',
+          'market',
+          'clinic',
+        ]) {
+          await touch.moveTo(point(stop));
+          await tester.pump();
+        }
+        await touch.up();
+        await tester.pumpAndSettle();
+        expect(trace.run.canDispatch, isTrue);
+        expect(trace.run.drawnPassCost, 4);
+        expect(find.text('Dispatch · pay 4 coins'), findsOneWidget);
+        final prefs = await SharedPreferences.getInstance();
+        int saved() =>
+            (jsonDecode(prefs.getString('career_v1')!) as Map)['savings']
+                as int;
+        expect(saved(), balance);
+        final dispatch = find.byKey(const ValueKey('trial-dispatch'));
+        if (balance == 0) {
+          expect(
+            find.text('Need 4 coins for this pass. Try the free road.'),
+            findsOneWidget,
+          );
+          await tester.tap(dispatch);
+          await tester.pump();
+          expect(trace.run.started, isFalse);
+          expect(saved(), 0);
+        } else {
+          await tester.tap(dispatch);
+          await tester.pump();
+          await tester.pump(const Duration(seconds: 1));
+          expect(trace.run.started, isTrue);
+          expect(saved(), balance - 4);
+          await tester.pump(const Duration(seconds: 16));
+          expect(saved(), balance - 4);
+        }
+      },
+    );
+  }
 
   testWidgets('a loaded stop can be moved earlier from the order panel', (
     tester,
@@ -318,6 +423,8 @@ void main() {
     await tester.pumpAndSettle();
     final hint = find.byKey(const ValueKey('trial-reveal-hint'));
     for (var attempt = 1; attempt <= 2; attempt++) {
+      await tester.tap(find.byKey(const ValueKey('trial-routing-mode')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('trial-parcel-pier')));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('trial-parcel-market')));
@@ -366,10 +473,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('career-briefing-start')));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('trial-map-mode')));
+    await tester.tap(find.byKey(const ValueKey('trial-routing-mode')));
     await tester.pumpAndSettle();
-    expect(find.text('Paved road'), findsOneWidget);
-    expect(find.text('Rough road'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('trial-pin-factory')));
     await tester.pump();
     await tester.tap(find.byKey(const ValueKey('trial-pin-florist')));
@@ -539,6 +644,9 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('career-briefing-start')));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('trial-map')), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('trial-routing-mode')));
+    await tester.pumpAndSettle();
 
     await tester.tap(find.byKey(const ValueKey('trial-pin-factory')));
     await tester.pump();

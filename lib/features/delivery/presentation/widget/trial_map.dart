@@ -66,6 +66,20 @@ class TrialMap extends StatelessWidget {
       (edge) => edge.from.compareTo(edge.to) < 0,
     );
     final parcels = {for (final parcel in level.parcels) parcel.id: parcel};
+    String roadLabel(RoadEdge edge) {
+      if (level.passes.where((pass) => pass.matches(edge)).firstOrNull
+          case final fare?) {
+        return strings.trialPassCoins(fare.coins);
+      }
+      if (gate?.matches(edge) == true) {
+        return level.gateIsBridge ? strings.trialBridge : strings.roadwork;
+      }
+      if (level.closures.any((closure) => closure.matches(edge))) {
+        return strings.roadwork;
+      }
+      return edge.isRough ? strings.roughRoad : '';
+    }
+
     Map<String, Object> segment(RoadEdge edge) => {
       'from': edge.from,
       'to': edge.to,
@@ -142,11 +156,7 @@ class TrialMap extends StatelessWidget {
           {
             'from': edge.from,
             'to': edge.to,
-            'label': gate?.matches(edge) == true
-                ? (level.gateIsBridge ? strings.trialBridge : strings.roadwork)
-                : edge.isRough
-                ? strings.roughRoad
-                : '',
+            'label': roadLabel(edge),
             'gate': gate?.matches(edge) == true,
             'closed': level.isBlocked(edge, run.now),
             'surface': edge.isRough ? 'rough' : '',
@@ -164,7 +174,9 @@ class TrialMap extends StatelessWidget {
             'onTime': run.arrivalOf(parcel)?.onTime(parcel) == true,
             if (run.arrivalOf(parcel) case final arrival?)
               'outcome': arrival.outcomeFor(parcel).name,
-            'enabled': run.canChoose(parcel),
+            'enabled':
+                run.canChoose(parcel) &&
+                !(level.supportsDrawing && run.atDepot),
           },
       ],
       'interactive': !run.finished && !run.paused,
@@ -268,6 +280,12 @@ class _FlatTrialMap extends StatelessWidget {
       }
 
       final tracing = run.editingDrawing && onDrawTo != null;
+      final rules = context.localization;
+      Offset midpoint(String from, String to) => Offset.lerp(
+        project(run.level.points[from]!),
+        project(run.level.points[to]!),
+        .5,
+      )!;
       final drawnOrders = tracing
           ? run.drawingOrders.toSet()
           : const <TrialParcel>{};
@@ -275,7 +293,9 @@ class _FlatTrialMap extends StatelessWidget {
         fit: StackFit.expand,
         children: [
           if (tracing || run.followingDrawing)
-            CustomPaint(painter: _TrialPainter(run, project, scale, 1))
+            CustomPaint(
+              painter: _TrialPainter(run, project, scale, 1, marks: tracing),
+            )
           else
             TweenAnimationBuilder<double>(
               key: ValueKey((run, run.routeRevision, run.fork != null)),
@@ -324,17 +344,29 @@ class _FlatTrialMap extends StatelessWidget {
               point: project(run.level.points[run.node]!),
               outcome: TrialOutcome.damaged,
             ),
-          if (run.level.gate case final gate?)
+          for (final closure in run.level.scheduledClosures) ...[
             _FlatGate(
-              point: Offset.lerp(
-                project(run.level.points[gate.from]!),
-                project(run.level.points[gate.to]!),
-                .5,
-              )!,
+              point: midpoint(closure.from, closure.to),
               horizontalRoad:
-                  run.level.points[gate.from]!.y ==
-                  run.level.points[gate.to]!.y,
-              closed: gate.blocks(run.now),
+                  run.level.points[closure.from]!.y ==
+                  run.level.points[closure.to]!.y,
+              closed: closure.blocks(run.now),
+            ),
+            if (tracing)
+              _RouteMapBadge(
+                point: midpoint(closure.from, closure.to) - const Offset(0, 17),
+                text: rules.trialMapClosedWindow(
+                  closure.closesAt,
+                  closure.opensAt,
+                ),
+                color: const Color(0xff783e32),
+              ),
+          ],
+          for (final fare in run.level.passes)
+            _RouteMapBadge(
+              point: midpoint(fare.from, fare.to) - const Offset(0, 15),
+              text: rules.trialPassCoins(fare.coins),
+              color: const Color(0xff79572b),
             ),
           if (showLegend && run.fork == null)
             PositionedDirectional(
@@ -362,12 +394,19 @@ class _FlatTrialMap extends StatelessWidget {
 }
 
 class _TrialPainter extends CustomPainter {
-  _TrialPainter(this.run, this.project, this.scale, this.reveal);
+  _TrialPainter(
+    this.run,
+    this.project,
+    this.scale,
+    this.reveal, {
+    this.marks = false,
+  });
 
   final TrialRun run;
   final Offset Function(TrialRoutePoint) project;
   final double scale;
   final double reveal;
+  final bool marks;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -471,6 +510,26 @@ class _TrialPainter extends CustomPainter {
           ..strokeWidth = scale * 1.28,
       );
     }
+    if (marks) {
+      for (final parcel in run.level.parcels) {
+        final stop = point(parcel.id);
+        canvas
+          ..drawCircle(
+            stop,
+            math.max(5.5, scale * .37),
+            paint..color = const Color(0xff223d4a),
+          )
+          ..drawCircle(
+            stop,
+            math.max(3.5, scale * .23),
+            paint
+              ..color = run.drawingOrders.contains(parcel)
+                  ? const Color(0xff9ee6cc)
+                  : const Color(0xffffd285),
+          );
+      }
+    }
+
     void trace(
       List<RoadEdge> path,
       Color color,
@@ -627,6 +686,48 @@ class _TrialPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_TrialPainter oldDelegate) => true;
+}
+
+class _RouteMapBadge extends StatelessWidget {
+  const _RouteMapBadge({
+    required this.point,
+    required this.text,
+    required this.color,
+  });
+
+  final Offset point;
+  final String text;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => Positioned(
+    left: point.dx - 35,
+    top: point.dy - 10,
+    width: 70,
+    child: IgnorePointer(
+      child: Center(
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: color,
+            borderRadius: BorderRadius.circular(5),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+            child: Text(
+              text,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                color: Color(0xfffff5db),
+                fontSize: 10,
+                fontWeight: FontWeight.w900,
+              ),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
 }
 
 class _FlatGate extends StatelessWidget {

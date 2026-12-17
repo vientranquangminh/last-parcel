@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'delivery_trial.dart';
+import 'trial_drawn_challenges.dart';
 
 enum TrialContract { receiving, express, pairing }
 
@@ -65,6 +66,15 @@ class TrialCampaign {
     final run = _follow(stage, trips);
     return run.onTime == stage.parcels.length ? run.now.ceil() : null;
   });
+
+  /// Account for the last few metres on hand-drawn routes and the new layouts.
+  static int? drawnParSeconds(int number) => switch (number) {
+    5 => 40,
+    7 => 16,
+    10 => 52,
+    11 => 66,
+    _ => parSeconds(number),
+  };
 
   static final _pars = <int, int?>{};
 
@@ -357,6 +367,21 @@ class TrialCampaign {
   static List<List<TrialPlace>> solutionFor(DeliveryTrial level) =>
       _solutions[level] ?? _plan(level.number);
 
+  /// A useful opening for the actual campaign map and vehicle.
+  static List<TrialPlace> openingHint(DeliveryTrial level) =>
+      switch (level.number) {
+        3 => const [TrialPlace.market],
+        4 => const [TrialPlace.clinic],
+        5 when level.vehicle.capacity <= 2 => const [
+          TrialPlace.pier,
+          TrialPlace.florist,
+        ],
+        5 => const [TrialPlace.market],
+        6 || 9 || 11 => const [TrialPlace.factory],
+        8 || 10 => const [TrialPlace.bakery],
+        _ => solutionFor(level).first,
+      };
+
   /// Schedule for this vehicle while preserving the level's delivery goals.
   static DeliveryTrial forVehicle(DeliveryTrial level, TrialVehicle vehicle) {
     final hazard = level.hazard;
@@ -375,8 +400,10 @@ class TrialCampaign {
     );
   }
 
-  /// Schedule the whole-level drawing pilot with the same roster and roads.
+  /// Use the drawing campaign schedule and the new authored maps where available.
   static DeliveryTrial forDrawnRoute(DeliveryTrial level) {
+    final challenge = drawnChallenge(level.number, level.vehicle);
+    if (challenge != null) return challenge;
     if (level.number != 6) return level;
     // A two-slot load may have to pass a stop and visit it after reloading.
     return level.copyWith(

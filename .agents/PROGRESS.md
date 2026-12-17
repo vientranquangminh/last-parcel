@@ -338,6 +338,8 @@ Status values: planned, in progress (branch), done (PR).
 | S16 | Make the route planner easier to touch, keep the map view stable, and show when the depot clock is stopped | done (#75) |
 | S17 | Plan full levels with a held stroke, reload at drawn depot visits, and show when a stopped courier will resume | done (#77) |
 | S18 | Restore automatic routing and drive the exact hand-drawn street path in both map views | done (#79) |
+| S19 | Make hand drawing the core in levels 3–11, move playback and tips to 3D after dispatch, and add verified toll and roadworks challenges | in progress (`feature/career-drawn-route-campaign`) |
+| S20 | Extend hand drawing to later chapters as each route, vehicle, and disaster schedule is verified. Add new layouts with one-way streets or time-limited access as playtests justify them | planned |
 
 Scoring and solvability follow-up is done in #67. The fix comes from the level 6 device report. The rented scooter used to lower all three thresholds to
 one on-time parcel. Three stars now require all parcels on time and intact. The current campaign has a tested perfect
