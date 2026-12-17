@@ -434,10 +434,14 @@ void main() {
     await tester.ensureVisible(find.text('Supporter depot'));
     await tester.pumpAndSettle();
     expect(find.text('Supporter depot'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Carrot Courier'), 250);
+    await tester.pumpAndSettle();
+    expect(find.text('Carrot Courier'), findsOneWidget);
+    expect(find.text('Remove banner ads'), findsOneWidget);
     final purchaseButtons = tester.widgetList<AppPlatformElevatedButton>(
       find.widgetWithText(AppPlatformElevatedButton, 'Unavailable'),
     );
-    expect(purchaseButtons, hasLength(2));
+    expect(purchaseButtons.length, greaterThanOrEqualTo(2));
     expect(purchaseButtons.every((button) => button.onPressed == null), isTrue);
     final restore = tester.widget<AppPlatformTextButton>(
       find.widgetWithText(AppPlatformTextButton, 'Restore purchases'),

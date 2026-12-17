@@ -582,9 +582,14 @@ class CareerCastDialog extends StatelessWidget {
 
 /// John's vehicles with their speed and load; locked ones say which goal unlocks them.
 class CareerGarageDialog extends StatelessWidget {
-  const CareerGarageDialog({super.key, required this.career});
+  const CareerGarageDialog({
+    super.key,
+    required this.career,
+    this.onFleetChanged,
+  });
 
   final Career career;
+  final VoidCallback? onFleetChanged;
 
   @override
   Widget build(BuildContext context) {
@@ -689,6 +694,87 @@ class CareerGarageDialog extends StatelessWidget {
                                 onPressed: vehicle == career.vehicle
                                     ? null
                                     : () => Navigator.of(context).pop(vehicle),
+                              )
+                            : career.repairBills.containsKey(vehicle)
+                            ? Column(
+                                children: [
+                                  TextButton(
+                                    onPressed:
+                                        career.savings <
+                                            career.repairBills[vehicle]!
+                                        ? null
+                                        : () {
+                                            if (career.repairVehicle(vehicle)) {
+                                              onFleetChanged?.call();
+                                            }
+                                          },
+                                    child: Text(
+                                      strings.careerRepairBill(
+                                        career.repairBills[vehicle]!,
+                                      ),
+                                    ),
+                                  ),
+                                  TextButton(
+                                    onPressed: () async {
+                                      final confirmed = await showDialog<bool>(
+                                        context: context,
+                                        builder: (dialog) => AlertDialog(
+                                          content: Text(
+                                            strings.careerSellConfirmation(
+                                              vehicleName(context, vehicle),
+                                              career.replacementPrice(
+                                                    vehicle,
+                                                  ) ~/
+                                                  3,
+                                            ),
+                                          ),
+                                          actions: [
+                                            TextButton(
+                                              onPressed: () =>
+                                                  Navigator.of(dialog)
+                                                      .pop(false),
+                                              child: Text(
+                                                MaterialLocalizations.of(dialog)
+                                                    .cancelButtonLabel,
+                                              ),
+                                            ),
+                                            TextButton(
+                                              onPressed: () =>
+                                                  Navigator.of(dialog)
+                                                      .pop(true),
+                                              child: Text(
+                                                strings.careerSellDamaged,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      );
+                                      if (context.mounted &&
+                                          confirmed == true &&
+                                          career.sellDamagedVehicle(vehicle)) {
+                                        onFleetChanged?.call();
+                                      }
+                                    },
+                                    child: Text(strings.careerSellDamaged),
+                                  ),
+                                ],
+                              )
+                            : career.soldVehicles.contains(vehicle)
+                            ? TextButton(
+                                onPressed:
+                                    career.savings <
+                                        career.replacementPrice(vehicle)
+                                    ? null
+                                    : () {
+                                        if (career.replaceVehicle(vehicle)) {
+                                          onFleetChanged?.call();
+                                        }
+                                      },
+                                child: Text(
+                                  strings.careerReplaceVehicle(
+                                    career.replacementPrice(vehicle),
+                                  ),
+                                ),
                               )
                             : Text(
                                 strings.careerVehicleUnlock(

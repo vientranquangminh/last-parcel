@@ -12,7 +12,7 @@ import 'backup_account_sheet.dart';
 import 'trials_dialog.dart';
 import 'trials_effects.dart';
 
-enum TrialsSettingsAction { warehouse, guide }
+enum TrialsSettingsAction { warehouse, guide, carrotPreview, shop }
 
 class TrialsSettingsDialog extends ConsumerWidget {
   const TrialsSettingsDialog({
@@ -24,6 +24,7 @@ class TrialsSettingsDialog extends ConsumerWidget {
     this.effectsEnabled,
     this.onEffectsChanged,
     this.video,
+    this.carrotPreview,
   });
 
   final bool canOpenWarehouse;
@@ -33,6 +34,7 @@ class TrialsSettingsDialog extends ConsumerWidget {
   final ValueListenable<bool>? effectsEnabled;
   final ValueChanged<bool>? onEffectsChanged;
   final RewardedVideo? video;
+  final bool? carrotPreview;
 
   Future<void> _chooseLanguage(BuildContext context, WidgetRef ref) async {
     final current = Localizations.localeOf(context);
@@ -139,6 +141,21 @@ class TrialsSettingsDialog extends ConsumerWidget {
               ),
             ),
           ),
+          _SettingTile(
+            icon: Icons.storefront_rounded,
+            title: strings.shopTitle,
+            onTap: () => Navigator.of(context).pop(TrialsSettingsAction.shop),
+          ),
+          if (carrotPreview case final active?)
+            _SettingTile(
+              icon: Icons.directions_bike_rounded,
+              title: strings.trialCarrotPreview,
+              trailing: Icon(
+                active ? Icons.check_rounded : Icons.visibility_rounded,
+              ),
+              onTap: () =>
+                  Navigator.of(context).pop(TrialsSettingsAction.carrotPreview),
+            ),
           if (GameDiagnostics.available)
             ValueListenableBuilder<bool>(
               valueListenable: GameDiagnostics.optedIn,

@@ -5,6 +5,8 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/scheduler.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -12,6 +14,10 @@ import '../../../../common/extensions/build_context_ext.dart';
 import '../../../../common/resources/app_theme.dart';
 import '../../../../common/utils/game_diagnostics.dart';
 import '../../../../navigation/route_const.dart';
+import '../../../../flavor_config.dart';
+import '../../data/notifier/backup_account.dart';
+import '../../data/notifier/cosmetics.dart';
+import '../../data/repository/cosmetic_store.dart';
 import '../../data/model/career.dart';
 import '../../data/model/delivery_reward.dart';
 import '../../data/model/delivery_trial.dart';
@@ -70,10 +76,14 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
   TrialRun? _payoutRun;
   CareerLoss? _loss;
   TrialRun? _lossRun;
+  FleetSetback? _setback;
+  TrialRun? _setbackRun;
   Map<int, int> _failures = {};
   Set<int> _hints = {};
   RewardedVideo? _video;
-  Timer? _hintVideoGrace;
+  bool _carrotPreview = false;
+  bool _carrotOwned = false;
+  bool _adFree = false;
   int _chapter = 0;
   TrialRun? _run;
   bool _loadError = false;
@@ -121,7 +131,6 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
     _effects.dispose();
     _effectsEnabled.dispose();
     _musicEnabled.dispose();
-    _hintVideoGrace?.cancel();
     _video?.dispose();
     super.dispose();
   }
@@ -162,14 +171,19 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
         _career = career;
         _chapter = TrialCampaign.chapter(_nextLevel);
         if (records.values.every((stars) => stars == 0)) {
-          _run = TrialRun(career.levelFor(1));
+          _run = TrialRun(career.levelFor(1), drawRoute: true);
+          _planningMap = true;
           if (prefs.getBool(_guideKey) != true) _guide = TrialGuideStep.parcel;
         }
       });
       _musicEnabled.value = prefs.getBool(_musicKey) ?? true;
       _effectsEnabled.value = prefs.getBool(_effectsKey) ?? true;
       _syncMusic();
-      WidgetsBinding.instance.addPostFrameCallback((_) => _tellStory());
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        _prepareHintVideo();
+        unawaited(_tellStory());
+      });
     } on Object {
       if (mounted) setState(() => _loadError = true);
     }
@@ -382,6 +396,10 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
         parcels: run.level.parcels.length,
       );
       _lossRun = run;
+      if (stars > 0 && previousBest == 0) {
+        _setback = _career.applyFleetSetback(level, run.level.vehicle);
+        _setbackRun = run;
+      }
     });
     unawaited(_saveCareer());
     _prepareHintVideo();
@@ -499,6 +517,7 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
       return;
     }
     final kind = _career.strikeOf(disaster);
+    if (kind == null && disaster.surprise) return;
     GameDiagnostics.event('career_alarm', {
       'level': number,
       'kind': kind?.name ?? 'none',
@@ -514,7 +533,16 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
 
   Future<void> _showGarage() async {
     final vehicle = await _showDialog<TrialVehicle>(
-      (_) => CareerGarageDialog(career: _career),
+      (_) => StatefulBuilder(
+        builder: (_, refresh) => CareerGarageDialog(
+          career: _career,
+          onFleetChanged: () {
+            refresh(() {});
+            if (mounted) setState(() {});
+            unawaited(_saveCareer());
+          },
+        ),
+      ),
     );
     if (!mounted || vehicle == null) return;
     setState(() => _career.drive = vehicle);
@@ -559,17 +587,14 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
     ),
   );
 
-  /// Shows a rewarded video if one is ready, otherwise grants [apply] directly, within the daily cap.
+  /// Grants the bonus when the ad SDK reports a completed reward.
   Future<int?> _reward(int Function() apply) async {
     final day = _today;
-    if (!_career.canWatchAd(day)) return null;
     final video = _video;
-    if (video == null || !video.canShow(DeliveryReward.careerBoost)) {
-      _career.watchAd(day);
-      final amount = apply();
-      setState(() {});
-      await _saveCareer();
-      return amount;
+    if (video == null ||
+        !_career.canWatchAd(day) ||
+        !video.canShow(DeliveryReward.careerBoost)) {
+      return null;
     }
     final done = Completer<int?>();
     void listen() {
@@ -590,41 +615,97 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
   }
 
   String? _rewardLabel(int amount, {required bool refund}) {
-    if (!_career.canWatchAd(_today) || amount <= 0) return null;
+    if (!_career.canWatchAd(_today) ||
+        amount <= 0 ||
+        _video?.canShow(DeliveryReward.careerBoost) != true) {
+      return null;
+    }
     final strings = context.localization;
-    final ready = _video?.canShow(DeliveryReward.careerBoost) == true;
     return refund
-        ? (ready
-              ? strings.careerWatchRefund(amount)
-              : strings.careerClaimRefund(amount))
-        : (ready
-              ? strings.careerWatchBoost(amount)
-              : strings.careerClaimBoost(amount));
+        ? strings.careerWatchRefund(amount)
+        : strings.careerWatchBoost(amount);
   }
 
   Future<void> _showAftermath(TrialRun run) async {
+    if (!mounted) return;
     final loss = _loss;
-    if (loss == null || !identical(run, _lossRun) || !mounted) return;
-    _loss = null;
-    await _showDialog<void>(
-      (_) => CareerAftermathDialog(
-        loss: loss,
-        age: _career.age,
-        rewardLabel: _rewardLabel(loss.total ~/ 2, refund: true),
-        onReward: () => _reward(() => _career.refund(loss)),
-      ),
-    );
+    if (loss != null && identical(_lossRun, run)) {
+      _loss = null;
+      await _showDialog<void>(
+        (_) => CareerAftermathDialog(
+          loss: loss,
+          age: _career.age,
+          rewardLabel: _rewardLabel(loss.total ~/ 2, refund: true),
+          onReward: () => _reward(() => _career.refund(loss)),
+        ),
+      );
+    }
+    final setback = _setback;
+    if (setback == null || !mounted || !identical(_setbackRun, run)) return;
+    _setback = null;
+    await _showDialog<void>((dialogContext) {
+      final strings = dialogContext.localization;
+      final canHelp =
+          _career.canWatchAd(_today) &&
+          _video?.canShow(DeliveryReward.careerBoost) == true;
+      return StatefulBuilder(
+        builder: (context, redraw) => TrialsDialog(
+          title: strings.careerBreakdown,
+          icon: Icons.car_repair_rounded,
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  strings.careerBreakdownDetail(
+                    vehicleName(context, setback.vehicle),
+                    setback.towCost,
+                    _career.repairBills[setback.vehicle] ?? 0,
+                    vehicleName(context, _career.vehicle),
+                  ),
+                ),
+                if (canHelp &&
+                    _career.repairBills[setback.vehicle] == setback.repairCost)
+                  TextButton.icon(
+                    icon: const Icon(Icons.play_circle_outline),
+                    label: Text(
+                      strings.careerRepairReward(setback.repairCost ~/ 2),
+                    ),
+                    onPressed: () async {
+                      await _reward(
+                        () => _career.discountRepair(setback.vehicle),
+                      );
+                      if (context.mounted) redraw(() {});
+                    },
+                  ),
+                TextButton(
+                  onPressed: () => Navigator.of(context).pop(),
+                  child: Text(MaterialLocalizations.of(context).okButtonLabel),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    });
   }
 
   void _prepareHintVideo() {
-    if (_video != null || !RewardedVideo.trialHintEnabled) return;
+    if (_video != null ||
+        (!RewardedVideo.trialHintEnabled &&
+            RewardedVideo.careerBannerUnit == null)) {
+      return;
+    }
     final video = RewardedVideo(
-      placements: const {DeliveryReward.trialHint, DeliveryReward.careerBoost},
+      placements: {
+        if (RewardedVideo.trialHintEnabled) ...{
+          DeliveryReward.trialHint,
+          DeliveryReward.careerBoost,
+        },
+      },
     );
     _video = video;
-    _hintVideoGrace = Timer(const Duration(seconds: 3), () {
-      if (mounted) setState(() => _hintVideoGrace = null);
-    });
     video.addListener(() {
       if (!mounted) return;
       _syncMusic();
@@ -633,17 +714,23 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
     unawaited(video.start());
   }
 
-  Future<void> _revealHint(int number, {required bool rewarded}) async {
+  Future<void> _earnHint(int number) async {
     if (!mounted || _hints.contains(number)) return;
-    setState(() => _hints.add(number));
+    final day = _today;
+    if (!_career.canWatchAd(day)) return;
+    setState(() {
+      _hints.add(number);
+      _career.watchAd(day);
+    });
     GameDiagnostics.event('trial_hint_revealed', {
       'level': number,
-      'rewarded': rewarded.toString(),
+      'rewarded': 'true',
     });
+    await _saveCareer();
     try {
       if (await _preferences!.setBool('$_hintPrefix$number', true)) return;
     } on Object {
-      // Preserve access to the hint while the current session remains open.
+      // Preserve the unlocked hint for the current session.
     }
     _saveError();
   }
@@ -765,6 +852,9 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
       (_) => TrialsSettingsDialog(
         canOpenWarehouse: run == null,
         canReplayGuide: run == null,
+        carrotPreview: FlavorConfig.isStaging && !_carrotOwned
+            ? _carrotPreview
+            : null,
         musicEnabled: _musicEnabled,
         onMusicChanged: _setMusic,
         effectsEnabled: _effectsEnabled,
@@ -773,6 +863,13 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
       ),
     );
     if (!mounted || !context.mounted) return;
+    if (action == TrialsSettingsAction.shop) {
+      await context.pushNamed(AppRouteName.cosmeticShop);
+      if (!mounted || !context.mounted) return;
+    }
+    if (action == TrialsSettingsAction.carrotPreview) {
+      setState(() => _carrotPreview = !_carrotPreview);
+    }
     if (action == TrialsSettingsAction.warehouse) {
       context.go(AppRoutePath.delivery);
     } else if (action == TrialsSettingsAction.guide) {
@@ -869,10 +966,7 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
       3 => strings.trialBridgeHint,
       4 => strings.trialRoughHint,
       5 => strings.trialHarborHint,
-      7 => strings.trialDockWindowHint,
-      8 => strings.trialExpressHint,
-      9 => strings.trialCargoPairHint,
-      _ => strings.trialRushHourHint,
+      _ => _strategy(context, run.level.number),
     };
   }
 
@@ -912,41 +1006,79 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
                     _syncMusic();
                   }
                 : null,
-            child: Scaffold(
-              backgroundColor: _ink,
-              body: SafeArea(
-                minimum: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                child: _preferences == null
-                    ? Center(
-                        child: _loadError
-                            ? Column(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Text(
-                                    strings.trialStorageError,
-                                    style: const TextStyle(color: _light),
-                                  ),
-                                  TextButton(
-                                    onPressed: () {
-                                      setState(() => _loadError = false);
-                                      unawaited(_load());
-                                    },
-                                    child: Text(strings.deliveryRetry),
-                                  ),
-                                ],
-                              )
-                            : const CircularProgressIndicator(),
-                      )
-                    : run == null
-                    ? _levels(context)
-                    : PopScope<Object?>(
-                        canPop: false,
-                        onPopInvokedWithResult: (popped, _) {
-                          if (!popped) _open(null);
-                        },
-                        child: _play(context, run),
-                      ),
-              ),
+            child: Stack(
+              children: [
+                Scaffold(
+                  backgroundColor: _ink,
+                  bottomNavigationBar:
+                      run != null &&
+                          run.started &&
+                          !run.finished &&
+                          _guide == null &&
+                          !_adFree &&
+                          _video?.canRequestBanner == true
+                      ? _CareerBanner(
+                          onShop: () async {
+                            final pause = !run.paused;
+                            if (pause) _togglePause();
+                            await context.pushNamed(AppRouteName.cosmeticShop);
+                            if (mounted &&
+                                pause &&
+                                identical(run, _run) &&
+                                run.paused) {
+                              _togglePause();
+                            }
+                          },
+                        )
+                      : null,
+                  body: SafeArea(
+                    minimum: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 4,
+                    ),
+                    child: _preferences == null
+                        ? Center(
+                            child: _loadError
+                                ? Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Text(
+                                        strings.trialStorageError,
+                                        style: const TextStyle(color: _light),
+                                      ),
+                                      TextButton(
+                                        onPressed: () {
+                                          setState(() => _loadError = false);
+                                          unawaited(_load());
+                                        },
+                                        child: Text(strings.deliveryRetry),
+                                      ),
+                                    ],
+                                  )
+                                : const CircularProgressIndicator(),
+                          )
+                        : run == null
+                        ? _levels(context)
+                        : PopScope<Object?>(
+                            canPop: false,
+                            onPopInvokedWithResult: (popped, _) {
+                              if (!popped) _open(null);
+                            },
+                            child: _play(context, run),
+                          ),
+                  ),
+                ),
+                if (CosmeticStore.key.isNotEmpty)
+                  _CareerPurchases(
+                    onChanged: (adFree, carrot) {
+                      if (_adFree == adFree && _carrotOwned == carrot) return;
+                      setState(() {
+                        _adFree = adFree;
+                        _carrotOwned = carrot;
+                      });
+                    },
+                  ),
+              ],
             ),
           );
         },
@@ -1144,11 +1276,7 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
                         ),
                         if (run.atDepot)
                           Text(
-                            !_planningMap
-                                ? strings.trialDrawIn2D
-                                : run.drawing
-                                ? instruction
-                                : strings.trialRouteAutomaticHelp,
+                            !_planningMap ? strings.trialDrawIn2D : instruction,
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
@@ -1161,26 +1289,6 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
                     ),
                   ),
                 ),
-                if (run.canSwitchRouting)
-                  TextButton(
-                    key: const ValueKey('trial-routing-mode'),
-                    style: TextButton.styleFrom(
-                      foregroundColor: TrialsColors.goldLight,
-                      padding: const EdgeInsets.symmetric(horizontal: 8),
-                    ),
-                    onPressed: TrialSoundScope.tap(
-                      context,
-                      () => setState(() {
-                        run.toggleRouting();
-                        if (run.drawing) _planningMap = true;
-                      }),
-                    ),
-                    child: Text(
-                      run.drawing
-                          ? strings.trialRouteAutomatic
-                          : strings.trialRouteByHand,
-                    ),
-                  ),
                 if (run.editingDrawing && _planningMap) ...[
                   IconButton(
                     key: const ValueKey('trial-draw-undo'),
@@ -1189,7 +1297,7 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
                     icon: const Icon(Icons.undo_rounded),
                     onPressed: TrialSoundScope.tap(
                       context,
-                      hasRoads ? () => setState(run.undoDrawing) : null,
+                      hasRoads ? () => _undoDrawing(run) : null,
                     ),
                   ),
                   IconButton(
@@ -1199,9 +1307,7 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
                     icon: const Icon(Icons.restart_alt_rounded),
                     onPressed: TrialSoundScope.tap(
                       context,
-                      hasRoads
-                          ? () => setState(() => run.undoDrawing(all: true))
-                          : null,
+                      hasRoads ? () => _undoDrawing(run, all: true) : null,
                     ),
                   ),
                 ],
@@ -1211,6 +1317,15 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
         ),
       ),
     );
+  }
+
+  void _undoDrawing(TrialRun run, {bool all = false}) {
+    setState(() {
+      run.undoDrawing(all: all);
+      if (_guide == TrialGuideStep.dispatch && !run.canDispatch) {
+        _guide = TrialGuideStep.parcel;
+      }
+    });
   }
 
   String _gateLabel(BuildContext context, TrialRun run, TrialGate gate) {
@@ -1253,11 +1368,19 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
           TrialMap(
             run: run,
             planning: _planningMap,
+            carrotStyle:
+                _carrotOwned || (FlavorConfig.isStaging && _carrotPreview),
             onSelect: (parcel) => _chooseParcel(run, parcel),
             onDrawTo: (point) {
               final revision = run.routeRevision;
               final accepted = run.drawToPoint(point);
-              if (revision != run.routeRevision) setState(() {});
+              if (revision != run.routeRevision) {
+                setState(() {
+                  if (_guide == TrialGuideStep.parcel && run.canDispatch) {
+                    _guide = TrialGuideStep.dispatch;
+                  }
+                });
+              }
               return accepted;
             },
           ),
@@ -1720,28 +1843,28 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
               ],
             ),
             const Divider(height: 9, color: Color(0xffdbcdae)),
-            if (run.editingDrawing)
-              _DraftLoadCard(
-                title: run.drawingComplete
-                    ? strings.trialDrawLoadCount(drawnLoads.length)
-                    : strings.trialDrawLoadTitle(
-                        run.drawingTripNumber,
-                        run.drawingLoadedSlots,
-                        run.capacity,
-                      ),
-                detail: run.drawingComplete
-                    ? (drawnLoads.length > 1
-                          ? strings.trialDrawReloadOnRoute
-                          : null)
-                    : run.drawingNeedsReload
-                    ? strings.trialDrawLoadBlocked
-                    : strings.trialDrawLoadRule,
-                needsReload: run.drawingNeedsReload,
-              ),
             Expanded(
               child: ListView(
                 padding: EdgeInsets.zero,
                 children: [
+                  if (run.editingDrawing)
+                    _DraftLoadCard(
+                      title: run.drawingComplete
+                          ? strings.trialDrawLoadCount(drawnLoads.length)
+                          : strings.trialDrawLoadTitle(
+                              run.drawingTripNumber,
+                              run.drawingLoadedSlots,
+                              run.capacity,
+                            ),
+                      detail: run.drawingComplete
+                          ? (drawnLoads.length > 1
+                                ? strings.trialDrawReloadOnRoute
+                                : null)
+                          : run.drawingNeedsReload
+                          ? strings.trialDrawLoadBlocked
+                          : strings.trialDrawLoadRule,
+                      needsReload: run.drawingNeedsReload,
+                    ),
                   if (!result && _guide == null && !run.followingDrawing) ...[
                     Text(
                       _hint(context, run),
@@ -1888,13 +2011,9 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
     final strings = context.localization;
     final known = _hints.contains(number);
     final video = _video;
+    final capReached = !_career.canWatchAd(_today);
     final canWatch =
-        number > TrialCampaign.authoredCount &&
-        video?.canShow(DeliveryReward.trialHint) == true;
-    final checkingVideo =
-        number > TrialCampaign.authoredCount &&
-        !canWatch &&
-        _hintVideoGrace?.isActive == true;
+        !capReached && video?.canShow(DeliveryReward.trialHint) == true;
     final firstTrip = known
         ? TrialCampaign.openingHint(level)
               .map((place) => trialPlaceName(context, place))
@@ -1923,30 +2042,24 @@ class _DeliveryTrialsPageState extends State<DeliveryTrialsPage>
           else
             TextButton.icon(
               key: const ValueKey('trial-reveal-hint'),
-              icon: Icon(
-                canWatch ? Icons.play_circle_outline : Icons.lightbulb_outline,
-              ),
+              icon: const Icon(Icons.play_circle_outline),
               label: Text(
-                canWatch
+                capReached
+                    ? strings.trialHintDailyLimit
+                    : canWatch
                     ? strings.trialWatchHint
-                    : checkingVideo
-                    ? strings.trialCheckingHint
-                    : strings.trialRevealHint,
+                    : strings.trialHintUnavailable,
               ),
-              onPressed: video?.isShowing == true || checkingVideo
-                  ? null
-                  : () {
+              onPressed: canWatch
+                  ? () {
                       _effects.play(TrialEffect.tap);
-                      if (canWatch && video != null) {
-                        unawaited(
-                          video.show(DeliveryReward.trialHint, () {
-                            unawaited(_revealHint(number, rewarded: true));
-                          }),
-                        );
-                      } else {
-                        unawaited(_revealHint(number, rewarded: false));
-                      }
-                    },
+                      unawaited(
+                        video!.show(DeliveryReward.trialHint, () {
+                          unawaited(_earnHint(number));
+                        }),
+                      );
+                    }
+                  : null,
             ),
           if (video?.privacyRequired == true)
             TextButton(
@@ -2132,6 +2245,94 @@ class _RoadCondition extends StatelessWidget {
       ],
     ),
   );
+}
+
+class _CareerPurchases extends ConsumerWidget {
+  const _CareerPurchases({required this.onChanged});
+  final void Function(bool, bool) onChanged;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final account = ref.watch(backupUserProvider);
+    final catalog = ref.watch(cosmeticCatalogProvider).value;
+    final ownCatalog = account.hasValue && account.value?.uid == catalog?.uid
+        ? catalog
+        : null;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (context.mounted) {
+        onChanged(
+          ownCatalog?.owned.contains(Cosmetic.adFree) ?? false,
+          ownCatalog?.owned.contains(Cosmetic.carrot) ?? false,
+        );
+      }
+    });
+    return const SizedBox.shrink();
+  }
+}
+
+class _CareerBanner extends StatefulWidget {
+  const _CareerBanner({required this.onShop});
+  final VoidCallback onShop;
+
+  @override
+  State<_CareerBanner> createState() => _CareerBannerState();
+}
+
+class _CareerBannerState extends State<_CareerBanner> {
+  BannerAd? _banner;
+  bool _ready = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final unit = RewardedVideo.careerBannerUnit;
+    if (unit == null) return;
+    final banner = BannerAd(
+      size: AdSize.banner,
+      adUnitId: unit,
+      request: const AdRequest(),
+      listener: BannerAdListener(
+        onAdLoaded: (_) {
+          if (mounted) setState(() => _ready = true);
+        },
+        onAdFailedToLoad: (ad, _) {
+          if (identical(ad, _banner)) _banner = null;
+          unawaited(ad.dispose());
+        },
+      ),
+    );
+    _banner = banner;
+    unawaited(banner.load().catchError((Object _) {}));
+  }
+
+  @override
+  void dispose() {
+    unawaited(_banner?.dispose());
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final banner = _banner;
+    if (!_ready || banner == null || MediaQuery.sizeOf(context).width < 365) {
+      return const SizedBox.shrink();
+    }
+    return SafeArea(
+      top: false,
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          SizedBox(width: 320, height: 50, child: AdWidget(ad: banner)),
+          IconButton(
+            tooltip: context.localization.shopAdFree,
+            color: TrialsColors.cream,
+            onPressed: widget.onShop,
+            icon: const Icon(Icons.hide_image_rounded),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 class _DraftLoadCard extends StatelessWidget {

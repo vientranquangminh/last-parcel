@@ -3,6 +3,8 @@ import 'dart:math' as math;
 import 'delivery_trial.dart';
 import 'trial_drawn_challenges.dart';
 
+part 'trial_drawn_schedule.dart';
+
 enum TrialContract { receiving, express, pairing }
 
 typedef _Stage = ({DeliveryTrial level, List<List<TrialPlace>> trips});
@@ -73,6 +75,9 @@ class TrialCampaign {
     7 => 16,
     10 => 52,
     11 => 66,
+    _ when number > 11 => _drawnScheduleFor(
+      forVehicle(level(number), TrialVehicle.scooter),
+    ).medal,
     _ => parSeconds(number),
   };
 
@@ -369,6 +374,7 @@ class TrialCampaign {
 
   /// A useful opening for the actual campaign map and vehicle.
   static List<TrialPlace> openingHint(DeliveryTrial level) =>
+      _drawnOpenings[level] ??
       switch (level.number) {
         3 => const [TrialPlace.market],
         4 => const [TrialPlace.clinic],
@@ -400,8 +406,18 @@ class TrialCampaign {
     );
   }
 
+  static final _drawnOpenings = Expando<List<TrialPlace>>();
+  static final _drawnSchedules = Expando<_VerifiedStroke>();
+  static _VerifiedStroke _drawnScheduleFor(DeliveryTrial level) =>
+      _drawnSchedules[level] ??= _drawnSchedule(level);
+
+  /// The generated route used to verify the drawing engine's level timing.
+  static List<String> drawnRehearsal(DeliveryTrial level) =>
+      _drawnScheduleFor(level).nodes;
+
   /// Use the drawing campaign schedule and the new authored maps where available.
   static DeliveryTrial forDrawnRoute(DeliveryTrial level) {
+    if (level.number > 11) return _drawnScheduleFor(level).level;
     final challenge = drawnChallenge(level.number, level.vehicle);
     if (challenge != null) return challenge;
     if (level.number != 6) return level;

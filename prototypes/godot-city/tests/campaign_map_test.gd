@@ -52,6 +52,24 @@ func _run() -> void:
 	_expect(map_view.vehicle.position.is_equal_approx(map_view._point("center")),
 		"The vehicle stays at the address during service time.")
 
+	snapshot.van = "carrot"
+	snapshot.cargoLabel = "2/2"
+	snapshot.reloadLabel = "Reload here"
+	map_view.set_scene(snapshot)
+	await process_frame
+	_expect(map_view.vehicle.find_children("*", "MeshInstance3D", true, false).any(func(part):
+		return part.mesh is CylinderMesh and is_equal_approx(part.mesh.top_radius, 0.11)),
+		"The Carrot Courier has its tapered body.")
+	_expect(map_view.markers.any(func(marker): return marker.get("cargo", false) and marker.control.text == "2/2"), "The cargo counter is attached to the courier.")
+	_expect(map_view.markers.any(func(marker): return marker.get("reload", false) and marker.control.text == "Reload here"), "The depot shows the reload cue.")
+	snapshot.cargoLabel = "0/2"
+	snapshot.erase("reloadLabel")
+	snapshot.van = "bicycle"
+	map_view.set_scene(snapshot)
+	await process_frame
+	_expect(map_view.markers.any(func(marker): return marker.get("cargo", false) and marker.control.text == "0/2"), "Empty cargo is shown before reloading.")
+	snapshot.erase("cargoLabel")
+
 	snapshot.district = 1
 	snapshot.orders.append({"id": "delivery-2", "at": "square", "label": "Market", "number": 2, "late": true})
 	map_view.set_scene(snapshot)
