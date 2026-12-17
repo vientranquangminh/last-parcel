@@ -6,12 +6,12 @@ Snapshot of where the project stands, for the next agent. **Product direction:**
 pull requests before you start. Architecture and file locations are in [CONTEXT.md](CONTEXT.md); conventions are in
 [CLAUDE.md](../CLAUDE.md).
 
-Last updated 2026-12-16 after exact route drawing and automatic routing (#79) reached staging build 31.
+Last updated 2026-12-17 after the manual campaign rollout (#81) reached staging build 32.
 
 ## Start here
 
-- Install staging build 31 at `e51c515` from [Firebase App Distribution](https://appdistribution.firebase.google.com/testerapps/1:257870871135:android:5ae5165fa4910d3d0079ea/releases/613f3v64mo99g)
-  ([run 49859016194](https://github.com/vientranquangminh/last-parcel/actions/runs/49859016194) passed analysis, tests, signed APK build and distribution).
+- Install staging build 32 at `9b8d43f` from [Firebase App Distribution](https://appdistribution.firebase.google.com/testerapps/1:257870871135:android:5ae5165fa4910d3d0079ea/releases/1ebhav1sud9m0)
+  ([run 49946766857](https://github.com/vientranquangminh/last-parcel/actions/runs/49946766857) passed analysis, tests, signed APK build and distribution).
   Open **How to play** in Settings from the level-select road to replay the walkthrough on an existing save.
 - What a new player sees, in order: the prologue and cast (`career_story.dart`), the level-select road
   (`career_road.dart`), the briefing before each level (`career_briefing.dart`), the level itself
@@ -98,15 +98,15 @@ Working together:
 
 | Check | Last result |
 | --- | --- |
-| `flutter analyze` | No issues on `e51c515` (#79) |
-| `flutter test` | 165 passed, including exact off-center motion, road limits, automatic routing, and the drawn tail |
-| Godot `campaign_map_test.gd`, `delivery_test.gd` | Both passed on Godot 4.5.1 after #79. The 3D scene follows drawn coordinates and the Android map pack was regenerated |
+| `flutter analyze` | No issues on `9b8d43f` (#81) |
+| `flutter test` | 170 passed, including 2D-to-3D dispatch and tips, bridge pass payment, express waits, and free three-star routes on all nine manual levels with each vehicle |
+| Godot `campaign_map_test.gd`, `delivery_test.gd` | Both passed on Godot 4.5.1 after #81 |
 | Browser playthrough and exported 3D renderer | Chromium rendered level 10 with the Market, Pier, and Depot clear of the roads |
 | Career, economy and rush simulators | `simulate_career.dart` passes after #71 (balanced 292 plays); economy and rush pass since the staging 9 follow-up |
 | Firestore rules emulator | 32 of 32 passed. Rules deployed by workflow run 49259078180 |
-| Flutter screen render | #79: Vietnamese manual and auto routing, at 1280×606 and 390×800 |
-| Latest staging build | 31 at `e51c515` (#79). [Firebase APK](https://appdistribution.firebase.google.com/testerapps/1:257870871135:android:5ae5165fa4910d3d0079ea/releases/613f3v64mo99g) · [Workflow](https://github.com/vientranquangminh/last-parcel/actions/runs/49859016194) |
-| Physical Android device | Pending: exact stroke feel and playback in both views, mode switching, and reproduction of the earlier intermittent vehicle stop |
+| Flutter screen render | #81: Vietnamese Canal Pass at 1280×606 and Hillside Works at 390×800 |
+| Latest staging build | 32 at `9b8d43f` (#81). [Firebase APK](https://appdistribution.firebase.google.com/testerapps/1:257870871135:android:5ae5165fa4910d3d0079ea/releases/1ebhav1sud9m0) · [Workflow](https://github.com/vientranquangminh/last-parcel/actions/runs/49946766857) |
+| Physical Android device | Pending: 2D drawing comfort, automatic 3D playback and live tip taps, and the two new challenge maps on Android |
 
 ## What is on `main`
 
@@ -147,6 +147,7 @@ Working together:
 | #75 | Stable map view, forgiving road gestures, optional route connections, and a visible depot clock pause |
 | #77 | Hold-to-draw full routes, automatic depot reloads, and visible wait reasons |
 | #79 | Exact hand-drawn route geometry for both maps and restored automatic routing |
+| #81 | Manual routing in levels 3–11, 3D playback with tips, and two new route challenges |
 
 Checkpoint schema is 8. The district gates are unchanged: Commercial from day 6 with 8 on-time deliveries, Industrial
 from day 16 with 30.
@@ -338,7 +339,7 @@ Status values: planned, in progress (branch), done (PR).
 | S16 | Make the route planner easier to touch, keep the map view stable, and show when the depot clock is stopped | done (#75) |
 | S17 | Plan full levels with a held stroke, reload at drawn depot visits, and show when a stopped courier will resume | done (#77) |
 | S18 | Restore automatic routing and drive the exact hand-drawn street path in both map views | done (#79) |
-| S19 | Make hand drawing the core in levels 3–11, move playback and tips to 3D after dispatch, and add verified toll and roadworks challenges | in progress (`feature/career-drawn-route-campaign`) |
+| S19 | Make hand drawing the core in levels 3–11, move playback and tips to 3D after dispatch, and add verified toll and roadworks challenges | done (#81) |
 | S20 | Extend hand drawing to later chapters as each route, vehicle, and disaster schedule is verified. Add new layouts with one-way streets or time-limited access as playtests justify them | planned |
 
 Scoring and solvability follow-up is done in #67. The fix comes from the level 6 device report. The rented scooter used to lower all three thresholds to
@@ -379,6 +380,11 @@ Build 31 keeps the drawn coordinates in levels 3 and 6. The vehicle follows the 
 bends and reversals and continues to the last point after the final delivery. The player can switch to automatic
 routing before dispatch. Both views use the same geometry, and leaving the road keeps the draft at its last
 valid point.
+
+Build 32 promotes 2D hand drawing to the default in levels 3–11, with optional 3D preview and automatic 3D playback
+at dispatch. Road-edge clipping keeps the valid stroke, curb dots mark drop-offs, and the plan shows road schedules.
+Canal Pass offers a four-coin pass for the upper bridge and a free lower crossing. Hillside Works combines two timed
+closures with bulky and fragile cargo. All four vehicles earned three stars on a free route in each manual level.
 
 Other open work, not part of the story roadmap yet:
 
