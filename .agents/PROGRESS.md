@@ -6,12 +6,12 @@ Snapshot of where the project stands, for the next agent. **Product direction:**
 pull requests before you start. Architecture and file locations are in [CONTEXT.md](CONTEXT.md); conventions are in
 [CLAUDE.md](../CLAUDE.md).
 
-Last updated 2026-12-17 after the draw-only career, fleet balance update, and animated vehicle appearances (#85–#87) reached staging build 36.
+Last updated 2026-12-17 after the career header and landscape shop update (#89) reached staging build 37.
 
 ## Start here
 
-- Install staging build 36 at `6a1fec0` from [Firebase App Distribution](https://appdistribution.firebase.google.com/testerapps/1:257870871135:android:5ae5165fa4910d3d0079ea/releases/43qt972b59l10)
-  ([run 49995862653](https://github.com/vientranquangminh/last-parcel/actions/runs/49995862653) passed analysis, tests, signed APK build and distribution).
+- Install staging build 37 at `a53616a` from [Firebase App Distribution](https://appdistribution.firebase.google.com/testerapps/1:257870871135:android:5ae5165fa4910d3d0079ea/releases/5rqvt869re2hg)
+  ([run 50000413581](https://github.com/vientranquangminh/last-parcel/actions/runs/50000413581) passed analysis, tests, signed APK build and distribution).
   Open **How to play** in Settings from the level-select road to replay the walkthrough on an existing save.
 - What a new player sees, in order: the prologue and cast (`career_story.dart`), the level-select road
   (`career_road.dart`), the briefing before each level (`career_briefing.dart`), the level itself
@@ -99,15 +99,15 @@ Working together:
 
 | Check | Last result |
 | --- | --- |
-| `flutter analyze` | No issues on `6a1fec0` (#85–#87) |
-| `flutter test` | 174 passed, including draw-only onboarding, live cargo, rewarded hint gating, shop previews, saved fleet recovery, and the appearance picker |
+| `flutter analyze` | No issues on `a53616a` (#89) |
+| `flutter test` | 175 passed, including career header geometry, current marker bounds, direct shop navigation, product controls and restoring orientation after returning to the warehouse |
 | Godot `campaign_map_test.gd`, `delivery_test.gd` | Both passed on Godot 4.5.1, including the cargo label, depot cue, frog motion, toast pop and reduced motion |
 | Exported 3D renderer | Rendered the Carrot Courier at 2/2 and 0/2 and previewed the frog and toaster on the exported map. Separate audits checked 904 exact-stroke schedules and 908 landmark locations |
 | Career, economy and rush simulators | All four career strategies retired with five breakdowns in each. Balanced: 330 plays without videos, 292 with videos. Economy and Rush passed in the earlier staging 9 follow-up |
 | Firestore rules emulator | 32 of 32 passed. Rules deployed by workflow run 49259078180 |
-| Flutter screen render | Vietnamese level 2 checked at 1280×606 and 390×800, including the reload prompt and complete route |
-| Latest staging build | 36 at `6a1fec0` (#85–#87). [Firebase APK](https://appdistribution.firebase.google.com/testerapps/1:257870871135:android:5ae5165fa4910d3d0079ea/releases/43qt972b59l10) · [Workflow](https://github.com/vientranquangminh/last-parcel/actions/runs/49995862653) |
-| Physical Android device | Pending: try rewarded hints after two failed runs, read live cargo and reload cues and test the banner. Check the three novelty animations in a real run. Verify purchase and restore through a licensed Play test track |
+| Flutter screen render | Checked the level selector and shop in English and Vietnamese at 854×404 logical pixels, at 740×344, and in a 390-pixel-wide view with enlarged text |
+| Latest staging build | 37 at `a53616a` (#89). [Firebase APK](https://appdistribution.firebase.google.com/testerapps/1:257870871135:android:5ae5165fa4910d3d0079ea/releases/5rqvt869re2hg) · [Workflow](https://github.com/vientranquangminh/last-parcel/actions/runs/50000413581) |
+| Physical Android device | Pending: check the aligned header and landscape shop on the playtest phone. Verify purchase and restore in a licensed Play test track |
 
 ## What is on `main`
 
@@ -153,6 +153,7 @@ Working together:
 | #85 | Draw-only Career, larger generated layouts, cargo animation, clear curbs, rewarded hints, fleet setbacks and the Carrot Courier |
 | #86 | Lower van and truck repair costs; career simulation now covers breakdowns and recovery videos |
 | #87 | Animated carrot, frog, and toaster appearances with saved selection and unchanged vehicle performance |
+| #89 | Aligned career header, visible level-select Shop entry, landscape catalog, and in-bounds current level marker |
 
 Checkpoint schema is 8. The district gates are unchanged: Commercial from day 6 with 8 on-time deliveries, Industrial
 from day 16 with 30.
@@ -351,7 +352,7 @@ Status values: planned, in progress (branch), done (PR).
 | S23 | Add account-verified coin packs with idempotent grants, wallet recovery, and economy testing | planned |
 | S24 | Expand Company maps with more intersections, new one-way or timed roads, and additional cargo while validating free three-star routes | planned |
 | S25 | Add saved vehicle appearances, expressive novelty animations and staging previews with reduced-motion support | done (#87) |
-| S26 | Align the responsive career header, surface the Shop on level select, and make the Shop a landscape screen in the Trials style | in progress (`feature/career-hud-landscape-shop`) |
+| S26 | Align the responsive career header, surface the Shop on level select, and make the Shop a landscape screen in the Trials style | done (#89) |
 
 Scoring and solvability follow-up is done in #67. The fix comes from the level 6 device report. The rented scooter used to lower all three thresholds to
 one on-time parcel. Three stars now require all parcels on time and intact. The current campaign has a tested perfect
@@ -410,6 +411,10 @@ test video after two missed clears to reveal the first trip. Chapter 1 introduce
 the first clear of level 12. The new recovery prices are in [the design document](../docs/story-design.md#money). All 50 sampled balanced
 career seeds reached retirement without videos. Seven seeds exceeded the 15% video-advantage target, so
 the economy still needs device data and wider sampling before adding coin packs.
+
+Build 37 puts **Shop** beside the level-select career controls. Phones stay in landscape as the player opens the
+shop from the career. The catalog separates vehicle appearances and extras into raised cards, using renders of the
+in-game models. The current stop's name, portrait and vehicle badge stay inside the road viewport.
 
 Other open work, not part of the story roadmap yet:
 
