@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_template/common/resources/app_params.dart';
 import 'package:flutter_template/features/delivery/data/model/road_graph.dart';
 import 'package:flutter_template/features/delivery/data/notifier/delivery_day_notifier.dart';
 import 'package:flutter_template/features/delivery/data/state/delivery_day_state.dart';
@@ -45,9 +46,15 @@ void main() {
     );
   }
 
-  testWidgets('the splash plays and then opens Trials', (tester) async {
+  testWidgets('the splash stays centered and then opens Trials in landscape', (
+    tester,
+  ) async {
     tester.view.physicalSize = const Size(780, 360);
     tester.view.devicePixelRatio = 1;
+    tester.view.padding = const FakeViewPadding(top: 20, right: 48);
+    tester.view.viewPadding = const FakeViewPadding(top: 20, right: 48);
+    addTearDown(tester.view.resetPadding);
+    addTearDown(tester.view.resetViewPadding);
     tester.view.display
       ..size = const Size(780, 360)
       ..devicePixelRatio = 1;
@@ -68,13 +75,17 @@ void main() {
     await open(tester);
     await tester.pump();
     expect(find.byType(SplashPage), findsOneWidget);
-    expect(
-      tester.getCenter(find.byKey(const ValueKey('splash-scene'))).dx,
-      greaterThan(
-        tester.getCenter(find.byKey(const ValueKey('splash-title'))).dx,
-      ),
+    final centre = tester.getCenter(find.byKey(const ValueKey('splash-brand')));
+    expect(centre, const Offset(390, 180));
+    final mark = tester.getCenter(find.byKey(const ValueKey('splash-mark')));
+    final title = tester.getCenter(find.byKey(const ValueKey('splash-title')));
+    expect(mark.dx, centre.dx);
+    expect(title.dx, centre.dx);
+    expect(mark.dy, lessThan(centre.dy));
+    expect(title.dy, greaterThan(centre.dy));
+    await tester.pump(
+      AppParams.splashDuration - const Duration(milliseconds: 1),
     );
-    await tester.pump(const Duration(milliseconds: 1300));
     expect(find.byType(DeliveryTrialsPage), findsNothing);
     await tester.pumpAndSettle();
     expect(find.byType(SplashPage), findsNothing);
@@ -105,6 +116,22 @@ void main() {
       (await SharedPreferences.getInstance()).getString('app_language'),
       'vi',
     );
+  });
+
+  testWidgets('the portrait fallback centers enlarged text', (tester) async {
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.devicePixelRatio = 1;
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await open(tester);
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(
+      tester.getCenter(find.byKey(const ValueKey('splash-brand'))),
+      const Offset(160, 320),
+    );
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('tapping the splash skips it', (tester) async {

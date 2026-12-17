@@ -238,7 +238,6 @@
     "dailyRetry": "حاول مجددًا",
     "dailyPlay": "العب تحدي اليوم",
     "devShowAnswer": "اعرض الحل (للاختبار فقط)",
-    "splashTagline": "كل طرد يجد بابه.",
     "leaderboardTitle": "لوحة صدارة اليوم",
     "leaderboardPlayers": "{count, plural, =1{مندوب واحد} other{{count} مندوبين}}",
     "leaderboardRefresh": "حدّث لوحة الصدارة",

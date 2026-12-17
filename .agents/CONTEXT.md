@@ -140,7 +140,11 @@ Rush shifts are the real-time mode at `/rush` (`presentation/view/rush_page.dart
 
 Each `RushLevel` names its city (`RushMap`). `RushLevel.tour` alternates Home town, Harbor (`assets/delivery/harbor_graph.json`) and Old town (`old_town_graph.json`) without changing save IDs. The result opens the next city directly after a win. A one-time migration preserves the unlocked levels from the previous layout. `rushGraphProvider` loads a city's graph. A graph file may carry a `layout` (`MapLayout` on `RoadGraph`): world positions per node and islands with a centre, size, building theme, grass colour index and lot centres. `CampaignMap` sends it as the scene's `layout`, `campaign_map.gd` `_read_layout` uses it in place of the home town's `POSITIONS` and `ISLANDS`, and the drawn `DeliveryMap` leaves out the home-town artwork for such maps. Node ids of the new cities start with `h_` and `o_`; their names and landmark kinds (including pier, lighthouse, school and clinic) live in `deliveryStopName` and `deliveryLandmark`. Keep a lot for every landmark and every lot inside its island (`rush_maps_test.dart` checks both). `RoadGraph.withEdges` keeps the layout when roads change.
 
-The app opens on `/splash` (`features/splash/presentation/view/splash_page.dart`). It plays `ParcelDeliveryScene`, a painted van dropping a parcel at a door, for `AppParams.splashDuration`, then goes to `/`; a tap skips it. The Android launch background uses `orange_tide_whisper` so the hand-off has no flash.
+The app opens on `/splash` (`features/splash/presentation/view/splash_page.dart`). It centers the parcel and
+wordmark on the campaign's ink background, then opens `/trials` after `AppParams.splashDuration`. A tap skips the hold.
+Android's launch theme and the iOS storyboard use the same parcel artwork and ink color. Android 12 and newer
+use the system splash icon, and older Android versions use a centered bitmap. The boot activity and Trials request
+landscape on phones.
 
 `ShiftChallenge` derives clearance, cargo and sprint goals from the saved day's roads and offers. The notifier banks stamps across attempts and checks clearance before advancing. Checkpoint schema 4 preserves the stamp record and whether the current shift uses the new clearance rules.
 

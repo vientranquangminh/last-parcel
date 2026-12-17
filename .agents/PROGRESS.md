@@ -353,6 +353,7 @@ Status values: planned, in progress (branch), done (PR).
 | S24 | Expand Company maps with more intersections, new one-way or timed roads, and additional cargo while validating free three-star routes | planned |
 | S25 | Add saved vehicle appearances, expressive novelty animations and staging previews with reduced-motion support | done (#87) |
 | S26 | Align the responsive career header, surface the Shop on level select, and make the Shop a landscape screen in the Trials style | done (#89) |
+| S27 | Center and simplify the landscape splash, using shared parcel artwork and the career palette on native and Flutter launches | in progress (`feature/centered-game-splash`) |
 
 Scoring and solvability follow-up is done in #67. The fix comes from the level 6 device report. The rented scooter used to lower all three thresholds to
 one on-time parcel. Three stars now require all parcels on time and intact. The current campaign has a tested perfect

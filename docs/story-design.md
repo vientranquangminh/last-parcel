@@ -40,6 +40,9 @@ the daily challenge and the leaderboard. Weekly events (open work) belong here.
 
 ### Prologue and cast
 
+The game opens with a short landscape splash. The parcel and wordmark sit together at the centre against the career
+ink background. Native launch screens share the parcel artwork and background so they lead into the same design.
+
 A new player first sees a full-screen prologue of eight short pages over drawn scenes (harbor, street, sky): Harbor
 City, the cast, Tuan handing John the rented scooter, Mai, John, the radio, and what the player does. It can be
 skipped and is shown once (save key `seen: intro`). The cast is introduced by name and role, and the header's cast

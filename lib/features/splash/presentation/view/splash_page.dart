@@ -7,10 +7,10 @@ import '../../../../common/extensions/build_context_ext.dart';
 import '../../../../common/resources/app_params.dart';
 import '../../../../common/resources/app_theme.dart';
 import '../../../../common/widgets/app_scaffold.dart';
+import '../../../../gen/assets.gen.dart';
 import '../../../../navigation/route_const.dart';
-import '../widget/parcel_delivery_scene.dart';
+import '../../../delivery/presentation/widget/trials_dialog.dart';
 
-/// Animated splash that opens the Trials campaign.
 class SplashPage extends StatefulWidget {
   const SplashPage({super.key});
 
@@ -24,9 +24,8 @@ class _SplashPageState extends State<SplashPage>
     vsync: this,
     duration: AppParams.splashDuration,
   )..addStatusListener(_onStatus);
-  late final Animation<double> _title = CurvedAnimation(
-    parent: _controller,
-    curve: const Interval(.55, .85, curve: Curves.easeOutBack),
+  late final Animation<double> _wordmark = _controller.drive(
+    CurveTween(curve: const Interval(0, .35, curve: Curves.easeOut)),
   );
   bool _done = false;
 
@@ -42,115 +41,69 @@ class _SplashPageState extends State<SplashPage>
     super.dispose();
   }
 
-  /// Opens the game once the animation ends.
   void _onStatus(AnimationStatus status) {
     if (status == AnimationStatus.completed) _finish();
   }
 
-  /// Leaves the splash for the campaign once.
   void _finish() {
     if (_done || !mounted) return;
     _done = true;
+    _controller.stop();
     context.go(AppRoutePath.trials);
   }
 
   @override
-  Widget build(BuildContext context) => Theme(
-    data: AppTheme.deliveryTheme(Theme.of(context)),
-    child: Builder(
-      builder: (context) {
-        final theme = Theme.of(context);
-        final colors = theme.colorScheme;
-        final strings = context.localization;
-        return AppPlatformScaffold(
-          backgroundColor: colors.surfaceContainer,
-          body: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: _finish,
-            child: SafeArea(
-              minimum: const EdgeInsets.all(20),
-              child: LayoutBuilder(
-                builder: (context, size) {
-                  final landscape = size.maxWidth >= size.maxHeight;
-                  final width = math.min(
-                    480.0,
-                    math.min(
-                      size.maxWidth * (landscape ? .56 : 1),
-                      size.maxHeight * (landscape ? 1.5 : .8),
-                    ),
-                  );
-                  final scene = SizedBox(
-                    key: const ValueKey('splash-scene'),
-                    width: width,
-                    height: width / 1.6,
-                    child: ClipRect(
-                      child: ParcelDeliveryScene(progress: _controller),
-                    ),
-                  );
-                  final title = AnimatedBuilder(
-                    key: const ValueKey('splash-title'),
-                    animation: _title,
-                    builder: (context, child) => Opacity(
-                      opacity: _title.value.clamp(0, 1),
-                      child: Transform.translate(
-                        offset: Offset(0, (1 - _title.value) * 18),
-                        child: child,
+  Widget build(BuildContext context) {
+    final titleStyle = AppTheme.deliveryTheme(Theme.of(context))
+        .textTheme
+        .headlineMedium;
+    final insets = MediaQuery.viewPaddingOf(context);
+    return AppPlatformScaffold(
+      backgroundColor: TrialsColors.ink,
+      brightness: Brightness.dark,
+      body: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: _finish,
+        child: Padding(
+          // Protect the mark from cutouts without pulling it off the centre line.
+          padding: EdgeInsets.symmetric(
+            horizontal: 16 + math.max(insets.left, insets.right),
+            vertical: 12 + math.max(insets.top, insets.bottom),
+          ),
+          child: Center(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Column(
+                key: const ValueKey('splash-brand'),
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Assets.delivery.dispatchParcel.image(
+                    key: const ValueKey('splash-mark'),
+                    width: 96,
+                    height: 96,
+                    excludeFromSemantics: true,
+                  ),
+                  const SizedBox(height: 10),
+                  FadeTransition(
+                    opacity: _wordmark,
+                    child: Text(
+                      context.localization.deliveryTitle,
+                      key: const ValueKey('splash-title'),
+                      textAlign: TextAlign.center,
+                      style: titleStyle?.copyWith(
+                        color: TrialsColors.creamLight,
+                        fontSize: 34,
+                        height: 1.08,
+                        fontWeight: FontWeight.w800,
                       ),
                     ),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: landscape
-                          ? CrossAxisAlignment.start
-                          : CrossAxisAlignment.center,
-                      children: [
-                        Text(
-                          strings.deliveryTitle,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.headlineMedium?.copyWith(
-                            color: colors.primary,
-                            fontWeight: FontWeight.w900,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          strings.splashTagline,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            color: colors.onSurfaceVariant,
-                          ),
-                        ),
-                      ],
-                    ),
-                  );
-                  return Center(
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 860),
-                      child: landscape
-                          ? Row(
-                              children: [
-                                Expanded(child: title),
-                                const SizedBox(width: 16),
-                                scene,
-                              ],
-                            )
-                          : Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                scene,
-                                const SizedBox(height: 16),
-                                title,
-                              ],
-                            ),
-                    ),
-                  );
-                },
+                  ),
+                ],
               ),
             ),
           ),
-        );
-      },
-    ),
-  );
+        ),
+      ),
+    );
+  }
 }

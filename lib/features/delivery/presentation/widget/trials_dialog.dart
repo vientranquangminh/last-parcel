@@ -1,11 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../common/resources/app_theme.dart';
+import '../../../../gen/colors.gen.dart';
 import 'career_motion.dart';
 import 'trials_effects.dart';
 
 abstract final class TrialsColors {
-  static const ink = Color(0xff1e383f);
+  static const ink = ColorName.careerInk;
   static const cream = Color(0xfffff4d7);
   static const gold = Color(0xfff4bd61);
   static const mint = Color(0xffd0eee2);
