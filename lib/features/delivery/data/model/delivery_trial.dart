@@ -151,12 +151,20 @@ class DeliveryTrial {
             isRough: street.rough,
           ),
     ];
+    final spanX = points.values.fold(
+      20,
+      (span, point) => math.max(span, point.x.abs()),
+    );
+    final spanY = points.values.fold(
+      15,
+      (span, point) => math.max(span, point.y.abs()),
+    );
     graph = RoadGraph([
       for (final MapEntry(key: id, value: point) in points.entries)
         RoadNode(
           id,
-          (point.x + 20) / 40,
-          (point.y + 15) / 30,
+          (point.x + spanX) / (2 * spanX),
+          (point.y + spanY) / (2 * spanY),
           'residential',
           id == trialDepot
               ? RoadNodeKind.depot
@@ -210,7 +218,7 @@ class DeliveryTrial {
   final List<TrialPass> passes;
   final TrialHazard? hazard;
   final TrialVehicle vehicle;
-  bool get supportsDrawing => number >= 3 && number <= 11;
+  bool get supportsDrawing => number > 0;
   late final RoadGraph graph;
   late final List<RoadEdge> _autoEdges;
   late final RoadGraph _autoGraph = passes.isEmpty
@@ -274,6 +282,51 @@ class DeliveryTrial {
           avoidRough: safe,
         ) ??
         const [];
+  }
+
+  /// Keep the footprint of a landmark away from every nearby road.
+  late final Map<TrialPlace, TrialPoint> curbsideBuildings = () {
+    final sites = <TrialPlace, TrialPoint>{};
+    for (final MapEntry(key: place, value: preferred) in buildings.entries) {
+      final candidates = <TrialPoint>[];
+      final island = districtOf(place.name);
+      for (var dx = -8; dx <= 8; dx++) {
+        for (var dy = -8; dy <= 8; dy++) {
+          final point = (x: preferred.x + dx, y: preferred.y + dy);
+          if (island >= 0) {
+            final bank = islands[island];
+            if ((point.x - bank.x).abs() * 2 > bank.width ||
+                (point.y - bank.y).abs() * 2 > bank.height) {
+              continue;
+            }
+          }
+          if (roadClearance(point) >= 2.75 &&
+              sites.values.every((other) => _distance(point, other) >= 3)) {
+            candidates.add(point);
+          }
+        }
+      }
+      candidates.sort(
+        (a, b) => _distance(a, preferred).compareTo(_distance(b, preferred)),
+      );
+      sites[place] = candidates.firstOrNull ?? preferred;
+    }
+    return Map<TrialPlace, TrialPoint>.unmodifiable(sites);
+  }();
+
+  double roadClearance(TrialPoint site) {
+    var gap = double.infinity;
+    for (final street in streets) {
+      final a = points[street.from]!;
+      final b = points[street.to]!;
+      final dx = b.x - a.x;
+      final dy = b.y - a.y;
+      final fraction =
+          (((site.x - a.x) * dx + (site.y - a.y) * dy) / (dx * dx + dy * dy))
+              .clamp(0.0, 1.0);
+      gap = math.min(gap, _distance(site, _lerpPoint(a, b, fraction)));
+    }
+    return gap;
   }
 
   int districtOf(String id) {
@@ -790,6 +843,18 @@ class TrialRun {
 
   int get drawnPassCost => drawing ? level.passCost(_draftPlan.sections) : 0;
 
+  bool get headingForReload =>
+      followingDrawing &&
+      !finished &&
+      _cargo.isEmpty &&
+      level.parcels.any((parcel) => !_arrivals.containsKey(parcel));
+
+  TrialRoutePoint get vehiclePosition {
+    final edge = active;
+    if (edge is TrialStrokeEdge) return edge.pointAt(edgeProgress);
+    return strokeParked ?? level.points[node]!;
+  }
+
   int? get waitingForPickup => _pickupReadyAt;
 
   bool get canDispatch =>
@@ -942,6 +1007,8 @@ class TrialRun {
   bool isDamaged(TrialParcel parcel) => _damaged.contains(parcel);
 
   /// Seconds before [parcel] gets soaked in the rain, or null when it cannot.
+  double? loadedAt(TrialParcel parcel) => _loadedAt[parcel];
+
   double? dryFor(TrialParcel parcel) {
     final limit = level.hazard?.soakAfter;
     final loaded = _loadedAt[parcel];

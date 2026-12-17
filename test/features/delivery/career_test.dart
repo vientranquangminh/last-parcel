@@ -4,6 +4,26 @@ import 'package:flutter_template/features/delivery/data/model/trial_campaign.dar
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  test('fleet setbacks persist and allow recovery from the rental', () {
+    final career = Career(savings: 4)..goals.add(LifeGoal.scooter);
+    final setback = career.applyFleetSetback(12, TrialVehicle.scooter)!;
+    expect(setback.towCost, 18);
+    expect(career.debt, 14);
+    expect(career.vehicle, TrialVehicle.rentedScooter);
+    final saved = Career.fromJson(career.toJson());
+    expect(saved.repairBills[TrialVehicle.scooter], 45);
+    expect(saved.applyFleetSetback(12, TrialVehicle.scooter), isNull);
+    expect(saved.repairVehicle(TrialVehicle.scooter), isFalse);
+    expect(saved.sellDamagedVehicle(TrialVehicle.scooter), isTrue);
+    expect(saved.debt, 0);
+    expect(saved.savings, 19);
+    expect(saved.replaceVehicle(TrialVehicle.scooter), isFalse);
+    saved.savings = 100;
+    expect(saved.replaceVehicle(TrialVehicle.scooter), isTrue);
+    expect(saved.vehicle, TrialVehicle.scooter);
+    expect(saved.applyFleetSetback(12, TrialVehicle.scooter), isNull);
+  });
+
   test('a career survives a save round trip', () {
     final career =
         Career(seed: 9, savings: 340, debt: 20, vans: 2, insured: true)

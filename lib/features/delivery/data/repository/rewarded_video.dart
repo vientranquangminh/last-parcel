@@ -25,6 +25,16 @@ class RewardedVideo extends ChangeNotifier {
   static bool get trialHintEnabled =>
       _supported &&
       (FlavorConfig.isStaging || (enabled && _trialHintUnit.isNotEmpty));
+  static const _bannerUnit = String.fromEnvironment('ADMOB_CAREER_BANNER_UNIT');
+  static String? get careerBannerUnit {
+    if (!_supported) return null;
+    if (FlavorConfig.isStaging) return 'ca-app-pub-3940256099942544/6300978111';
+    return enabled && _bannerUnit.isNotEmpty ? _bannerUnit : null;
+  }
+
+  bool get canRequestBanner =>
+      _initialized && _allowed && careerBannerUnit != null;
+
   static const _testOnly =
       kDebugMode &&
       bool.fromEnvironment('REWARDED_TEST_MODE') &&

@@ -5,7 +5,9 @@ import 'package:purchases_flutter/purchases_flutter.dart';
 
 enum Cosmetic {
   scooter('lp_vehicle_skin_pack', 'lp_vehicle_skins'),
-  depot('lp_supporter_pack', 'lp_supporter');
+  depot('lp_supporter_pack', 'lp_supporter'),
+  adFree('lp_remove_ads', 'lp_ad_free'),
+  carrot('lp_carrot_vehicle', 'lp_carrot_style');
 
   const Cosmetic(this.productId, this.entitlementId);
   final String productId;

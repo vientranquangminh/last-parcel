@@ -98,3 +98,15 @@ table.
 ### Optional store and rewarded-ad variables
 
 Staging can read `REVENUECAT_GOOGLE_KEY`, `REWARDED_ADS`, `ADMOB_ANDROID_APP_ID`, `ADMOB_DOUBLE_PROFIT_UNIT`, `ADMOB_VIP_UNIT`, `ADMOB_CAREER_UNIT` (the career payout and disaster refund videos; staging uses Google's test unit) and `GAME_DIAGNOSTICS` from GitHub Actions variables. Use AdMob test units during development, and supply the live app and placement IDs only when releasing live ads. Enable rewarded ads and diagnostics using `true` where intended.
+
+The staging career uses Google's test rewarded and banner placements. For an Android production release, configure
+`ADMOB_TRIAL_HINT_UNIT` for hints, `ADMOB_CAREER_UNIT` for payout and recovery, and `ADMOB_CAREER_BANNER_UNIT`
+for the banner. Configure these permanent products in the store and the active RevenueCat offering:
+
+| Store product | RevenueCat entitlement |
+| --- | --- |
+| `lp_remove_ads` | `lp_ad_free` |
+| `lp_carrot_vehicle` | `lp_carrot_style` |
+
+Use a Play test track and a licensed tester for end-to-end billing and restore verification. The Firebase APK can
+preview the carrot model from career Settings.

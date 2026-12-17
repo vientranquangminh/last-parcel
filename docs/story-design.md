@@ -17,7 +17,7 @@ survives floods, storms and earthquakes.
    earns more and protects better. Money alone never wins a level.
 3. **Prepare or pay.** Disasters are only rumoured before they hit, and some never come. The player chooses
    between growth, defenses and savings without knowing for sure. Bad preparation hurts but never ends the game.
-4. **Fair money.** Rewarded videos the player chooses to watch are the only monetization (see below).
+4. **Fair money.** Skill and in-game earnings always provide a path through the story. Ads and cosmetics follow the monetization rules below.
 
 ## John's life: five stages
 
@@ -56,7 +56,7 @@ button reopens them at any time:
 
 ### First delivery guide and music
 
-After the prologue, the first delivery highlights the Bakery order and Dispatch. When the first tip appears,
+After the prologue, the guide asks the player to hold the depot dot, draw to the Bakery, and dispatch. When the first tip appears,
 the guide pauses the run clock and highlights the actual coin. The clock stays paused while the player reads how
 tips are added to John's savings, then resumes from the same point. Completing or skipping the guide saves the choice.
 Players can open **How to play** again from Settings on the level-select road.
@@ -94,15 +94,9 @@ Career-contract clears require every parcel on time and intact in levels 2–6 a
 levels. Early contracts combine narrow receiving windows with bridge closures and rough roads. Later
 express and pairing contracts also use receiving windows to make the grouping and order matter.
 
-The order panel shows the next trip in loading order. Move a parcel earlier with the arrow while at
-the depot. The forecast replays that order with the current vehicle, road schedules, receiving windows,
-and safe detours. It marks deliveries that would miss their deadline, be damaged, or remain undelivered
-when the clock runs out. The same forecast supplies the planned route shown on the map.
-
-Hand drawing is the core Trials interaction. Levels 3–11 open in the 2D planner with the clock stopped.
-The first two introductory levels teach parcel selection and tips. The remaining campaign can adopt manual
-routing as its maps and schedules are verified. **Auto route** remains available in the 2D planner before the
-first dispatch.
+Every Trials level opens in the 2D route planner with the clock stopped. The player draws the whole route by hand,
+including every planned return to the depot. All 180 story levels and the generated Company levels use the same
+interaction.
 
 Hold the depot dot and draw on the road surface. The plan keeps the original bends and turns. The line stays
 at the road edge if a stroke leaves the road. Continue from the endpoint with the same finger or a new stroke.
@@ -116,12 +110,14 @@ groups stops by trip and shows how many slots they use. If the remaining parcels
 the reload location. Passing through the depot starts the next load with empty slots. Oversized parcels still use
 two slots. During manual planning, road and receiver schedules, parcel requirements and permit prices stay visible.
 Players learn whether deliveries are early, late, or damaged when the courier drives the route. During playback,
-the panel shows the parcels currently on board. **Canal Pass**
+the panel shows the parcels currently on board. The number of used slots follows the courier in both views and
+the depot pulses when an empty vehicle is returning for another load. **Canal Pass**
 adds a three-island layout with an optional four-coin shortcut. The player sees and pays for one pass when
 dispatching a route that uses it. That pass covers every crossing in the attempt. The lower crossing works
-without a pass, and automatic routes use free roads. **Hillside Works** adds a terraced layout with staggered
-roadworks, fragile cargo, and a two-slot parcel. Every manual level in this group has a tested free three-star
-route with each vehicle.
+without a pass. **Hillside Works** adds a terraced layout with staggered
+roadworks, fragile cargo, and a two-slot parcel. From level 12, generated maps give destinations their own curb
+spurs, spread out over larger areas in later chapters, and use the exact drawn route to verify a feasible
+three-star plan for each vehicle. Harder layouts allow less time beyond the verified arrival times.
 
 The selected vehicle and any disaster use a schedule verified by replaying a complete route under the same road,
 pickup, receiving, and damage rules as the player. When the rehearsal needs more time, the affected parcel deadlines
@@ -143,10 +139,13 @@ The 3D map and the 2D board draw the matching vehicle, with exhaust puffs behind
   while waiting; a fast-forward button (×1, ×2, ×3, back to ×1 at every route fork) shortens the wait.
 - **Debt.** If a disaster costs more than John's savings, the rest becomes a loan. Half of every payout repays it
   until it is clear. A van can be sold to repay faster.
+- **Fleet setbacks.** On the first clear of selected story milestones, an owned vehicle can break down. Towing is
+  charged once. The garage offers repairs, a sale, or a later replacement. John can continue with the best remaining
+  ride or the rental scooter. A completed optional video can cut the current repair bill once.
 
 ## Disasters
 
-Each disaster goes through four steps.
+Most disasters go through four steps. Levels 20, 70 and 115 can reveal a surprise hazard when the map opens, before the player draws or starts the clock.
 
 1. **Rumour.** Three levels before, a cast member drops a vague hint in the header ("My knee aches today…"). It
    never names odds or says the disaster is certain. Each disaster only comes with a chance (60–80%); the rest are
@@ -203,10 +202,16 @@ These keep "buy every defense and grow fast" from being the best plan.
 
 ## Monetization
 
-- Rewarded videos the player chooses to watch, capped at **three a day**: add 50% of a level's delivery pay, or get
-  back half of a disaster's loss after it hits. When video is unavailable, the staging build offers the same reward for free so testers can play.
-- No interstitial or forced ads, so there is nothing to remove and **no "remove ads" purchase**.
-- No coin packs, no paid defenses, no loot boxes, no paid skins. The existing supporter cosmetics stay as they are.
+- Optional rewarded videos share a limit of **three a day**. Two consecutive failed attempts offer a video to
+  reveal the first trip. Other videos grant 50% extra delivery pay, help cover a disaster loss, or reduce a repair bill.
+  Every video bonus requires a completed reward callback.
+- One small banner can appear below the running delivery. The shop offers a permanent **Remove banner ads** purchase.
+  Optional rewarded videos remain available with that purchase. Firebase staging uses AdMob test placements.
+- Carrot Courier is a 3D skin for the current vehicle. Its speed, capacity and delivery rules are those of the selected
+  vehicle. The staging Settings menu can preview it. Future paid novelty vehicles should keep gameplay perks out of
+  the purchase and can distinguish themselves through animation, effects and sound.
+- Coin packs are proposed for a later release after server-side purchase verification, idempotent grants and wallet
+  recovery are ready. Keep all route solutions, story gates and recovery paths viable with in-game earnings.
 
 ## Look and feel
 

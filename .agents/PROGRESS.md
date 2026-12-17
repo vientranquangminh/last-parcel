@@ -27,7 +27,8 @@ Last updated 2026-12-17 after the load clarity and manual planning update (#83) 
 The game is a story: John, a 24-year-old courier, saves for life goals and grows from a rented scooter to a delivery
 company through five life stages (about 180 levels). Disasters are only rumoured by the cast and may never come, so
 insurance and defenses are a bet. Trials levels are the gameplay; the vehicle John drives sets speed and capacity;
-money comes from playing well (plus tips tapped while driving); the only monetization is capped rewarded video. Read
+money comes from playing well (plus tips tapped while driving). Optional video rewards, a removable banner and
+cosmetic purchases follow the latest owner direction. Read
 [docs/story-design.md](../docs/story-design.md) before starting any feature.
 
 ### Owner's product notes so far
@@ -64,9 +65,9 @@ Working together:
   separate request. Fetch `main` and `staging` before checking that `git push origin origin/main:refs/heads/staging`
   is a fast-forward. Record the verified tester link in this snapshot and issue #22. A handoff that only records the
   release does not need another Android build.
-- Monetization: rewarded videos the player chooses, capped at three a day, are the only new monetization. No forced
-  ads, no "remove ads" purchase, no coin packs, no paid defenses, no loot boxes, no skins for sale. The existing
-  supporter cosmetics (depot and scooter) stay.
+- Monetization: optional rewarded videos have a shared daily cap of three. The shop offers permanent banner
+  removal and cosmetic vehicles. Vehicle rules stay tied to the selected career vehicle. Coin packs are planned
+  after verified consumable grants and wallet recovery; keep story gates and setbacks playable with earned coins.
 - Commits follow Conventional Commits. PR bodies mirror the repository template.
 - **UI is a priority.** Every player-facing screen looks chunky and 3D in the spirit of Overcooked and Moving Out, with
   plenty of animation. Plain flat screens are not acceptable. Follow "Look and feel" in
@@ -341,8 +342,11 @@ Status values: planned, in progress (branch), done (PR).
 | S17 | Plan full levels with a held stroke, reload at drawn depot visits, and show when a stopped courier will resume | done (#77) |
 | S18 | Restore automatic routing and drive the exact hand-drawn street path in both map views | done (#79) |
 | S19 | Make hand drawing the core in levels 3–11, move playback and tips to 3D after dispatch, and add verified toll and roadworks challenges | done (#81) |
-| S20 | Extend hand drawing to later chapters as each route, vehicle, and disaster schedule is verified. Add new layouts with one-way streets or time-limited access as playtests justify them | planned |
+| S20 | Extend hand drawing to later chapters with a verified schedule, wider maps, and dedicated drop-off lanes | implemented (career playtest) |
 | S21 | Show trip capacity, depot reloads and load groups, and reveal manual delivery outcomes during playback | done (#83) |
+| S22 | Use draw-only Campaign play, move hints behind rewarded videos, animate live cargo and reloads, add surprise fleet and weather setbacks, and test banner removal and Carrot Courier | implemented (career playtest) |
+| S23 | Add account-verified coin packs with idempotent grants, wallet recovery, and economy testing | planned |
+| S24 | Expand Company maps with more intersections, new one-way or timed roads, and additional cargo while validating free three-star routes | planned |
 
 Scoring and solvability follow-up is done in #67. The fix comes from the level 6 device report. The rented scooter used to lower all three thresholds to
 one on-time parcel. Three stars now require all parcels on time and intact. The current campaign has a tested perfect

@@ -201,7 +201,12 @@ class _ProductCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final strings = context.localization;
     final theme = Theme.of(context);
-    final scooter = cosmetic == Cosmetic.scooter;
+    final (title, detail) = switch (cosmetic) {
+      Cosmetic.scooter => (strings.shopScooter, strings.shopScooterDescription),
+      Cosmetic.depot => (strings.shopDepot, strings.shopDepotDescription),
+      Cosmetic.adFree => (strings.shopAdFree, strings.shopAdFreeDetail),
+      Cosmetic.carrot => (strings.shopCarrot, strings.shopCarrotDetail),
+    };
     return DepotPlate(
       face: theme.colorScheme.surfaceContainerLow,
       edge: theme.colorScheme.inverseSurface,
@@ -209,25 +214,27 @@ class _ProductCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          (scooter
-                  ? Assets.delivery.scooterSkin
-                  : Assets.delivery.supporterDepot)
-              .image(
-                height: 118.h,
-                fit: BoxFit.contain,
-                excludeFromSemantics: true,
-              ),
+          switch (cosmetic) {
+            Cosmetic.scooter => Assets.delivery.scooterSkin.image(
+              height: 118.h,
+              fit: BoxFit.contain,
+              excludeFromSemantics: true,
+            ),
+            Cosmetic.depot => Assets.delivery.supporterDepot.image(
+              height: 118.h,
+              fit: BoxFit.contain,
+              excludeFromSemantics: true,
+            ),
+            Cosmetic.adFree => Icon(
+              Icons.hide_image_rounded,
+              size: 42,
+              color: theme.colorScheme.primary,
+            ),
+            Cosmetic.carrot => const Text('🥕', style: TextStyle(fontSize: 48)),
+          },
           SizedBox(height: 8.h),
-          Text(
-            scooter ? strings.shopScooter : strings.shopDepot,
-            style: theme.textTheme.titleMedium,
-          ),
-          Text(
-            scooter
-                ? strings.shopScooterDescription
-                : strings.shopDepotDescription,
-            style: theme.textTheme.bodySmall,
-          ),
+          Text(title, style: theme.textTheme.titleMedium),
+          Text(detail, style: theme.textTheme.bodySmall),
           SizedBox(height: 12.h),
           AppPlatformElevatedButton(
             text: owned

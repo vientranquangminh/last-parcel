@@ -249,6 +249,9 @@ func van() -> Node3D:
 func courier(vehicle: String, scooter_skin: bool) -> Node3D:
 	var model: Node3D
 	match vehicle:
+		"carrot":
+			model = _carrot_courier()
+			_exhaust(model, Vector3(0.0, 0.23, -0.60))
 		"van":
 			model = van()
 			_exhaust(model, Vector3(0.22, 0.22, -0.68))
@@ -259,6 +262,29 @@ func courier(vehicle: String, scooter_skin: bool) -> Node3D:
 			model = _two_wheeler(vehicle, scooter_skin)
 			_exhaust(model, Vector3(0.0, 0.26, -0.55))
 	return model
+
+
+func _carrot_courier() -> Node3D:
+	var root := Node3D.new()
+	var orange := Color("#ec842c")
+	box(root, Vector3(0, 0.20, 0), Vector3(0.73, 0.14, 1.32), INK)
+	var taper := CylinderMesh.new()
+	taper.top_radius = 0.11
+	taper.bottom_radius = 0.44
+	taper.height = 1.65
+	var body := shape(root, taper, Vector3(0, 0.50, 0.05), Vector3.ONE, orange)
+	body.rotation.x = PI * 0.5
+	box(root, Vector3(0, 0.89, -0.26), Vector3(0.46, 0.12, 0.44), Color("#527c78"))
+	for leaf in [-1, 0, 1]:
+		var stalk := shape(root, _ball, Vector3(leaf * 0.18, 0.72, -0.85),
+			Vector3(0.19, 0.67, 0.22), Color("#70aa47"))
+		stalk.rotation.z = leaf * 0.52
+	for side in [-1, 1]:
+		for axle in [-0.55, 0.44]:
+			var tire := shape(root, _cylinder, Vector3(side * 0.36, 0.22, axle),
+				Vector3(0.34, 0.14, 0.34), INK)
+			tire.rotation.z = PI * 0.5
+	return root
 
 
 func truck() -> Node3D:

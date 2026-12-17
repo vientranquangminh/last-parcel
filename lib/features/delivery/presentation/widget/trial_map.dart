@@ -27,12 +27,14 @@ class TrialMap extends StatelessWidget {
     required this.run,
     required this.onSelect,
     this.planning = false,
+    this.carrotStyle = false,
     this.onDrawTo,
   });
 
   final TrialRun run;
   final ValueChanged<TrialParcel> onSelect;
   final bool planning;
+  final bool carrotStyle;
   final bool Function(TrialRoutePoint)? onDrawTo;
 
   @override
@@ -104,6 +106,10 @@ class TrialMap extends StatelessWidget {
       })
         'event': 'rain',
       'trialRun': identityHashCode(run),
+      if (run.followingDrawing && !run.finished) ...{
+        'cargoLabel': strings.trialVehicleSlots(run.loadedSlots, run.capacity),
+        if (run.headingForReload) 'reloadLabel': strings.trialDrawReloadPin,
+      },
       'routeRevision': run.routeRevision,
       'reducedMotion': MediaQuery.disableAnimationsOf(context),
       'roughEvent': run.roughEvent,
@@ -122,8 +128,8 @@ class TrialMap extends StatelessWidget {
             if (parcels[node.id] case final parcel?) ...{
               'name': trialPlaceName(context, parcel.place),
               'site': [
-                level.buildings[parcel.place]!.x,
-                level.buildings[parcel.place]!.y,
+                level.curbsideBuildings[parcel.place]!.x,
+                level.curbsideBuildings[parcel.place]!.y,
               ],
               'landmark': switch (parcel.place) {
                 TrialPlace.florist => 'florist',
@@ -146,7 +152,13 @@ class TrialMap extends StatelessWidget {
               'theme': index == 0 ? (level.number - 1) % 3 : 1,
               'grass': index == 0 ? (level.number - 1) % 4 : 1,
               'lots': [
-                for (final (x, y) in island.lots) [x, y],
+                for (final (x, y) in island.lots)
+                  if (level.roadClearance((x: x, y: y)) >= 2.5 &&
+                      level.curbsideBuildings.values.every(
+                        (site) =>
+                            (site.x - x).abs() >= 3 || (site.y - y).abs() >= 3,
+                      ))
+                    [x, y],
               ],
             },
         ],
@@ -183,7 +195,7 @@ class TrialMap extends StatelessWidget {
       'parked': run.node,
       if (run.strokeParked case final point? when run.active == null)
         'strokeParked': [point.x, point.y],
-      'van': trialVehicleScene(run.level.vehicle),
+      'van': carrotStyle ? 'carrot' : trialVehicleScene(run.level.vehicle),
       'depotSkin': false,
       'scooterSkin': false,
       'minutes': 1,
@@ -322,7 +334,7 @@ class _FlatTrialMap extends StatelessWidget {
           for (final parcel in run.level.parcels)
             label(
               parcel.id,
-              run.level.buildings[parcel.place]!,
+              run.level.curbsideBuildings[parcel.place]!,
               trialPlaceName(context, parcel.place),
               run.arrivalOf(parcel) != null
                   ? const Color(0xffd0dfce)
@@ -337,7 +349,7 @@ class _FlatTrialMap extends StatelessWidget {
             if (run.arrivalOf(parcel) case final arrival?)
               _TrialPulse(
                 key: ValueKey((run, parcel.id)),
-                point: project(run.level.buildings[parcel.place]!),
+                point: project(run.level.curbsideBuildings[parcel.place]!),
                 outcome: arrival.outcomeFor(parcel),
               ),
           if (run.roughEvent > 0 && run.roughDamage)
@@ -368,6 +380,19 @@ class _FlatTrialMap extends StatelessWidget {
             _RouteMapBadge(
               point: midpoint(fare.from, fare.to) - const Offset(0, 15),
               text: rules.trialPassCoins(fare.coins),
+              color: const Color(0xff79572b),
+            ),
+          if (run.followingDrawing && !run.finished)
+            _RouteMapBadge(
+              point: project(run.vehiclePosition) - const Offset(0, 16),
+              text: rules.trialVehicleSlots(run.loadedSlots, run.capacity),
+              color: const Color(0xff234348),
+            ),
+          if (run.headingForReload)
+            _RouteMapBadge(
+              point:
+                  project(run.level.points[trialDepot]!) + const Offset(0, 16),
+              text: rules.trialDrawReloadPin,
               color: const Color(0xff79572b),
             ),
           if (showLegend && run.fork == null)
@@ -434,6 +459,12 @@ class _TrialPainter extends CustomPainter {
                 : const Color(0xff80b7a8),
         );
       for (final (x, y) in island.lots) {
+        if (run.level.roadClearance((x: x, y: y)) < 2.5 ||
+            run.level.curbsideBuildings.values.any(
+              (site) => (site.x - x).abs() < 3 && (site.y - y).abs() < 3,
+            )) {
+          continue;
+        }
         final lot = Rect.fromCenter(
           center: project((x: x, y: y)),
           width: scale * 2.3,
@@ -476,7 +507,7 @@ class _TrialPainter extends CustomPainter {
 
     for (final parcel in run.level.parcels) {
       drawBuilding(
-        run.level.buildings[parcel.place]!,
+        run.level.curbsideBuildings[parcel.place]!,
         parcel.id,
         const Color(0xffffd198),
       );

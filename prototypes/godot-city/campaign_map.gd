@@ -50,6 +50,7 @@ var camera := Camera3D.new()
 var marker_layer := CanvasLayer.new()
 var bubble_layer := CanvasLayer.new()
 var markers: Array[Dictionary] = []
+var cargo_pulse := 0.0
 var gate_layer := Node3D.new()
 var gate_arm: Node3D
 var gate_motion: Tween
@@ -285,6 +286,10 @@ func _show_name(text: String, at: Vector3) -> void:
 
 
 func set_scene(snapshot: Dictionary) -> void:
+	if snapshot.get("reducedMotion", false) or not snapshot.has("cargoLabel"):
+		cargo_pulse = 0.0
+	elif snapshot.get("cargoLabel") != state.get("cargoLabel"):
+		cargo_pulse = 0.28
 	state = snapshot
 	var shape := JSON.stringify([state.get("layout"), state.get("trial", false)])
 	if shape != map_shape:
@@ -348,9 +353,17 @@ func _process(delta: float) -> void:
 		_update_route_reveal()
 	_move_vehicle()
 	_react()
+	cargo_pulse = maxf(0.0, cargo_pulse - delta)
 	for marker in markers:
 		var control: Control = marker.control
-		control.position = camera.unproject_position(marker.at) - control.size / 2.0
+		var at: Vector3 = marker.at
+		if marker.get("cargo", false) and is_instance_valid(vehicle):
+			at = vehicle.position + Vector3.UP * 1.65
+			control.pivot_offset = control.size / 2.0
+			control.scale = Vector2.ONE * (1.0 + 0.18 * cargo_pulse / 0.28)
+		if marker.get("reload", false) and not state.get("reducedMotion", false):
+			at.y += 0.20 * sin(Time.get_ticks_msec() / 170.0)
+		control.position = camera.unproject_position(at) - control.size / 2.0
 	reactions = reactions.filter(func(reaction: Dictionary) -> bool:
 		return is_instance_valid(reaction.control) and not reaction.control.is_queued_for_deletion())
 	for reaction in reactions:
@@ -764,6 +777,16 @@ func _build_markers(roads: Array[Dictionary]) -> void:
 			if enabled and bridge != null and not gesture_moved:
 				bridge.toggle(order.id)
 		)
+
+	if state.has("cargoLabel"):
+		var cargo_label := str(state.cargoLabel)
+		_marker(cargo_label, cargo_label, _point(state.depot), STYLE.NAVY, STYLE.CREAM, true)
+		markers.back()["cargo"] = true
+	if state.has("reloadLabel"):
+		var reload_label := str(state.reloadLabel)
+		_marker(reload_label, reload_label, _point(state.depot) + Vector3.UP * 2.8,
+			STYLE.GOLD, STYLE.INK, true)
+		markers.back()["reload"] = true
 
 
 func _marker(text: String, label: String, at: Vector3, fill: Color, ink: Color, named := false) -> Button:

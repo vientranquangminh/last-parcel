@@ -76,18 +76,7 @@ void main() {
     await offRoad.up();
     expect(trace.run.trail, isEmpty);
 
-    final toggle = find.byKey(const ValueKey('trial-routing-mode'));
-    await tester.tap(toggle);
-    await tester.pumpAndSettle();
-    expect(layer, findsNothing);
-    final order = find.byKey(const ValueKey('trial-pin-market'));
-    await tester.tap(order);
-    await tester.pumpAndSettle();
-    expect(trace.run.canDispatch, isTrue);
-    await tester.tap(toggle);
-    await tester.pumpAndSettle();
-    expect(layer, findsOneWidget);
-    expect(trace.run.canDispatch, isFalse);
+    expect(find.byKey(const ValueKey('trial-routing-mode')), findsNothing);
 
     final touch = await tester.startGesture(depot);
     final bend = midRoad + const Offset(0, 4);
@@ -334,7 +323,7 @@ void main() {
     );
   }
 
-  testWidgets('a loaded stop can be moved earlier from the order panel', (
+  testWidgets('a drawn plan requires a depot visit for the oversized parcel', (
     tester,
   ) async {
     SharedPreferences.setMockInitialValues({..._told, 'trial_stars_1': 3});
@@ -355,26 +344,22 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('career-briefing-start')));
     await tester.pumpAndSettle();
 
-    final market = find.byKey(const ValueKey('trial-parcel-market'));
-    final bakery = find.byKey(const ValueKey('trial-parcel-bakery'));
-    await tester.tap(market);
-    await tester.pumpAndSettle();
-    await tester.tap(bakery);
-    await tester.pumpAndSettle();
-    expect(find.textContaining('· late'), findsOneWidget);
-    expect(
-      tester.getTopLeft(market).dy,
-      lessThan(tester.getTopLeft(bakery).dy),
-    );
-
-    await tester.tap(find.byKey(const ValueKey('trial-earlier-bakery')));
-    await tester.pumpAndSettle();
-    expect(find.textContaining('· late'), findsNothing);
-    expect(
-      tester.getTopLeft(bakery).dy,
-      lessThan(tester.getTopLeft(market).dy),
-    );
-    expect(find.text('Dispatch · 2/2 slots loaded'), findsOneWidget);
+    final draw = tester.widget<TrialRouteTouch>(find.byType(TrialRouteTouch));
+    await _stroke(tester, ['corner', 'bakery', 'corner', 'market']);
+    expect(draw.run.drawingNeedsReload, isTrue);
+    expect(draw.run.canDispatch, isFalse);
+    await _stroke(tester, ['corner', 'depot', 'corner', 'bakery', 'florist']);
+    expect(draw.run.drawingLoads.map((load) => load.length), [2, 1]);
+    expect(draw.run.canDispatch, isTrue);
+    expect(find.textContaining('late'), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('trial-dispatch')));
+    await tester.pump();
+    expect(draw.run.loadedSlots, 2);
+    await tester.pump(const Duration(seconds: 18));
+    expect(draw.run.loadedSlots, 0);
+    expect(draw.run.headingForReload, isTrue);
+    await tester.pump(const Duration(seconds: 24));
+    expect(draw.run.stars, 3);
   });
 
   testWidgets('sound effects and music settings save independently', (
@@ -424,9 +409,8 @@ void main() {
     final coach = find.byKey(const ValueKey('trial-walkthrough'));
     expect(coach, findsOneWidget);
     expect(find.text('A · Bakery'), findsNothing);
-    await tester.tap(find.byKey(const ValueKey('trial-parcel-bakery')));
-    await tester.pump();
-    expect(find.text('Dispatch · 1/2 slots loaded'), findsOneWidget);
+    await _stroke(tester, ['corner', 'bakery']);
+    expect(find.text('Dispatch'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('trial-dispatch')));
     await tester.pump();
     await tester.pump(const Duration(seconds: 4));
@@ -484,7 +468,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('two misses offer a saved free hint when video is unavailable', (
+  testWidgets('two misses require a rewarded video to unlock a hint', (
     tester,
   ) async {
     SharedPreferences.setMockInitialValues({..._told, 'trial_stars_6': 3});
@@ -506,12 +490,7 @@ void main() {
     await tester.pumpAndSettle();
     final hint = find.byKey(const ValueKey('trial-reveal-hint'));
     for (var attempt = 1; attempt <= 2; attempt++) {
-      await tester.tap(find.byKey(const ValueKey('trial-routing-mode')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('trial-parcel-pier')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('trial-parcel-market')));
-      await tester.pumpAndSettle();
+      await _stroke(tester, ['pier', 'depot', 'market']);
       await tester.tap(find.byKey(const ValueKey('trial-dispatch')));
       await tester.pump();
       await tester.pump(const Duration(seconds: 30));
@@ -522,18 +501,14 @@ void main() {
         await tester.pumpAndSettle();
       }
     }
-    await tester.tap(hint);
-    await tester.pumpAndSettle();
-    expect(find.text('First trip: Market → Pier'), findsOneWidget);
+    expect(find.text('No hint video available.'), findsOneWidget);
+    expect(tester.widget<TextButton>(hint).onPressed, isNull);
     final prefs = await SharedPreferences.getInstance();
-    expect(prefs.getBool('trial_hint_7'), isTrue);
-    expect(prefs.getInt('trial_stars_7'), isNull);
-    await tester.tap(find.byKey(const ValueKey('trial-retry')));
-    await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('trial-hint-route')), findsOneWidget);
+    expect(prefs.getBool('trial_hint_7'), isNull);
+    expect(find.byKey(const ValueKey('trial-hint-route')), findsNothing);
   });
 
-  testWidgets('the rough fork offers two timed choices on the landscape map', (
+  testWidgets('a drawn shortcut can damage fragile cargo during playback', (
     tester,
   ) async {
     SharedPreferences.setMockInitialValues({
@@ -556,28 +531,27 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('career-briefing-start')));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('trial-routing-mode')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('trial-pin-factory')));
-    await tester.pump();
-    await tester.tap(find.byKey(const ValueKey('trial-pin-florist')));
-    await tester.pump();
+    final draw = tester.widget<TrialRouteTouch>(find.byType(TrialRouteTouch));
+    await _stroke(tester, [
+      'yard',
+      'factory',
+      'florist',
+      'turn',
+      'yard',
+      'depot',
+      'clinic',
+    ]);
     await tester.tap(find.byKey(const ValueKey('trial-dispatch')));
     await tester.pump();
-    await tester.pump(const Duration(seconds: 3, milliseconds: 100));
-
-    final shortcut = find.byKey(const ValueKey('trial-route-shortcut'));
-    expect(find.text('Shortcut · 7s'), findsOneWidget);
-    expect(find.text('Detour · 12s'), findsOneWidget);
-    await tester.tap(shortcut);
-    await tester.pump();
-    expect(shortcut, findsNothing);
+    await tester.pump(const Duration(seconds: 18));
+    final flowers = draw.run.level.parcels.first;
+    expect(draw.run.arrivalOf(flowers)?.damaged, isTrue);
     expect(find.text('Damaged on the rough road'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
   testWidgets(
-    'the landscape board teaches one delivery and unlocks the next level',
+    'one drawn delivery unlocks the next level on a landscape screen',
     (tester) async {
       SharedPreferences.setMockInitialValues({..._told});
       tester.view.physicalSize = const Size(740, 350);
@@ -596,20 +570,22 @@ void main() {
       final map = find.byKey(const ValueKey('trial-map'));
       final board = tester.getSize(map);
       expect(board.width, greaterThan(740 * .65));
-      expect(board.height, greaterThan(350 * .80));
+      expect(board.height, greaterThan(350 * .60));
       expect(
         tester.getCenter(find.byKey(const ValueKey('trial-settings'))).dx,
         greaterThan(740 * .9),
       );
       expect(find.textContaining('First Delivery'), findsOneWidget);
-      expect(find.text('Tap the bakery parcel to load it.'), findsOneWidget);
+      expect(
+        find.text('Draw to the Bakery to plan your first delivery.'),
+        findsOneWidget,
+      );
       final pin = find.byKey(const ValueKey('trial-pin-bakery'));
       expect(
         find.descendant(of: pin, matching: find.text('Bakery')),
         findsOneWidget,
       );
-      await tester.tap(pin);
-      await tester.pump();
+      await _stroke(tester, ['corner', 'bakery']);
       await tester.tap(find.byKey(const ValueKey('trial-dispatch')));
       await tester.pump();
       await tester.pump(const Duration(seconds: 7));
@@ -728,11 +704,17 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('trial-map')), findsOneWidget);
 
-    await tester.tap(find.byKey(const ValueKey('trial-routing-mode')));
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.byKey(const ValueKey('trial-pin-factory')));
-    await tester.pump();
+    await _stroke(tester, [
+      'clinic',
+      'depot',
+      'yard',
+      'factory',
+      'yard',
+      'depot',
+      'yard',
+      'turn',
+      'florist',
+    ]);
     await tester.tap(find.byKey(const ValueKey('trial-dispatch')));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
@@ -756,4 +738,19 @@ void main() {
     expect(find.byKey(const ValueKey('trial-tips')), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+}
+
+Future<void> _stroke(WidgetTester tester, List<String> nodes) async {
+  final layer = find.byKey(const ValueKey('trial-draw-gesture'));
+  final draw = tester.widget<TrialRouteTouch>(find.byType(TrialRouteTouch));
+  final origin = tester.getTopLeft(layer);
+  final gesture = await tester.startGesture(
+    origin + draw.project(draw.run.drawingEnd),
+  );
+  for (final node in nodes) {
+    await gesture.moveTo(origin + draw.project(draw.run.level.points[node]!));
+    await tester.pump();
+  }
+  await gesture.up();
+  await tester.pump();
 }

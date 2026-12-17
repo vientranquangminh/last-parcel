@@ -34,11 +34,17 @@ enum LifeGoal {
 
 /// A disaster announced ahead of a story level, with the odds the forecast shows.
 class CareerDisaster {
-  const CareerDisaster(this.level, this.odds, {this.chance = 100});
+  const CareerDisaster(
+    this.level,
+    this.odds, {
+    this.chance = 100,
+    this.surprise = false,
+  });
 
   final int level;
   final Map<TrialHazardKind, int> odds;
   final int chance;
+  final bool surprise;
 
   int get hintAt => level - 3;
 
@@ -97,6 +103,14 @@ class CareerLoss {
   int get total => exposure - defended - insured + performance;
 }
 
+class FleetSetback {
+  const FleetSetback(this.vehicle, this.towCost, this.repairCost);
+
+  final TrialVehicle vehicle;
+  final int towCost;
+  final int repairCost;
+}
+
 /// John's career: savings, life goals, vans, defenses, debt and the disasters already faced.
 class Career {
   Career({
@@ -116,7 +130,13 @@ class Career {
     this.adDay = '',
     this.adsWatched = 0,
     this.drive,
-  }) : defenses = defenses ?? {},
+    Map<TrialVehicle, int>? repairBills,
+    Set<TrialVehicle>? soldVehicles,
+    Set<int>? setbacksSeen,
+  }) : repairBills = repairBills ?? {},
+       soldVehicles = soldVehicles ?? {},
+       setbacksSeen = setbacksSeen ?? {},
+       defenses = defenses ?? {},
        goals = goals ?? {},
        faced = faced ?? {},
        seen = seen ?? {},
@@ -147,6 +167,19 @@ class Career {
     },
     seen: {...((json['seen'] as List?) ?? const []).cast<String>()},
     spared: {...((json['spared'] as List?) ?? const []).cast<int>()},
+    repairBills: {
+      for (final v in TrialVehicle.values)
+        if ((json['repairBills'] as Map?)?[v.name] case final int bill
+            when bill > 0)
+          v: bill,
+    },
+    soldVehicles: {
+      for (final v in TrialVehicle.values)
+        if ((json['soldVehicles'] as List?)?.contains(v.name) == true) v,
+    },
+    setbacksSeen: {
+      ...((json['setbacksSeen'] as List?) ?? const []).cast<int>(),
+    },
     adDay: json['adDay'] as String? ?? '',
     adsWatched: json['adsWatched'] as int? ?? 0,
     drive: TrialVehicle.values
@@ -185,6 +218,12 @@ class Career {
   /// The story's disasters, in level order.
   static const disasters = [
     CareerDisaster(14, {TrialHazardKind.rain: 100}, chance: 75),
+    CareerDisaster(
+      20,
+      {TrialHazardKind.storm: 100},
+      chance: 55,
+      surprise: true,
+    ),
     CareerDisaster(26, {
       TrialHazardKind.heat: 60,
       TrialHazardKind.rain: 40,
@@ -197,6 +236,12 @@ class Career {
       TrialHazardKind.storm: 60,
       TrialHazardKind.heat: 40,
     }, chance: 60),
+    CareerDisaster(
+      70,
+      {TrialHazardKind.flood: 60, TrialHazardKind.storm: 40},
+      chance: 60,
+      surprise: true,
+    ),
     CareerDisaster(78, {
       TrialHazardKind.flood: 50,
       TrialHazardKind.storm: 50,
@@ -206,6 +251,12 @@ class Career {
       TrialHazardKind.storm: 50,
     }, chance: 60),
     CareerDisaster(108, {TrialHazardKind.quake: 100}, chance: 80),
+    CareerDisaster(
+      115,
+      {TrialHazardKind.quake: 65, TrialHazardKind.storm: 35},
+      chance: 55,
+      surprise: true,
+    ),
     CareerDisaster(122, {
       TrialHazardKind.storm: 60,
       TrialHazardKind.flood: 40,
@@ -241,6 +292,9 @@ class Career {
   final Map<int, TrialHazardKind> faced;
   final Set<String> seen;
   final Set<int> spared;
+  final Map<TrialVehicle, int> repairBills;
+  final Set<TrialVehicle> soldVehicles;
+  final Set<int> setbacksSeen;
   TrialVehicle? drive;
   String adDay;
   int adsWatched;
@@ -266,6 +320,12 @@ class Career {
     'adDay': adDay,
     'adsWatched': adsWatched,
     'vehicle': ?drive?.name,
+    'repairBills': {
+      for (final MapEntry(key: vehicle, value: bill) in repairBills.entries)
+        vehicle.name: bill,
+    },
+    'soldVehicles': [for (final vehicle in soldVehicles) vehicle.name],
+    'setbacksSeen': [...setbacksSeen],
   };
 
   static TrialHazardKind? _hazard(String name) =>
@@ -336,11 +396,78 @@ class Career {
   List<TrialVehicle> get garage => [
     TrialVehicle.rentedScooter,
     for (final MapEntry(key: goal, value: vehicle) in _vehicleOf.entries)
-      if (goals.contains(goal)) vehicle,
+      if (goals.contains(goal) &&
+          !soldVehicles.contains(vehicle) &&
+          !repairBills.containsKey(vehicle))
+        vehicle,
   ];
 
   /// The vehicle John drives in the next level.
   TrialVehicle get vehicle => garage.contains(drive) ? drive! : garage.last;
+
+  int replacementPrice(TrialVehicle vehicle) => switch (vehicle) {
+    TrialVehicle.rentedScooter => 0,
+    TrialVehicle.scooter => 100,
+    TrialVehicle.van => 650,
+    TrialVehicle.truck => 1400,
+  };
+
+  bool repairVehicle(TrialVehicle vehicle) {
+    final bill = repairBills[vehicle];
+    if (bill == null || savings < bill) return false;
+    savings -= bill;
+    repairBills.remove(vehicle);
+    return true;
+  }
+
+  bool sellDamagedVehicle(TrialVehicle vehicle) {
+    if (repairBills.remove(vehicle) == null) return false;
+    soldVehicles.add(vehicle);
+    final proceeds = replacementPrice(vehicle) ~/ 3;
+    final repaid = math.min(debt, proceeds);
+    debt -= repaid;
+    savings += proceeds - repaid;
+    return true;
+  }
+
+  bool replaceVehicle(TrialVehicle vehicle) {
+    final price = replacementPrice(vehicle);
+    if (!soldVehicles.contains(vehicle) || savings < price) return false;
+    savings -= price;
+    soldVehicles.remove(vehicle);
+    return true;
+  }
+
+  int discountRepair(TrialVehicle vehicle) {
+    final bill = repairBills[vehicle];
+    if (bill == null || bill <= 1) return 0;
+    final discount = bill ~/ 2;
+    repairBills[vehicle] = bill - discount;
+    return discount;
+  }
+
+  /// One fleet shock per checkpoint. The rented scooter remains available.
+  FleetSetback? applyFleetSetback(int level, TrialVehicle driven) {
+    if (!(const {12, 53, 84, 116, 152}.contains(level)) ||
+        driven == TrialVehicle.rentedScooter ||
+        !garage.contains(driven) ||
+        !setbacksSeen.add(level)) {
+      return null;
+    }
+    final (tow, repair) = switch (driven) {
+      TrialVehicle.scooter => (18, 45),
+      TrialVehicle.van => (105, 220),
+      TrialVehicle.truck => (260, 660),
+      TrialVehicle.rentedScooter => (0, 0),
+    };
+    final towing = insured ? tow ~/ 2 : tow;
+    final paid = math.min(towing, savings);
+    savings -= paid;
+    debt += towing - paid;
+    repairBills[driven] = repair;
+    drive = null;
+    return FleetSetback(driven, towing, repair);
+  }
 
   int get vanPrice => _vanPrices[stage.index];
   bool get canBuyVan =>
@@ -426,9 +553,13 @@ class Career {
   /// The disaster forecast for the levels just after [level], if any.
   static CareerDisaster? hintAfter(int level) {
     for (var ahead = 1; ahead <= 3; ahead++) {
-      if (disasterOn(level + ahead) case final disaster?) return disaster;
+      if (disasterOn(level + ahead) case final disaster?
+          when !disaster.surprise) {
+        return disaster;
+      }
     }
-    return disasterOn(level);
+    final own = disasterOn(level);
+    return own?.surprise == true ? null : own;
   }
 
   /// Which rumoured disaster actually strikes on [disaster], or null when it passes by; fixed by this save.
