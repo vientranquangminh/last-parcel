@@ -6,12 +6,12 @@ Snapshot of where the project stands, for the next agent. **Product direction:**
 pull requests before you start. Architecture and file locations are in [CONTEXT.md](CONTEXT.md); conventions are in
 [CLAUDE.md](../CLAUDE.md).
 
-Last updated 2026-12-17 after the load clarity and manual planning update (#83) reached staging build 33.
+Last updated 2026-12-17 after the draw-only career, fleet balance update, and animated vehicle appearances (#85–#87) reached staging build 36.
 
 ## Start here
 
-- Install staging build 33 at `cf38c4b` from [Firebase App Distribution](https://appdistribution.firebase.google.com/testerapps/1:257870871135:android:5ae5165fa4910d3d0079ea/releases/0r6s241ns3f5g)
-  ([run 49962298724](https://github.com/vientranquangminh/last-parcel/actions/runs/49962298724) passed analysis, tests, signed APK build and distribution).
+- Install staging build 36 at `6a1fec0` from [Firebase App Distribution](https://appdistribution.firebase.google.com/testerapps/1:257870871135:android:5ae5165fa4910d3d0079ea/releases/43qt972b59l10)
+  ([run 49995862653](https://github.com/vientranquangminh/last-parcel/actions/runs/49995862653) passed analysis, tests, signed APK build and distribution).
   Open **How to play** in Settings from the level-select road to replay the walkthrough on an existing save.
 - What a new player sees, in order: the prologue and cast (`career_story.dart`), the level-select road
   (`career_road.dart`), the briefing before each level (`career_briefing.dart`), the level itself
@@ -99,15 +99,15 @@ Working together:
 
 | Check | Last result |
 | --- | --- |
-| `flutter analyze` | No issues on `cf38c4b` (#83) |
-| `flutter test` | 172 passed, including a two-slot parcel, the reload prompt and reset, trip groups, and a late result revealed by playback |
-| Godot `campaign_map_test.gd`, `delivery_test.gd` | Both passed on Godot 4.5.1 after #83 |
-| Browser playthrough and exported 3D renderer | Chromium rendered level 10 with the Market, Pier, and Depot clear of the roads |
-| Career, economy and rush simulators | `simulate_career.dart` passes after #71 (balanced 292 plays); economy and rush pass since the staging 9 follow-up |
+| `flutter analyze` | No issues on `6a1fec0` (#85–#87) |
+| `flutter test` | 174 passed, including draw-only onboarding, live cargo, rewarded hint gating, shop previews, saved fleet recovery, and the appearance picker |
+| Godot `campaign_map_test.gd`, `delivery_test.gd` | Both passed on Godot 4.5.1, including the cargo label, depot cue, frog motion, toast pop and reduced motion |
+| Exported 3D renderer | Rendered the Carrot Courier at 2/2 and 0/2 and previewed the frog and toaster on the exported map. Separate audits checked 904 exact-stroke schedules and 908 landmark locations |
+| Career, economy and rush simulators | All four career strategies retired with five breakdowns in each. Balanced: 330 plays without videos, 292 with videos. Economy and Rush passed in the earlier staging 9 follow-up |
 | Firestore rules emulator | 32 of 32 passed. Rules deployed by workflow run 49259078180 |
-| Flutter screen render | #83: Vietnamese full load and completed plan at 1280×606 and 390×800 |
-| Latest staging build | 33 at `cf38c4b` (#83). [Firebase APK](https://appdistribution.firebase.google.com/testerapps/1:257870871135:android:5ae5165fa4910d3d0079ea/releases/0r6s241ns3f5g) · [Workflow](https://github.com/vientranquangminh/last-parcel/actions/runs/49962298724) |
-| Physical Android device | Pending: confirm the depot reload cue is clear on a phone and the live cargo and late results appear during playback |
+| Flutter screen render | Vietnamese level 2 checked at 1280×606 and 390×800, including the reload prompt and complete route |
+| Latest staging build | 36 at `6a1fec0` (#85–#87). [Firebase APK](https://appdistribution.firebase.google.com/testerapps/1:257870871135:android:5ae5165fa4910d3d0079ea/releases/43qt972b59l10) · [Workflow](https://github.com/vientranquangminh/last-parcel/actions/runs/49995862653) |
+| Physical Android device | Pending: try rewarded hints after two failed runs, read live cargo and reload cues and test the banner. Check the three novelty animations in a real run. Verify purchase and restore through a licensed Play test track |
 
 ## What is on `main`
 
@@ -150,6 +150,9 @@ Working together:
 | #79 | Exact hand-drawn route geometry for both maps and restored automatic routing |
 | #81 | Manual routing in levels 3–11, 3D playback with tips, and two new route challenges |
 | #83 | Visible trip capacity and depot reloads, with manual results revealed in playback |
+| #85 | Draw-only Career, larger generated layouts, cargo animation, clear curbs, rewarded hints, fleet setbacks and the Carrot Courier |
+| #86 | Lower van and truck repair costs; career simulation now covers breakdowns and recovery videos |
+| #87 | Animated carrot, frog, and toaster appearances with saved selection and unchanged vehicle performance |
 
 Checkpoint schema is 8. The district gates are unchanged: Commercial from day 6 with 8 on-time deliveries, Industrial
 from day 16 with 30.
@@ -342,11 +345,12 @@ Status values: planned, in progress (branch), done (PR).
 | S17 | Plan full levels with a held stroke, reload at drawn depot visits, and show when a stopped courier will resume | done (#77) |
 | S18 | Restore automatic routing and drive the exact hand-drawn street path in both map views | done (#79) |
 | S19 | Make hand drawing the core in levels 3–11, move playback and tips to 3D after dispatch, and add verified toll and roadworks challenges | done (#81) |
-| S20 | Extend hand drawing to later chapters with a verified schedule, wider maps, and dedicated drop-off lanes | implemented (career playtest) |
+| S20 | Extend hand drawing to later chapters with a verified schedule, wider maps, and dedicated drop-off lanes | done (#85) |
 | S21 | Show trip capacity, depot reloads and load groups, and reveal manual delivery outcomes during playback | done (#83) |
-| S22 | Use draw-only Campaign play, move hints behind rewarded videos, animate live cargo and reloads, add surprise fleet and weather setbacks, and test banner removal and Carrot Courier | implemented (career playtest) |
+| S22 | Draw-only Campaign, video hints, animated cargo and reloads, surprise fleet and weather setbacks, banner removal and Carrot Courier | done (#85–#87) |
 | S23 | Add account-verified coin packs with idempotent grants, wallet recovery, and economy testing | planned |
 | S24 | Expand Company maps with more intersections, new one-way or timed roads, and additional cargo while validating free three-star routes | planned |
+| S25 | Add saved vehicle appearances, expressive novelty animations and staging previews with reduced-motion support | done (#87) |
 
 Scoring and solvability follow-up is done in #67. The fix comes from the level 6 device report. The rented scooter used to lower all three thresholds to
 one on-time parcel. Three stars now require all parcels on time and intact. The current campaign has a tested perfect
@@ -396,6 +400,15 @@ Build 33 shows used slots on the current drawn trip and highlights the depot whe
 Visiting the depot on the drawn line starts the next load. The planner groups the drawn stops by trip; playback
 shows which parcels are on board. Manual planning retains deadlines, restrictions and fees. Actual waits and
 delivery results appear as the run plays.
+
+Builds 34–36 extend manual route drawing to all 180 story levels and generated Company play. Level 2 is a short
+check for a whole drawn run with a depot reload. The live counter follows the courier and the map highlights the depot
+when the last parcel in the current load is delivered. Choose the stock vehicle, Carrot Courier, Pond Hopper, or Toast Express under
+**Settings → Vehicle appearances** in staging. The selection changes the model and animation only. Watch a
+test video after two missed clears to reveal the first trip. Chapter 1 introduces an owned-vehicle breakdown after
+the first clear of level 12. The new recovery prices are in [the design document](../docs/story-design.md#money). All 50 sampled balanced
+career seeds reached retirement without videos. Seven seeds exceeded the 15% video-advantage target, so
+the economy still needs device data and wider sampling before adding coin packs.
 
 Other open work, not part of the story roadmap yet:
 
